@@ -390,7 +390,7 @@ function bottomHTML() {
   if (!p || p.light) return `<div class="idle"><div class="msg">Spectacle ${S.locked ? 'verrouillé' : 'déverrouillé'} — cliquez sur un pad son pour afficher ses réglages.</div><div class="ind">`
     + '<div><small>Grille en cours</small><strong>Découverte</strong>• 24 sons, 5 lumières<br>• Rien en lecture</div>'
     + '<div><small>Contrôleur et audio</small><strong>Aucun contrôleur</strong>• Branchez un Launchpad ou un APC<br>• Sortie : Haut-parleurs MacBook Pro</div>'
-    + '<div><small>Éclairage</small><strong>Projecteurs</strong>• Liaison avec les projecteurs prête</div>'
+    + '<div><small>Éclairage</small><strong>LightKey</strong>• LightKey ouvert<br>• 5 lumières, toutes reliées</div>'
     + `<div><small>Astuce</small><div class="tip"><span class="bulb">${ICO.bulb}</span><span><strong style="font-size:14px">C'est quoi, un pad ?</strong>Une case de la grille, comme les boutons lumineux de votre contrôleur. Il joue un son, ou allume une lumière.</span></div></div></div></div>`;
   const v = S.voices[id], [, , viv] = TINT[p.tint];
   const big = v && !v.paused ? ICO.stop(18) : ICO.play(18);

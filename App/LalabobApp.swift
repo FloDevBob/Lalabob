@@ -81,6 +81,8 @@ struct LalabobApp: App {
     @State private var dmxBench = DMXTestBench()
     /// La lumière DMX (mode Projecteurs) : une barre, une console, rattachée à la fenêtre active.
     @State private var dmxSession = DMXSession()
+    /// LightKey ouvert ou fermé, pour la carte « Éclairage » du panneau de repos (prévenu par macOS).
+    @State private var lightKeyWatcher = LightKeyWatcher.live()
 
     init() {
         Fonts.register()  // Fredoka, pour le logo
@@ -95,6 +97,7 @@ struct LalabobApp: App {
                 .environment(musicPlayer)
                 .environment(\.midiSession, midiSession)
                 .environment(dmxSession)
+                .environment(lightKeyWatcher)
                 .preferredColorScheme(.dark)
                 .frame(minWidth: 1320, minHeight: 720)  // bibliothèque (273) + 8 colonnes de même largeur tiennent sans être coupées
                 .onAppear {
