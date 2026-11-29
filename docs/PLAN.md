@@ -742,5 +742,8 @@ Constat du 29/11/2026 : la carte « Éclairage » de la barre de repos affichait
 - **Mode LightKey** : titre « LightKey » ; « LightKey ouvert / fermé / non installé » ; « 4 lumières reliées sur 6 » (ou « toutes reliées »). Plus de « prête » (ADR 0006).
 - `LightingSummary` (Engine, pur, textes testés), `LightKeyWatcher` (prévenu par macOS à l'ouverture et à la fermeture d'une app, aucune interrogation ; posé dans l'environnement par `LalabobApp`) ; `App/IdleBar.swift` ne fait qu'afficher.
   11 tests (`LightingSummaryTests`). Compilé ; **pas regardé à l'œil**. Copie de la visite guidée, `DESIGN.md` et `LEXIQUE.md` mis à jour.
+- **Ligne Apple Music (29/11/2026)** : la carte « Contrôleur et audio » a une 3ᵉ ligne : « Apple Music fermé » (orange seulement si la grille affichée est une grille Apple Music), « ouvert », « en lecture »,
+  « à autoriser » (macOS refuse), « erreur » ; le volume du 9e fader s'ajoute (« · 62 % ») si l'APC est branché et le réglage actif. `AppleMusicSummary` + `RunningAppWatcher` (prévenu par macOS, aucune interrogation) ;
+  **ne demande jamais l'autorisation d'elle-même** (l'accès n'est relu que par la pastille « Apple Music » de l'en-tête). 5 tests. **À essayer** : ☐ ouvrir / fermer Music : la ligne suit ☐ morceau en lecture ☐ grille Apple Music, Music fermé : orange ☐ texte coupé à la largeur minimale (infobulle).
 - **À essayer** : ☐ mode LightKey, ouvrir puis fermer LightKey : la ligne change seule ☐ relier une lumière : le compte suit ☐ mode Projecteurs, boîtier débranché puis rebranché ☐ jouer un pad lumière, puis Noir
   ☐ ouvrir le banc d'essai DMX ☐ textes lisibles à la largeur minimale (1320 pt), rien de tronqué d'important.
