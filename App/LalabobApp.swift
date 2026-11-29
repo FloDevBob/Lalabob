@@ -83,6 +83,8 @@ struct LalabobApp: App {
     @State private var dmxSession = DMXSession()
     /// LightKey ouvert ou fermé, pour la carte « Éclairage » du panneau de repos (prévenu par macOS).
     @State private var lightKeyWatcher = LightKeyWatcher.live()
+    /// Apple Music ouvert ou fermé, pour la ligne « Apple Music » du panneau de repos.
+    @State private var musicAppWatcher = RunningAppWatcher.music()
 
     init() {
         Fonts.register()  // Fredoka, pour le logo
@@ -98,6 +100,7 @@ struct LalabobApp: App {
                 .environment(\.midiSession, midiSession)
                 .environment(dmxSession)
                 .environment(lightKeyWatcher)
+                .environment(musicAppWatcher)
                 .preferredColorScheme(.dark)
                 .frame(minWidth: 1320, minHeight: 720)  // bibliothèque (273) + 8 colonnes de même largeur tiennent sans être coupées
                 .onAppear {

@@ -149,7 +149,7 @@ Figés ou masqués : titre et sous-titre, couleur, actions, nouvel appui, boucle
 **Barre du bas au repos** (02/11/2026) : la barre est toujours là (196 px), pour que la grille ne bouge pas. Quand il n'y a
 aucun réglage à montrer (rien de sélectionné, case vide, ou verrouillé sans son lancé), elle affiche l'écran de repos :
 une bande d'invite en haut (avec le menu d'actions si une case vide est sélectionnée), puis trois indicateurs —
-**grille en cours** (nombre de sons, pads en lecture), **contrôleur et audio** (contrôleur branché, sortie audio),
+**grille en cours** (nombre de sons, pads en lecture), **contrôleur et audio** (contrôleur branché, sortie audio, et une ligne **Apple Music** : fermé / ouvert / en lecture, « à autoriser » si macOS refuse, volume du 9e fader ; fermé, c'est un souci seulement sur une grille Apple Music ; textes : `AppleMusicSummary`),
 **éclairage**, selon le mode lumière (29/11/2026) : en mode **Projecteurs**, l'état du boîtier USB-DMX (branché, absent, en erreur, banc d'essai
 ouvert), ce qui éclaire (« Allumé : Plein feu » ou « Noir ») et « Fermez LightKey » si LightKey est ouvert, sinon le nombre de lumières ;
 en mode **LightKey**, « LightKey ouvert / fermé / non installé » et « 4 lumières reliées sur 6 » (jamais « prête » : Lalabob ne sait pas

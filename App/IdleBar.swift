@@ -71,6 +71,9 @@ struct IdleContent: View {
     @Environment(ShowController.self) private var controller
     @Environment(DMXSession.self) private var dmx: DMXSession?
     @Environment(LightKeyWatcher.self) private var lightKey: LightKeyWatcher?
+    @Environment(RunningAppWatcher.self) private var musicApp: RunningAppWatcher?
+    @Environment(MusicPlaybackCoordinator.self) private var musicPlayer: MusicPlaybackCoordinator?
+    @Environment(\.midiSession) private var midiSession
     /// Astuce affichée. Elle avance à chaque fois que l'écran disparaît : à chaque retour, une astuce différente.
     @AppStorage("idleTipCursor") private var cursor = 0
 
@@ -143,7 +146,19 @@ struct IdleContent: View {
                     ? .init(text: "Branchez un Launchpad ou un APC mini mk2", tone: .neutral)
                     : .init(text: "Branché", tone: .ok),
                 output,
+                appleMusicLine,
             ])
+    }
+
+    /// Apple Music : ouvert ou non, accès refusé, lecture en cours (`AppleMusicSummary`). Le volume du 9e fader n'est donné
+    /// que si l'APC est branché et que le réglage est actif.
+    private var appleMusicLine: StatusCardModel.Line {
+        let usesFader = controller.connectedController == .apcMiniMK2 && midiSession?.isMusicVolumeEnabled == true
+        let line = AppleMusicSummary.line(
+            running: musicApp?.isRunning ?? false, access: midiSession?.musicStatus ?? .running,
+            playing: musicPlayer?.state == .playing, needsMusic: controller.currentGrid.kind == .appleMusic,
+            faderPercent: usesFader ? midiSession?.musicVolume : nil)
+        return .init(text: line.text, tone: StatusCardModel.Tone(line.tone))
     }
 
     /// Suit le mode lumière du spectacle (textes : `LightingSummary`, testés).
@@ -257,6 +272,7 @@ private struct StatusCard: View {
                             .foregroundStyle(Surface.textSecondary)
                             .lineLimit(1)
                             .truncationMode(.tail)
+                            .help(line.text)  // la ligne peut être coupée à la largeur minimale
                     }
                 }
             }
