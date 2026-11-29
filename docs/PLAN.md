@@ -735,3 +735,12 @@ passent une par une (la cible audio complète ne se termine toujours pas sous `s
 **À essayer** : ☐ un son de la grille 1 joue, passer à la grille 2 : ni son volume ni son filtre ne bougent ☐ régler le potard sur la grille 2 : seul le son de la
 grille 2 change ☐ fader de l'APC après un changement de grille : il agit tout de suite ☐ ouvrir un ancien spectacle à volumes différents par grille ☐ pont Apple Music : filtre de sa grille
 ☐ charge CPU avec beaucoup de pads (une voix porte maintenant 2 bandes de filtre en plus, en bypass au neutre).
+### J17 — Panneau de repos : carte Éclairage selon le mode 🟡 code terminé, à regarder à l'œil (branche `j17/repos-eclairage`, empilée sur `j15/fenetre-accueil`)
+Constat du 29/11/2026 : la carte « Éclairage » de la barre de repos affichait toujours « Liaison avec les projecteurs prête » en vert, en mode LightKey comme en mode Projecteurs.
+- **Mode Projecteurs** : titre « Projecteurs Lalabob » ; boîtier USB-DMX branché / absent / en erreur / « Banc d'essai DMX ouvert » ; ce qui éclaire (« Allumé : *titre du pad* », « Lumière allumée », « Noir ») ;
+  « Fermez LightKey : les deux enverraient à la barre » si LightKey est ouvert, sinon le nombre de lumières de la grille.
+- **Mode LightKey** : titre « LightKey » ; « LightKey ouvert / fermé / non installé » ; « 4 lumières reliées sur 6 » (ou « toutes reliées »). Plus de « prête » (ADR 0006).
+- `LightingSummary` (Engine, pur, textes testés), `LightKeyWatcher` (prévenu par macOS à l'ouverture et à la fermeture d'une app, aucune interrogation ; posé dans l'environnement par `LalabobApp`) ; `App/IdleBar.swift` ne fait qu'afficher.
+  11 tests (`LightingSummaryTests`). Compilé ; **pas regardé à l'œil**. Copie de la visite guidée, `DESIGN.md` et `LEXIQUE.md` mis à jour.
+- **À essayer** : ☐ mode LightKey, ouvrir puis fermer LightKey : la ligne change seule ☐ relier une lumière : le compte suit ☐ mode Projecteurs, boîtier débranché puis rebranché ☐ jouer un pad lumière, puis Noir
+  ☐ ouvrir le banc d'essai DMX ☐ textes lisibles à la largeur minimale (1320 pt), rien de tronqué d'important.

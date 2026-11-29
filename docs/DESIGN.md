@@ -150,7 +150,10 @@ Figés ou masqués : titre et sous-titre, couleur, actions, nouvel appui, boucle
 aucun réglage à montrer (rien de sélectionné, case vide, ou verrouillé sans son lancé), elle affiche l'écran de repos :
 une bande d'invite en haut (avec le menu d'actions si une case vide est sélectionnée), puis trois indicateurs —
 **grille en cours** (nombre de sons, pads en lecture), **contrôleur et audio** (contrôleur branché, sortie audio),
-**éclairage** (« Port Lalabob Lumière actif » : Lalabob ne peut pas savoir si LightKey écoute vraiment) — et une
+**éclairage**, selon le mode lumière (29/11/2026) : en mode **Projecteurs**, l'état du boîtier USB-DMX (branché, absent, en erreur, banc d'essai
+ouvert), ce qui éclaire (« Allumé : Plein feu » ou « Noir ») et « Fermez LightKey » si LightKey est ouvert, sinon le nombre de lumières ;
+en mode **LightKey**, « LightKey ouvert / fermé / non installé » et « 4 lumières reliées sur 6 » (jamais « prête » : Lalabob ne sait pas
+si LightKey écoute ; textes : `LightingSummary`) — et une
 **astuce** (ampoule ambre, flèches pour en changer, une différente à chaque retour). Les astuces suivent le cadenas :
 certaines n'apparaissent que déverrouillé (préparer), une seule que verrouillé. Le mot « pad » est gardé partout ; la
 première astuce l'explique. Un pad lumière affiche aussi les indicateurs et l'astuce sous son en-tête.
