@@ -747,3 +747,22 @@ Constat du 29/11/2026 : la carte « Éclairage » de la barre de repos affichait
   **ne demande jamais l'autorisation d'elle-même** (l'accès n'est relu que par la pastille « Apple Music » de l'en-tête). 5 tests. **À essayer** : ☐ ouvrir / fermer Music : la ligne suit ☐ morceau en lecture ☐ grille Apple Music, Music fermé : orange ☐ texte coupé à la largeur minimale (infobulle).
 - **À essayer** : ☐ mode LightKey, ouvrir puis fermer LightKey : la ligne change seule ☐ relier une lumière : le compte suit ☐ mode Projecteurs, boîtier débranché puis rebranché ☐ jouer un pad lumière, puis Noir
   ☐ ouvrir le banc d'essai DMX ☐ textes lisibles à la largeur minimale (1320 pt), rien de tronqué d'important.
+
+### J19 — Banque de sons de Sergent Bob 🟡 rangement fait, branchement dans l'app à faire (docs : `docs/chantier-banque-de-sons.md`, `docs/banque-manques.md`, scripts : `tools/banque/`)
+Chantier du 29/11 au 02/12/2026 : ranger, renommer et étiqueter les sons existants (`~/Music/Banque de sons Bob - Pad`, jamais modifiée) dans une nouvelle banque
+`~/Music/Banque Sergent Bob`, avec un `catalogue.csv` pour référence.
+- **Fait** : 155 sons copiés (11 écartés), noms uniques sans préfixe, tags écrits (titre = pad, commentaire = sous-titre, genre = type, regroupement = thèmes),
+  durées mp3 corrigées (beaucoup d'en-têtes annonçaient une durée fausse), WAV passés en AAC 256 kbit/s (384 → 51 Mo), colonnes ordonnées par intensité,
+  teintes et intensités LED choisies par pad. Plan à 3 grilles : **Décor**, **Musique** (Sincère, Amour, Tension, Fête et rire, Aventure, Ailleurs),
+  **Ponctuation** (Stingers, Transitions, Foule, Chanson improvisée, Rituels ou thèmes du soir). Spectacle généré : `plan_spectacle.py` + `generateur/` (Swift),
+  `Sergent Bob - Cabaret de Noel.lalabob` (84 pads, 188 Mo). Pas encore ouvert dans l'app.
+- **À faire (sons)** : jingles courts, nappes neutres, foule, bruitages du quotidien, ambiances de ville, sons de Noël libres de droits (voir `banque-manques.md`).
+- **À faire (app)** : (1) l'import d'un son lit **titre et commentaire** des tags pour remplir titre et sous-titre du pad (`AudioImporter`), puis le gain conseillé ;
+  (2) régler à l'oreille les niveaux, les raccords de boucle en AAC et les teintes sur les deux contrôleurs.
+- **Piste à étudier : sons hors du paquet (mode hybride)** — constat : embarquer les sons garde un seul fichier à copier (sécurité en scène, aucun lien cassé) mais
+  alourdit les spectacles (188 Mo aujourd'hui, davantage si on ajoute des musiques longues), recopie les sons à l'ouverture, réécrit un gros paquet à chaque sauvegarde et
+  stocke deux fois un son partagé. Idée : le spectacle ne garde que le paramétrage des pads et référence chaque son par **nom de fichier + empreinte** ;
+  Lalabob le cherche d'abord dans la **banque** (un seul dossier autorisé, un signet de bac à sable pour tout le dossier, ce qui lève l'objection du 01/11/2026 sur les
+  liens par fichier) puis dans une copie embarquée ; commande « **Exporter avec ses sons** » pour fabriquer un paquet complet pour l'autre Mac ; sons manquants
+  **signalés à l'ouverture**, jamais en scène. Coût : format v5, résolution des fichiers, synchro de la banque entre les deux Mac, tests, ADR. À déclencher si un
+  spectacle dépasse environ 500 Mo ou si l'ouverture devient lente. Alternatives écartées : liens simples par fichier (cassés au moindre déplacement), mode double sans référence.
