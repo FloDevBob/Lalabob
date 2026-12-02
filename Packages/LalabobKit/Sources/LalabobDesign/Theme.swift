@@ -34,6 +34,8 @@ public enum Surface {
     public static let lightAccent = Color(hex: 0xFFC93D)
     /// Apple Music : onglets, colonnes et pastilles des grilles Apple Music.
     public static let musicAccent = Color(hex: 0xFF5A8C)
+    /// Sortie audio : bleu vif de l'icône dans la capsule d'état (la bleue d'action est trop sombre sur la capsule).
+    public static let outputAccent = Color(hex: 0x6FA8FF)
     /// Boucle activée (bouton de transport).
     public static let loopAccent = Color(hex: 0x3DDC6E)
     /// Bouton principal (« Nouveau spectacle » de la fenêtre d'accueil) : la couleur d'accent de l'app (#5D80B5) assombrie
@@ -41,6 +43,8 @@ public enum Surface {
     public static let primaryAction = Color(hex: 0x4D70A6)
     /// Case libre dans l'aperçu d'un spectacle (fenêtre d'accueil).
     public static let thumbnailEmpty = Color(hex: 0x22252B)
+    /// Capsule d'état de l'en-tête (sortie, contrôleur, lumière, Apple Music) : un cran plus clair que la barre.
+    public static let capsule = Color(hex: 0x24272E)
 }
 
 /// Dimensions de la maquette.
@@ -120,8 +124,12 @@ public enum Motion {
     public static let pageScroll = Animation.smooth(duration: 0.42)
     /// Pastille de l'onglet actif qui glisse d'un onglet à l'autre.
     public static let tabSelection = Animation.spring(duration: 0.4, bounce: 0.25)
+    /// En-tête qui glisse vers la gauche (plein écran) ou revient à droite (fenêtre), une fois la transition de macOS finie.
+    public static let fullScreenSlide = Animation.smooth(duration: 0.3)
     /// Bascule du cadenas.
     public static let value = Animation.smooth(duration: 0.3)
     /// Lueur d'un pad qui s'éteint à l'arrêt du son (jamais à l'allumage : l'attaque reste immédiate).
     public static let glowOut = Animation.easeOut(duration: 0.7)
+    /// Entrée dans un sous-niveau d'un panneau (Centre de contrôle › Couleurs des LED) et retour, comme dans Réglages Système.
+    public static let pagePush = Animation.smooth(duration: 0.3)
 }

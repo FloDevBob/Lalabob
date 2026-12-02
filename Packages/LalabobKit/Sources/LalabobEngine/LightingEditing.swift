@@ -2,7 +2,7 @@ import Foundation
 import LalabobModel
 
 /// Réglages lumière du spectacle (J14, ADR 0012) : mode LightKey ou Projecteurs, appareil DMX. Passent par `commit`
-/// (⌘Z, refusés verrouillé). L'interface est dans Réglages du spectacle (`ShowSettingsView`).
+/// (⌘Z, refusés verrouillé). L'interface est dans Réglages lumière (`ShowSettingsView`).
 extension ShowController {
     /// Choisit qui pilote la lumière. Passer en Projecteurs aligne les faders Général et Couleurs de toutes les grilles sur
     /// la grille affichée, et quitte le mode « Relier aux projecteurs » (inutile en DMX).

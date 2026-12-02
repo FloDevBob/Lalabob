@@ -7,8 +7,8 @@ Au lancement, la fenêtre **Bienvenue dans Lalabob** fait le point : **Avant de 
 prêt (étiquette verte) et ce qui manque (une phrase dit quoi faire). À droite : la visite guidée, le spectacle d'entraînement et les 3 derniers
 spectacles (clic = ouvrir). On la rouvre par **Fenêtre ▸ Bienvenue dans Lalabob** (⇧⌘1) ; « Afficher cette fenêtre au lancement » la désactive.
 
-1. Brancher le contrôleur (Launchpad ou APC mini mk2) : l'indicateur vert apparaît dans l'en-tête.
-2. Choisir la **sortie audio** dans l'en-tête.
+1. Brancher le contrôleur (Launchpad ou APC mini mk2) : dans la capsule d'état en haut à droite, le point du contrôleur passe au vert.
+2. Choisir la **sortie audio** : clic sur la capsule d'état en haut à droite (Centre de contrôle) › Sortie audio.
 3. Lumière avec LightKey : entrée **et** sortie « Lalabob Lumière » activées, contrôleur physique **désactivé**.
    Lumière pilotée par Lalabob (boîtier USB-DMX) : **LightKey fermé**, ou au moins sans qu'il pilote le boîtier (voir « Projecteurs pilotés par Lalabob »).
 4. Ouvrir le spectacle (`.lalabob`). Un spectacle enregistré s'ouvre **verrouillé** : c'est le mode jeu.
@@ -55,7 +55,7 @@ l'allume ou l'éteint, le **fader** règle l'**intensité**. Une lumière **allu
 sa couleur ; **éteinte**, l'ampoule est atténuée. Les lumières se préparent dans le logiciel des projecteurs (LightKey).
 
 **Relier un pad aux projecteurs** (cadenas ouvert) :
-1. Bouton **Relier** dans l'en-tête.
+1. Capsule d'état en haut à droite › tuile LightKey › **Relier aux projecteurs**.
 2. Dans LightKey : clic droit sur la lumière › External Control › Add Trigger…
 3. Appuyer sur le pad (ou cliquer son ampoule). Quand les projecteurs répondent, le pad est **relié** : le nommer ; la case
    suivante est prête. Sinon cliquer **C'est relié**.
@@ -66,7 +66,7 @@ Chaque grille commande **ses propres lumières** : la même touche allume une lu
 on relie donc chaque grille à part. Réglage avancé : clic droit sur l'onglet › **Canal des lumières** (les liaisons de la
 grille sont alors à refaire).
 
-**Mêmes lumières sur toutes les grilles** (Spectacle › Réglages du spectacle…, cadenas ouvert) : les colonnes lumière de la
+**Mêmes lumières sur toutes les grilles** (Spectacle › Réglages lumière…, cadenas ouvert) : les colonnes lumière de la
 grille affichée deviennent les mêmes partout (badge « Commune ») : on les relie une seule fois, et changer de grille ne change
 pas la lumière. Ce qui occupait leur place dans les autres grilles est mis de côté et revient si on désactive l'option.
 
@@ -77,10 +77,10 @@ de l'un à l'autre sans rien perdre.
 
 **Mise en route** (une fois)
 1. Brancher le boîtier USB-DMX et la barre. Sur la barre : MENU › `15Ch` › adresse de départ (celle de la troupe : **050**).
-2. Spectacle › **Réglages du spectacle…** (cadenas ouvert) › **Projecteurs pilotés par Lalabob**. Régler l'**adresse**, le
+2. Spectacle › **Réglages lumière…** (cadenas ouvert) › **Projecteurs pilotés par Lalabob**. Régler l'**adresse**, le
    **boîtier de ce Mac** (retenu par Mac), le **fondu du noir** (1,5 s), l'**avance de la lumière** (0 par défaut) et
    **En quittant Lalabob** (fondu au noir par défaut ; sinon la lumière reste, car la barre garde sa dernière couleur).
-3. **Essayer : 4 projecteurs en blanc** : les 4 projecteurs s'allument. La pastille « Projecteurs » de l'en-tête dit l'état du boîtier.
+3. **Essayer : 4 projecteurs en blanc** : les 4 projecteurs s'allument. Le point « lumière » de la capsule d'état (en haut à droite) dit l'état du boîtier ; le détail est dans le Centre de contrôle.
 
 **Les pads lumière** décrivent un état des projecteurs, choisi dans le panneau du bas :
 - **Couleurs** : *Chacun* (une couleur par projecteur) ou *Ensemble* (une seule) ; roue des couleurs (teinte + saturation), couleurs favorites du spectacle, **strobo** (arrêté par défaut), **fondu d'entrée**.
@@ -102,11 +102,11 @@ déclencher des crises chez les personnes photosensibles. Prévenir la salle, et
 Si le boîtier est débranché en jeu, aucun son ne s'arrête ; la lumière reprend au rebranchement. Fenêtre › **Banc d'essai DMX** pour essayer canal par canal (il prend la main sur la sortie du spectacle tant qu'il est ouvert).
 
 ## En cas de problème
-- **Projecteurs pilotés par Lalabob : rien ne s'allume** : pastille « Projecteurs » en erreur → boîtier débranché ou occupé ; vérifier l'adresse (barre et réglages identiques) et le mode 15Ch de la barre. Essayer « 4 projecteurs en blanc ».
+- **Projecteurs pilotés par Lalabob : rien ne s'allume** : point « lumière » de la capsule d'état en rouge ou ambre → boîtier débranché ou occupé ; vérifier l'adresse (barre et réglages identiques) et le mode 15Ch de la barre. Essayer « 4 projecteurs en blanc ».
 - **La lumière fait des choses étranges** : LightKey est-il encore ouvert et relié au boîtier ? Le fermer.
 - **Une lumière ne s'allume pas, ou s'allume puis s'éteint** : dans LightKey, le contrôleur est-il encore activé ? Le désactiver.
 - **Les pads ne montrent jamais si la lumière est allumée** : sortie « Lalabob Lumière » activée dans LightKey ? Le **Banc d'essai lumière** (⌥⌘L) doit montrer une ligne « LightKey → » quand on allume une lumière.
 - **Contrôleur absent** : le rebrancher, les LED reviennent seules ; en attendant, tout se joue à l'écran.
 - **Sons manquants à l'ouverture** : un message les liste ; leurs pads restent muets.
 - **Apple Music ne répond pas** : Music doit être ouvert (Lalabob ne l'ouvre jamais seul en scène). « Accès refusé » : Réglages Système ›
-  Confidentialité et sécurité › Automatisation › Lalabob › Music. Le message exact s'affiche dans le panneau ou la pastille « Apple Music ».
+  Confidentialité et sécurité › Automatisation › Lalabob › Music. Le message exact s'affiche dans le panneau des playlists ou dans le Centre de contrôle (capsule d'état › Apple Music).

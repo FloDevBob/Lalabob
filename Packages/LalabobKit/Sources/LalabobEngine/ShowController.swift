@@ -834,6 +834,15 @@ public final class ShowController {
         musicPlayer?.outputChanged(to: uid, owner: self)  // pont audio : la capture suit l'horloge de la nouvelle sortie
     }
 
+    /// Volume général de la sortie utilisée (0…1) ; `nil` si elle n'a pas de réglage de volume.
+    public func outputVolume() -> Float? { AudioOutputDevices.outputVolume(uid: selectedOutputUID) }
+
+    /// Règle le volume général de la sortie utilisée (le même que dans Réglages Système › Son).
+    public func setOutputVolume(_ volume: Float) { AudioOutputDevices.setOutputVolume(volume, uid: selectedOutputUID) }
+
+    /// Émet quand le volume de la sortie utilisée change ailleurs (touches du Mac, Réglages Système).
+    public func outputVolumeChanges() -> AsyncStream<Void> { AudioOutputDevices.outputVolumeChanges(uid: selectedOutputUID) }
+
     public func refreshOutputDevices() {
         outputDevices = AudioOutputDevices.available()
     }

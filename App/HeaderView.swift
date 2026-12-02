@@ -1,17 +1,17 @@
 import LalabobDesign
 import LalabobEngine
+import AppKit
 import LalabobModel
 import SwiftUI
 
-/// Barre d'en-tête : bibliothèque, logo, onglets de grilles, contrôleur, sortie audio, mode, Tout arrêter.
+/// Barre d'en-tête (piste B, 29/11/2026) : bibliothèque, logo et nom du spectacle, onglets de grilles (ceux qui ne
+/// tiennent pas passent dans « +N »), cadenas, capsule d'état du matériel (qui ouvre le Centre de contrôle), Tout arrêter.
+/// Voir `docs/plan-entete-centre-de-controle.md`.
 struct HeaderView: View {
     @Environment(ShowController.self) private var controller
     @Environment(PreviewController.self) private var preview
     @Environment(\.documentConfiguration) private var documentConfiguration
     @Binding var showsLibrary: Bool
-    @Environment(\.midiSession) private var midiSession
-    @Environment(DMXSession.self) private var dmx
-    @State private var showsCalibration = false
     @State private var audioUsage = AudioFolderUsage.empty
 
     /// Nom du fichier du spectacle (sans « .lalabob »), ou « Nouveau spectacle » tant qu'il n'est pas enregistré.
@@ -32,39 +32,110 @@ struct HeaderView: View {
                 .help(HelpText.library(shown: showsLibrary))
             }
 
-            Text("lalabob")
-                .font(Typography.logo)
-                .foregroundStyle(Surface.textPrimary)
-            Text(showName)
-                .font(.system(size: 12))
-                .foregroundStyle(Surface.textTertiary)
-                .lineLimit(1)
-                .help("Nom du fichier du spectacle\n\(audioUsage.summary)")
-                .task(id: controller.show.usedAudioFileNames) { await refreshAudioUsage() }
+            // Logo et nom du spectacle sur la même ligne de base (tailles différentes : centrés, le nom flottait).
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Text("lalabob")
+                    .font(Typography.logo)
+                    .foregroundStyle(Surface.textPrimary)
+                Text(showName)
+                    .font(.system(size: 12))
+                    .foregroundStyle(Surface.textTertiary)
+                    .lineLimit(1)
+                    .help("Nom du fichier du spectacle\n\(audioUsage.summary)")
+                    .task(id: controller.show.usedAudioFileNames) { await refreshAudioUsage() }
+            }
+            .fixedSize()
+
+            // Séparateur : le spectacle d'un côté, la navigation entre les grilles de l'autre.
+            Rectangle()
+                .fill(Color.white.opacity(0.12))
+                .frame(width: 1, height: 22)
+                .accessibilityHidden(true)
 
             GridTabsView()
                 .frame(maxWidth: .infinity, alignment: .leading)
 
-            // À droite : contrôleur, sortie audio, cadenas, Tout arrêter.
-            if let session = midiSession, controller.connectedController == .apcMiniMK2 { MusicVolumePill(session: session) }
-            controllerStatusControl
-            if controller.isDMXLighting { projectorsStatus }
-            outputPicker
-            if !controller.isDMXLighting { PairingButton() }  // « Relier » n'a pas de sens quand Lalabob allume lui-même la barre
+            // À droite : cadenas, état du matériel (sortie, contrôleur, lumière, Apple Music : leurs réglages sont dans le
+            // Centre de contrôle), Tout arrêter.
             LockButton()
-            Button("Tout arrêter", icon: .stop) {
+            StatusCapsule()
+            Button {
                 controller.stopAll()
                 preview.stop()
+            } label: {
+                // Même hauteur que le cadenas et la capsule (30 pt), et rouge même quand la fenêtre n'est pas au premier plan.
+                IconLabel("Tout arrêter", icon: .stop, size: 15)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 12)
+                    .frame(height: 30)
+                    .background(Color(red: 0.90, green: 0.28, blue: 0.30), in: .rect(cornerRadius: 8))
+                    .contentShape(.rect)
             }
+                .buttonStyle(.plain)
                 .keyboardShortcut(.escape, modifiers: [])
-                .buttonStyle(.borderedProminent)
-                .tint(.red)
+                .hoverHighlight()
+                .interactiveCursor(.link)
                 .help("Arrêter tous les sons (Échap)")
+                .accessibilityLabel("Tout arrêter")
         }
-        .padding(.leading, 88)  // boutons de fenêtre (rouge, jaune, vert : titre masqué) : ils finissent vers 70 pt, plus une marge de 18 pt
-        .padding(.trailing, 20)
+        // Boutons de fenêtre (rouge, jaune, vert : titre masqué) : ils finissent vers 70 pt, plus une marge de 18 pt.
+        // En plein écran ils disparaissent : la marge se réduit à celle du bord droit et le contenu glisse vers la gauche.
+        .padding(.leading, 88 - (88 - Self.edgePadding) * fullScreenProgress)
+        .padding(.trailing, Self.edgePadding)
         .frame(height: 56)
         .background(Surface.chrome)
+        .background(WindowReader { found in
+            window = found
+            fullScreenProgress = (found?.styleMask.contains(.fullScreen) ?? false) ? 1 : 0  // fenêtre rouverte déjà en plein écran : pas d'animation
+        })
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.willEnterFullScreenNotification)) { note in
+            beginTransition(for: note.object as? NSWindow, entering: true)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.willExitFullScreenNotification)) { note in
+            beginTransition(for: note.object as? NSWindow, entering: false)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResizeNotification)) { note in
+            followResize(of: note.object as? NSWindow)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didEnterFullScreenNotification)) { note in
+            setFullScreen(true, for: note.object as? NSWindow)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didExitFullScreenNotification)) { note in
+            setFullScreen(false, for: note.object as? NSWindow)
+        }
+    }
+
+    /// Marge des bords gauche (plein écran) et droit de l'en-tête.
+    private static let edgePadding: CGFloat = 20
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// 0 = fenêtre (marge de 88 pt), 1 = plein écran. Pendant la transition de macOS elle suit la largeur de la fenêtre.
+    @State private var fullScreenProgress: CGFloat = 0
+    @State private var isTransitioning = false
+    @State private var windowedWidth: CGFloat = 0
+    @State private var window: NSWindow?
+
+    /// Début de la transition : retient la largeur « fenêtre » (celle d'avant l'entrée, ou celle où l'on revient à la sortie).
+    private func beginTransition(for target: NSWindow?, entering: Bool) {
+        guard let target, target === window else { return }
+        isTransitioning = true
+        if entering { windowedWidth = target.frame.width }
+    }
+
+    /// Pendant la transition, la marge suit la largeur de la fenêtre : le glissement accompagne l'agrandissement.
+    private func followResize(of target: NSWindow?) {
+        guard isTransitioning, let target, target === window, !reduceMotion,
+              let screenWidth = target.screen?.frame.width, screenWidth - windowedWidth > 1 else { return }
+        fullScreenProgress = min(1, max(0, (target.frame.width - windowedWidth) / (screenWidth - windowedWidth)))
+    }
+
+    /// Appelé à la FIN de la transition de macOS : pendant celle-ci, macOS anime une image figée de la fenêtre et le vrai contenu
+    /// n'est pas visible, donc un glissement lancé plus tôt se verrait comme un clignotement. Seule notre fenêtre compte.
+    private func setFullScreen(_ value: Bool, for target: NSWindow?) {
+        guard let target, target === window else { return }
+        isTransitioning = false
+        withAnimation(reduceMotion ? nil : Motion.fullScreenSlide) { fullScreenProgress = value ? 1 : 0 }
     }
 
     /// Mesure le dossier de sons hors du fil principal (l'infobulle du nom du spectacle).
@@ -74,99 +145,6 @@ struct HeaderView: View {
         audioUsage = await Task.detached { AudioFolderUsage.measure(directory: directory, used: used) }.value
     }
 
-    /// Le contrôleur connecté ; un clic ouvre les réglages de couleur de ses LED.
-    @ViewBuilder
-    private var controllerStatusControl: some View {
-        if let session = midiSession, let model = controller.connectedController {
-            Button { showsCalibration.toggle() } label: { controllerStatus }
-                .buttonStyle(.plain)
-                .hoverHighlight()
-                .interactiveCursor(.link)
-                .popover(isPresented: $showsCalibration, arrowEdge: .bottom) { LEDCalibrationView(session: session, model: model) }
-                .help("Régler les couleurs des LED de \(model.displayName)")
-        } else {
-            controllerStatus
-        }
-    }
-
-    private var controllerStatus: some View {
-        HStack(spacing: 6) {
-            Circle()
-                .fill(controller.connectedControllerName == nil ? Surface.textTertiary : Color.green)
-                .frame(width: 8, height: 8)
-            Text(controller.connectedControllerName ?? "Aucun contrôleur")
-                .font(.system(size: 12))
-                .foregroundStyle(Surface.textSecondary)
-                .lineLimit(1)
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(controller.connectedControllerName.map { "\($0), connecté" } ?? "Aucun contrôleur connecté")
-        .help(controller.connectedControllerName.map { "\($0) : contrôleur connecté" } ?? "Aucun Launchpad ni APC mini mk2 détecté : branchez-en un, il sera reconnu tout seul")
-    }
-
-    /// Pastille « Projecteurs » (mode DMX) : le boîtier est-il branché ? Rien n'est affirmé sur la barre elle-même (le DMX ne
-    /// renvoie rien).
-    private var projectorsStatus: some View {
-        let color: Color =
-            switch dmx.status {
-            case .connected: .green
-            case .failed: Surface.lightAccent
-            case .stopped, .noDevice: Surface.textTertiary
-            }
-        return HStack(spacing: 6) {
-            Circle().fill(color).frame(width: 8, height: 8)
-            Text("Projecteurs").font(.system(size: 12)).foregroundStyle(Surface.textSecondary)
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("Projecteurs, \(dmx.status.headline)")
-        .help("Boîtier USB-DMX : \(dmx.status.headline)" + (dmx.status.detail.map { "\n\($0)" } ?? ""))
-    }
-
-    private var outputPicker: some View {
-        Picker(
-            "Sortie audio",
-            selection: Binding(get: { controller.selectedOutputUID }, set: { controller.selectOutput(uid: $0) })
-        ) {
-            Text("Sortie par défaut").tag(String?.none)
-            ForEach(controller.outputDevices) { device in
-                Text(device.name).tag(String?.some(device.uid))
-            }
-            // Sortie mémorisée mais pas (encore) branchée : elle doit garder une entrée dans la liste.
-            if let uid = controller.selectedOutputUID, !controller.outputDevices.contains(where: { $0.uid == uid }) {
-                Text("Sortie débranchée").tag(String?.some(uid))
-            }
-        }
-        .labelsHidden()
-        .frame(width: 180)
-        .help("Sortie audio du spectacle et de la pré-écoute")
-    }
-}
-
-/// Bouton « Appairage » : entre dans le mode qui rattache les cases lumière aux cues de LightKey (déverrouillé seulement).
-struct PairingButton: View {
-    @Environment(ShowController.self) private var controller
-
-    var body: some View {
-        let active = controller.isPairingLights
-        let locked = controller.isLocked
-        Button {
-            controller.setPairingLights(!active)
-        } label: {
-            IconLabel("Relier", icon: .spotlight, size: 15)
-                .font(.system(size: 12.5, weight: .semibold))
-                .padding(.horizontal, 10)
-                .frame(height: 28)
-                .background(active ? Surface.lightAccent : Surface.panel, in: .rect(cornerRadius: 8))
-                .foregroundStyle(active ? Surface.window : Surface.textSecondary)
-        }
-        .buttonStyle(.plain)
-        .disabled(locked)
-        .opacity(locked ? 0.45 : 1)
-        .hoverHighlight()
-        .interactiveCursor(.link, enabled: !locked)
-        .help(locked ? "Déverrouillez pour relier les lumières aux projecteurs" : "Relier les pads lumière aux projecteurs")
-        .accessibilityLabel(active ? "Terminer : relier aux projecteurs" : "Relier aux projecteurs")
-    }
 }
 
 /// Cadenas : fermé, le spectacle se joue mais ne se modifie pas (⌘L).
@@ -225,33 +203,54 @@ struct GridTabsView: View {
         let channel: Int?
     }
 
+    /// Largeur mesurée de chaque onglet (copie invisible, voir `measuringRow`).
+    @State private var tabWidths: [PadGrid.ID: CGFloat] = [:]
+    /// Largeur disponible pour les onglets, le bouton « +N » et le bouton « + ».
+    @State private var availableWidth: CGFloat = 0
+
+    private static let spacing: CGFloat = 6
+    private static let overflowButtonWidth: CGFloat = 46
+    private static let addButtonWidth: CGFloat = 30
+
+    /// Onglets visibles : les premiers qui tiennent, l'onglet affiché toujours compris (`TabOverflow`, testé).
+    private var visibleIndices: [Int] {
+        let grids = controller.show.grids
+        let reserved = controller.isLocked ? 0 : Self.addButtonWidth + Self.spacing
+        return TabOverflow.visibleIndices(
+            widths: grids.map { tabWidths[$0.id] ?? 120 }, spacing: Self.spacing,
+            available: availableWidth - reserved - 8, overflowWidth: Self.overflowButtonWidth,
+            selected: controller.selectedGridIndex)
+    }
+
     var body: some View {
-        GeometryReader { proxy in
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 6) {
-                    ForEach(Array(controller.show.grids.enumerated()), id: \.element.id) { index, grid in
-                        tab(index: index, grid: grid)
-                    }
-                    if !controller.isLocked {
-                        Menu {
-                            Button("Sons et lumière") { controller.addGrid(kind: .standard) }
-                            Button("Apple Music") { controller.addGrid(kind: .appleMusic) }
-                        } label: {
-                            Icon.plus.view(size: 14)
-                        }
-                        .menuStyle(.borderlessButton)
-                        .menuIndicator(.hidden)
-                        .fixedSize()
-                        .help("Nouvelle grille : sons et lumière (⌘T) ou Apple Music (⌥⌘T)")
-                        .accessibilityLabel("Nouvelle grille")
-                    }
+        let grids = controller.show.grids
+        let visible = visibleIndices
+        let hidden = grids.indices.filter { !visible.contains($0) }
+        HStack(spacing: Self.spacing) {
+            ForEach(visible, id: \.self) { index in
+                tab(index: index, grid: grids[index])
+            }
+            if !hidden.isEmpty { overflowMenu(hidden) }
+            if !controller.isLocked {
+                Menu {
+                    Button("Sons et lumière") { controller.addGrid(kind: .standard) }
+                    Button("Apple Music") { controller.addGrid(kind: .appleMusic) }
+                } label: {
+                    Icon.plus.view(size: 14)
                 }
-                .padding(.horizontal, 4)
-                .animation(reduceMotion ? nil : Motion.tabSelection, value: controller.selectedGridIndex)
-                // Les onglets restent collés à gauche, même peu nombreux (le défilement ne sert qu'au-delà de la place).
-                .frame(minWidth: proxy.size.width, alignment: .leading)
+                .menuStyle(.borderlessButton)
+                .menuIndicator(.hidden)
+                .fixedSize()
+                .help("Nouvelle grille : sons et lumière (⌘T) ou Apple Music (⌥⌘T)")
+                .accessibilityLabel("Nouvelle grille")
             }
         }
+        .padding(.horizontal, 4)
+        .animation(reduceMotion ? nil : Motion.tabSelection, value: controller.selectedGridIndex)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .clipped()
+        .background(alignment: .leading) { measuringRow }
+        .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { availableWidth = $0 }
         .frame(height: 36)
         .alert(
             "Changer le canal des lumières ?",
@@ -282,47 +281,63 @@ struct GridTabsView: View {
         }
     }
 
+    /// Copie invisible de tous les onglets, à leur taille naturelle : sert seulement à mesurer leur largeur.
+    private var measuringRow: some View {
+        HStack(spacing: Self.spacing) {
+            ForEach(Array(controller.show.grids.enumerated()), id: \.element.id) { index, grid in
+                tabLabel(index: index, grid: grid, measuring: true)
+                    .fixedSize()
+                    .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { tabWidths[grid.id] = $0 }
+            }
+        }
+        .fixedSize()
+        .hidden()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    /// Bouton « +N » : la liste des grilles qui ne tiennent pas dans l'en-tête.
+    private func overflowMenu(_ hidden: [Int]) -> some View {
+        let grids = controller.show.grids
+        return Menu {
+            ForEach(hidden, id: \.self) { index in
+                let grid = grids[index]
+                Button {
+                    controller.selectGrid(at: index)
+                } label: {
+                    Text("\(index + 1)  " + (grid.kind == .appleMusic ? "♪ " : "") + grid.name + "  ·  \(controller.padCount(inGrid: index))")
+                }
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Text("+\(hidden.count)").font(.system(size: 12.5, weight: .semibold))
+                Chevron()
+                    .stroke(style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
+                    .frame(width: 8, height: 4.5)
+            }
+            .foregroundStyle(Surface.textSecondary)
+            .padding(.horizontal, 8)
+            .frame(height: 28)
+            .background(Color.white.opacity(0.08), in: .rect(cornerRadius: 8))
+            .contentShape(.rect)
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help(hidden.count == 1 ? "1 autre grille" : "\(hidden.count) autres grilles")
+        .accessibilityLabel(hidden.count == 1 ? "1 autre grille" : "\(hidden.count) autres grilles")
+    }
+
     private func tab(index: Int, grid: PadGrid) -> some View {
         let isSelected = index == controller.selectedGridIndex
-        return HStack(spacing: 6) {
-            Text("\(index + 1)")
-                .font(.system(size: 10.5, weight: .bold, design: .rounded))
-                .frame(width: 18, height: 18)
-                .background(isSelected ? Surface.textPrimary : Surface.well, in: .circle)
-                .foregroundStyle(isSelected ? Surface.window : Surface.textSecondary)
-            if grid.kind == .appleMusic {
-                Icon.music.view(size: 12).foregroundStyle(Surface.musicAccent).accessibilityHidden(true)
-            }
-            if renaming == grid.id {
-                TextField("Nom de la grille", text: $draftName)
-                    .textFieldStyle(.plain)
-                    .frame(width: 110)
-                    .focused($nameFieldFocused)
-                    .onSubmit { finishRenaming(index) }
-                    .onChange(of: nameFieldFocused) { if !nameFieldFocused { finishRenaming(index) } }
-            } else {
-                Text(grid.name)
-                    .font(.system(size: 12.5, weight: isSelected ? .semibold : .regular))
-                    .foregroundStyle(isSelected ? Surface.textPrimary : Surface.textSecondary)
-                    .lineLimit(1)
-            }
-            Text("\(controller.padCount(inGrid: index))")
-                .font(Typography.mono)
-                .foregroundStyle(Surface.textTertiary)
-        }
-        .padding(.horizontal, 10)
-        .frame(height: 32)
-        .background {
-            if isSelected {
-                RoundedRectangle(cornerRadius: 10).fill(Surface.panel)
-                    .matchedGeometryEffect(id: "selectedTab", in: tabHighlight)
-            }
-        }
+        return tabLabel(index: index, grid: grid)
         .contentShape(.rect(cornerRadius: 10))
         .hoverHighlight(cornerRadius: 10, enabled: !isSelected && renaming != grid.id)
         .interactiveCursor(.link, enabled: renaming != grid.id)
         .help(
             (controller.isLocked ? "Grille \(index + 1) : \(grid.name)" : "Grille \(index + 1) : \(grid.name) · Double-cliquer pour renommer, glisser pour réordonner (⌘\(index + 1))")
+                + " · \(controller.padCount(inGrid: index)) pads"
                 + " · " + (grid.lightChannel.map { "canal des lumières \($0)" } ?? "sans canal des lumières")
                 + (controller.isLocked ? "" : " (clic droit pour le changer)"))
         .onTapGesture(count: 2) {
@@ -352,6 +367,48 @@ struct GridTabsView: View {
             "Grille \(index + 1), \(grid.name), \(controller.padCount(inGrid: index)) pads, "
                 + (grid.lightChannel.map { "canal des lumières \($0)" } ?? "sans canal des lumières")
                 + (grid.kind == .appleMusic ? ", grille Apple Music" : ""))
+    }
+
+    /// Ce qu'on voit d'un onglet : pastille, note Apple Music, nom (ou champ de renommage), nombre de pads (onglet affiché seulement).
+    /// `measuring` : copie de mesure, sans effet partagé ni champ de saisie (ils n'existent qu'une fois, dans l'onglet réel).
+    private func tabLabel(index: Int, grid: PadGrid, measuring: Bool = false) -> some View {
+        let isSelected = index == controller.selectedGridIndex
+        return HStack(spacing: 6) {
+            Text("\(index + 1)")
+                .font(.system(size: 10.5, weight: .bold, design: .rounded))
+                .frame(width: 18, height: 18)
+                .background(isSelected ? Surface.textPrimary : Surface.well, in: .circle)
+                .foregroundStyle(isSelected ? Surface.window : Surface.textSecondary)
+            if grid.kind == .appleMusic {
+                Icon.music.view(size: 12).foregroundStyle(Surface.musicAccent).accessibilityHidden(true)
+            }
+            if renaming == grid.id, !measuring {
+                TextField("Nom de la grille", text: $draftName)
+                    .textFieldStyle(.plain)
+                    .frame(width: 110)
+                    .focused($nameFieldFocused)
+                    .onSubmit { finishRenaming(index) }
+                    .onChange(of: nameFieldFocused) { if !nameFieldFocused { finishRenaming(index) } }
+            } else {
+                Text(grid.name)
+                    .font(.system(size: 12.5, weight: isSelected ? .semibold : .regular))
+                    .foregroundStyle(isSelected ? Surface.textPrimary : Surface.textSecondary)
+                    .lineLimit(1)
+            }
+            if isSelected {
+                Text("\(controller.padCount(inGrid: index))")
+                    .font(Typography.mono)
+                    .foregroundStyle(Surface.textTertiary)
+            }
+        }
+        .padding(.horizontal, 10)
+        .frame(height: 32)
+        .background {
+            if isSelected, !measuring {
+                RoundedRectangle(cornerRadius: 10).fill(Surface.panel)
+                    .matchedGeometryEffect(id: "selectedTab", in: tabHighlight)
+            }
+        }
     }
 
     @ViewBuilder
@@ -444,4 +501,19 @@ extension GridKind {
 
 extension Array {
     subscript(safe index: Int) -> Element? { indices.contains(index) ? self[index] : nil }
+}
+
+/// Donne la fenêtre AppKit qui contient la vue (pour reconnaître ses notifications de plein écran).
+private struct WindowReader: NSViewRepresentable {
+    let onChange: (NSWindow?) -> Void
+
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        DispatchQueue.main.async { [weak view] in onChange(view?.window) }
+        return view
+    }
+
+    func updateNSView(_ view: NSView, context: Context) {
+        DispatchQueue.main.async { [weak view] in onChange(view?.window) }
+    }
 }

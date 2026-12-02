@@ -103,7 +103,7 @@ public final class DMXSession {
         setHead(index, on: !console.isHeadOn(index))
     }
 
-    /// « Essayer : 4 projecteurs en blanc » (Réglages du spectacle) : la console joue du blanc, sans pad. Mode Projecteurs seulement.
+    /// « Essayer : 4 projecteurs en blanc » (Réglages lumière) : la console joue du blanc, sans pad. Mode Projecteurs seulement.
     public func testWhite() {
         guard var console else { return }
         console.play(

@@ -64,7 +64,7 @@ enum HelpContent {
                 "Au lancement, la fenêtre **Bienvenue dans Lalabob** fait le point sur le matériel : pour le **son**, le **contrôleur** et la **lumière**, une étiquette dit « Prêt » ou ce qu'il reste à faire, avec une phrase qui explique quoi brancher. Elle propose aussi la visite guidée et vos **3 derniers spectacles**. Fenêtre ▸ Bienvenue dans Lalabob (⇧⌘1) la rouvre."),
             .steps([
                 "Branchez votre contrôleur (**AKAI APC mini mk2** ou **Novation Launchpad Mini MK3**). L'indicateur vert « Connecté » apparaît en haut à droite.",
-                "Choisissez la **sortie audio** dans la barre d'en-tête.",
+                "Choisissez la **sortie audio** : cliquez sur la **capsule d'état** en haut à droite (Centre de contrôle) › Sortie audio.",
                 "Créez un spectacle (Fichier ▸ Nouveau) ou ouvrez un fichier `.lalabob`. Un spectacle enregistré s'ouvre **verrouillé** : c'est le mode jeu.",
                 "Pour le préparer, ouvrez le cadenas (⌘L), puis glissez des sons sur les pads.",
             ]),
@@ -83,7 +83,7 @@ enum HelpContent {
             ]),
             .paragraph("Les 6 **boutons ronds rouges** sous les colonnes son de l'APC arrêtent les sons de leur colonne ; ceux des colonnes lumière restent éteints. Quand vous quittez Lalabob, le contrôleur est **éteint** et remis dans son mode d'origine."),
             .paragraph("Les LED du contrôleur reflètent l'écran : un pad allumé à la couleur de son pad, qui **pulse** quand le son joue, **atténué** en pause ou quand une lumière est éteinte, éteint pour une case vide."),
-            .paragraph("**Couleurs pâles sur le Launchpad ?** Ses LED rendent les teintes de l'écran délavées. Cliquez sur le **nom du contrôleur** en haut à droite : l'**étalonnage des LED** règle saturation, profondeur (gamma) et luminosité, et les 64 LED suivent chaque mouvement. Le réglage est mémorisé. (L'APC mini mk2 a sa propre palette : rien à régler.) Sur l'**APC mini mk2**, le même panneau propose le mode **RVB libre** (essai) : les teintes de l'écran sont envoyées en couleurs libres et s'étalonnent de la même façon ; « Palette Akai » remet les couleurs d'origine."),
+            .paragraph("**Couleurs pâles sur le Launchpad ?** Ses LED rendent les teintes de l'écran délavées. Cliquez sur la **capsule d'état** en haut à droite, puis **Couleurs des LED** : l'**étalonnage des LED** règle saturation, profondeur (gamma) et luminosité, et les 64 LED suivent chaque mouvement. Le réglage est mémorisé. (L'APC mini mk2 a sa propre palette : rien à régler.) Sur l'**APC mini mk2**, le même panneau propose le mode **RVB libre** (essai) : les teintes de l'écran sont envoyées en couleurs libres et s'étalonnent de la même façon ; « Palette Akai » remet les couleurs d'origine."),
             .paragraph("Le **volume d'une colonne son est le même dans toutes les grilles** : changer de grille ne le change pas, et les faders de l'APC restent d'accord avec l'écran. Le dosage de chaque son se fait avec le volume du pad. Les faders des colonnes lumière, eux, gardent une valeur par grille : après un changement de grille, un fader physique de lumière n'agit qu'une fois revenu à la valeur affichée (il se **raccroche**)."),
             .warning("Lalabob ne supporte pas deux contrôleurs en même temps. Si les deux sont branchés, le premier reconnu est utilisé."),
         ])
@@ -154,7 +154,7 @@ enum HelpContent {
             ]),
             .paragraph("**Relier un pad aux projecteurs** (cadenas ouvert) :"),
             .steps([
-                "Cliquez **Relier** dans l'en-tête.",
+                "Cliquez sur la **capsule d'état** en haut à droite, puis **Relier aux projecteurs** (tuile LightKey).",
                 "Dans LightKey : clic droit sur la lumière ▸ External Control ▸ Add Trigger…",
                 "Dans Lalabob : appuyez sur le pad (ou cliquez son **ampoule**).",
                 "Quand les projecteurs répondent, le pad est **relié** : nommez la lumière, la case suivante est prête. S'ils ne répondent pas (une lumière éteinte peut rester muette), cliquez **C'est relié**.",
@@ -171,8 +171,8 @@ enum HelpContent {
             .paragraph("**Mise en route** (une fois) :"),
             .steps([
                 "Branchez le boîtier USB-DMX et la barre. Sur la barre : MENU ▸ `15Ch`, puis l'adresse de départ (celle de la troupe : **050**).",
-                "Spectacle ▸ **Réglages du spectacle…** (cadenas ouvert) ▸ **Projecteurs pilotés par Lalabob**. Réglez l'**adresse**, le **boîtier** de ce Mac, le **fondu du noir**, l'**avance de la lumière** et **En quittant Lalabob**.",
-                "Cliquez **Essayer : 4 projecteurs en blanc**. La pastille « Projecteurs » de l'en-tête indique l'état du boîtier.",
+                "Spectacle ▸ **Réglages lumière…** (cadenas ouvert) ▸ **Projecteurs pilotés par Lalabob**. Réglez l'**adresse**, le **boîtier** de ce Mac, le **fondu du noir**, l'**avance de la lumière** et **En quittant Lalabob**.",
+                "Cliquez **Essayer : 4 projecteurs en blanc**. Le point « lumière » de la **capsule d'état** (en haut à droite) indique l'état du boîtier.",
             ]),
             .paragraph("**Les pads lumière** décrivent un état des projecteurs, réglé dans le panneau du bas :"),
             .bullets([
@@ -215,17 +215,17 @@ enum HelpContent {
         id: "troubleshooting", title: "En cas de problème", symbol: .warning,
         blocks: [
             .bullets([
-                "**Le contrôleur n'est pas reconnu** : vérifiez qu'il est branché en direct et attendez une seconde ; l'indicateur de l'en-tête passe au vert. Les LED reviennent seules après un rebranchement.",
-                "**Les couleurs du contrôleur sont pâles ou fausses** : cliquez sur le nom du contrôleur dans l'en-tête et réglez l'étalonnage des LED (essayez « Réglage conseillé », puis montez le gamma).",
+                "**Le contrôleur n'est pas reconnu** : vérifiez qu'il est branché en direct et attendez une seconde ; le point du contrôleur, dans la capsule d'état en haut à droite, passe au vert. Les LED reviennent seules après un rebranchement.",
+                "**Les couleurs du contrôleur sont pâles ou fausses** : capsule d'état en haut à droite › **Couleurs des LED**, et réglez l'étalonnage des LED (essayez « Réglage conseillé », puis montez le gamma).",
                 "**Un pad n'allume pas sa LED** : changez de grille et revenez, ou rebranchez le contrôleur ; Lalabob renvoie alors toutes les LED.",
                 "**Une lumière ne s'allume pas, ou s'allume puis s'éteint aussitôt** : dans LightKey, le contrôleur est-il encore activé ? LightKey ne doit écouter que « Lalabob Lumière ».",
                 "**Les pads ne montrent jamais si la lumière est allumée** : dans LightKey, la **sortie** « Lalabob Lumière » est-elle activée ? Le banc d'essai (⌥⌘L) doit afficher des lignes « LightKey → » quand on allume une lumière.",
-                "**Projecteurs pilotés par Lalabob : rien ne s'allume** : la pastille « Projecteurs » de l'en-tête est-elle en erreur ? Vérifiez le boîtier, l'adresse (identique sur la barre et dans les réglages) et le mode 15Ch de la barre, puis essayez « 4 projecteurs en blanc ».",
+                "**Projecteurs pilotés par Lalabob : rien ne s'allume** : le point « lumière » de la capsule d'état est-il rouge ou ambre ? Vérifiez le boîtier, l'adresse (identique sur la barre et dans les réglages) et le mode 15Ch de la barre, puis essayez « 4 projecteurs en blanc ».",
                 "**La lumière fait des choses étranges** : LightKey est-il encore ouvert et relié au boîtier ? Fermez-le.",
                 "**Rien ne se passe au clic** : un clic sélectionne, le **double-clic** joue.",
                 "**« Spectacle verrouillé »** : ouvrez le cadenas (⌘L) pour modifier.",
                 "**Sons manquants à l'ouverture** : un message les liste ; leurs pads restent muets. Retrouvez les fichiers et glissez-les à nouveau.",
-                "**Plus de son** : vérifiez la sortie audio choisie dans l'en-tête ; si elle a été débranchée, le son continue sur la sortie par défaut.",
+                "**Plus de son** : vérifiez la sortie audio (capsule d'état en haut à droite : point rouge = sortie débranchée) ; si elle a été débranchée, le son continue sur la sortie par défaut.",
             ]),
         ])
 }

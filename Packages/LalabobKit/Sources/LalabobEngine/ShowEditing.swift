@@ -386,7 +386,7 @@ extension ShowController {
     ///
     /// Colonnes lumière communes (fiche 01b) : une colonne commune ne change pas de type et aucune colonne ne devient
     /// « Lumière » tant que l'option est active, car cela vaudrait pour toutes les grilles (règle 5 de la fiche 01b, **reportée** :
-    /// il faut d'abord désactiver l'option, dans Spectacle › Réglages du spectacle…).
+    /// il faut d'abord désactiver l'option, dans Spectacle › Réglages lumière…).
     public func columnKindProblem(_ column: Int, to kind: ColumnKind) -> String? {
         guard (0..<PadGrid.size).contains(column) else { return "Colonne introuvable." }
         let current = currentGrid.columns[column].kind
@@ -398,10 +398,10 @@ extension ShowController {
         }
         guard show.sharedLight != nil else { return nil }
         if show.isSharedLightColumn(column) {
-            return "Cette colonne est commune à toutes les grilles : désactivez les colonnes lumière communes (Spectacle › Réglages du spectacle…) pour changer son type."
+            return "Cette colonne est commune à toutes les grilles : désactivez les colonnes lumière communes (Spectacle › Réglages lumière…) pour changer son type."
         }
         if kind == .light {
-            return "Les colonnes lumière sont communes à toutes les grilles : désactivez les colonnes lumière communes (Spectacle › Réglages du spectacle…) pour en ajouter une."
+            return "Les colonnes lumière sont communes à toutes les grilles : désactivez les colonnes lumière communes (Spectacle › Réglages lumière…) pour en ajouter une."
         }
         return nil
     }

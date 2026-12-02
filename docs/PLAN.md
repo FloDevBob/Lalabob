@@ -748,6 +748,26 @@ Constat du 29/11/2026 : la carte « Éclairage » de la barre de repos affichait
 - **À essayer** : ☐ mode LightKey, ouvrir puis fermer LightKey : la ligne change seule ☐ relier une lumière : le compte suit ☐ mode Projecteurs, boîtier débranché puis rebranché ☐ jouer un pad lumière, puis Noir
   ☐ ouvrir le banc d'essai DMX ☐ textes lisibles à la largeur minimale (1320 pt), rien de tronqué d'important.
 
+### J18 — En-tête « Centre de contrôle » (piste B) 🟡 code terminé, à essayer (branche `j18/entete-centre-de-controle`, empilée sur `essai/accueil-volumes`)
+Constat du 29/11/2026 : au-delà de 3–4 grilles l'en-tête est chargé (onglets qui défilent, quatre états au même poids). Pistes A à E et
+recommandation : https://claude.ai/artifact/MkvWv1jPzrXdVgUVMbgBbT ; **piste B retenue** ; plan : `docs/plan-entete-centre-de-controle.md`.
+- **Fait** : logo et nom sur la même ligne de base, séparateur ; onglets compacts (nombre de pads sur l'onglet affiché seulement), débordement
+  masqué et menu **« +N »** des grilles cachées, onglet affiché toujours visible (`TabOverflow`, LalabobDesign, 5 tests) ; **capsule d'état**
+  (sortie, contrôleur, lumière, Apple Music ; règles des couleurs : `HeaderStatus`, LalabobEngine, 9 tests) ; **Centre de contrôle**
+  (`App/ControlCenterView.swift`) qui reprend ce qui sort de l'en-tête (sortie audio, couleurs des LED, Relier, Réglages lumière, bancs
+  d'essai, 9e fader, pont Apple Music). Aide intégrée et `GUIDE.md` mis à jour. Tout le paquet vert (hors cible audio, non lancée).
+- **Vu dans l'app** (spectacle d'essai à 8 grilles, 1320 pt) : 5 onglets + « +3 », capsule avec point ambre (boîtier DMX absent).
+  **Pas vu** : le Centre de contrôle ouvert et le menu « +N » déroulé (fenêtre sur un autre bureau pendant l'essai).
+- **Retouches du 29/11/2026 (retour d'essai)** : interrupteurs Apple Music collés à droite ; entrée et retour des sous-pages animés (glissement,
+  fondu si « Réduire les animations ») ; « Tout arrêter » à 30 pt comme ses voisins ; Couleurs des LED sur toute la largeur ; **Réglages du
+  spectacle → « Réglages lumière »**, page du Centre de contrôle au lieu d'une feuille (panneau élargi à 520 pt), ouverte aussi par le menu Spectacle.
+  Page **réorganisée en cinq boîtes** (Qui allume les projecteurs ? · Boîtier USB-DMX · Comportement · Essai · Grilles), lignes « nom à
+  gauche, commande à droite » séparées par des filets, précisions sous chaque ligne ; la page défile dans le panneau (560 pt au plus).
+- **À essayer** : voir la check-list du plan. **Pas fait** : écrire le problème en clair hors de la capsule (planche « Recommandée »).
+- **Plein écran (01/12/2026)** : en plein écran les boutons de fenêtre disparaissent ; la marge gauche de l'en-tête passe de 88 à 20 pt (celle du bord droit) et le contenu glisse vers la gauche (`Motion.fullScreenSlide`, 0,3 s, sans animation avec « Réduire les animations »), une fois la transition de macOS finie (pendant celle-ci macOS anime une image figée : un glissement plus tôt clignote) ; même chose au retour en fenêtre. Compilé (`make build`), **pas regardé à l'œil**. **À essayer** : ☐ entrer / sortir du plein écran (⌃⌘F, bouton vert) ☐ rouvrir un spectacle déjà en plein écran : pas de saut ☐ deux fenêtres : seule celle qui change bouge.
+
+- **Volume de la sortie et icône du son (02/12/2026, demande de l'utilisateur)** ✅ code, compilé (`make build`), **pas regardé ni essayé**. L'icône « sortie audio » de la capsule est d'un bleu vif (`Surface.outputAccent`, #6FA8FF) ; la tuile « Sortie audio » du Centre de contrôle a un curseur horizontal (+ pourcentage) qui règle le **volume général de la sortie utilisée** (`AudioOutputDevices.outputVolume` / `setOutputVolume`, propriété CoreAudio `'vmvc'`, le même réglage que Réglages Système › Son ; ne touche ni les faders ni les sons). Masqué si la sortie n'a pas de volume réglable (certaines cartes USB, ex. MOTU M2 : volume sur l'appareil). Pas de test automatique (matériel). **À essayer** : ☐ curseur et touches volume du Mac restent d'accord (le curseur suit les touches volume en direct) ☐ changer de sortie : le curseur suit ☐ carte sans volume : pas de curseur ☐ contraste de l'icône.
+
 ### J19 — Banque de sons de Sergent Bob 🟡 rangement fait, branchement dans l'app à faire (docs : `docs/chantier-banque-de-sons.md`, `docs/banque-manques.md`, scripts : `tools/banque/`)
 Chantier du 29/11 au 02/12/2026 : ranger, renommer et étiqueter les sons existants (`~/Music/Banque de sons Bob - Pad`, jamais modifiée) dans une nouvelle banque
 `~/Music/Banque Sergent Bob`, avec un `catalogue.csv` pour référence.

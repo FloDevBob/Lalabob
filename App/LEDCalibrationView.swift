@@ -3,7 +3,7 @@ import LalabobDesign
 import LalabobEngine
 import SwiftUI
 
-/// Réglages de couleur des LED du contrôleur branché (popover de l'indicateur de contrôleur).
+/// Réglages de couleur des LED du contrôleur branché (Centre de contrôle › Couleurs des LED).
 ///
 /// - **Launchpad** : LED RVB. Elles rendent les teintes de l'écran délavées : on creuse les teintes (gamma), on les
 ///   sature, on règle la luminosité.
@@ -71,8 +71,10 @@ struct LEDCalibrationView: View {
                 .controlSize(.small)
             }
         }
-        .padding(16)
-        .frame(width: 330)
+        .padding(.horizontal, 20)
+        .padding(.top, 8)
+        .padding(.bottom, 20)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func setRGB(_ usesRGB: Bool) {

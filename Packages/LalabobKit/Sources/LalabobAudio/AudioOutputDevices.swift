@@ -70,6 +70,58 @@ public enum AudioOutputDevices {
             dataSource: uint32(kAudioDevicePropertyDataSource, of: id, scope: kAudioObjectPropertyScopeOutput))
     }
 
+    // MARK: - Volume de la sortie
+
+    /// Volume général d'une sortie (0…1), celui du réglage Son de macOS. `uid` nul = sortie par défaut du Mac.
+    /// `nil` si la sortie n'a pas de réglage de volume (certaines cartes son USB : le volume est sur l'appareil).
+    public static func outputVolume(uid: String?) -> Float? {
+        guard let id = outputDeviceID(uid: uid), var address = volumeAddress(of: id) else { return nil }
+        var value = Float32(0)
+        var size = UInt32(MemoryLayout<Float32>.size)
+        guard AudioObjectGetPropertyData(id, &address, 0, nil, &size, &value) == noErr else { return nil }
+        return min(max(value, 0), 1)
+    }
+
+    /// Règle le volume général de la sortie (0…1). `false` si la sortie ne s'y prête pas.
+    @discardableResult
+    public static func setOutputVolume(_ volume: Float, uid: String?) -> Bool {
+        guard let id = outputDeviceID(uid: uid), var address = volumeAddress(of: id) else { return false }
+        var value = Float32(min(max(volume, 0), 1))
+        return AudioObjectSetPropertyData(id, &address, 0, nil, UInt32(MemoryLayout<Float32>.size), &value) == noErr
+    }
+
+    /// Émet à chaque changement du volume de la sortie (touches volume du Mac, Réglages Système…).
+    public static func outputVolumeChanges(uid: String?) -> AsyncStream<Void> {
+        AsyncStream { continuation in
+            guard let id = outputDeviceID(uid: uid), let found = volumeAddress(of: id) else {
+                continuation.finish()
+                return
+            }
+            let queue = DispatchQueue(label: "lalabob.audio.volume-changes")
+            let listener: @Sendable (UInt32, UnsafePointer<AudioObjectPropertyAddress>) -> Void = { _, _ in continuation.yield() }
+            var address = found
+            AudioObjectAddPropertyListenerBlock(id, &address, queue, listener)
+            continuation.onTermination = { _ in
+                var address = found
+                AudioObjectRemovePropertyListenerBlock(id, &address, queue, listener)
+            }
+        }
+    }
+
+    private static func outputDeviceID(uid: String?) -> AudioDeviceID? {
+        uid.flatMap(deviceID(forUID:)) ?? defaultOutputDeviceID()
+    }
+
+    /// Adresse du volume « principal » (`'vmvc'`, le même que la touche volume du Mac) si elle existe et se règle.
+    private static func volumeAddress(of device: AudioDeviceID) -> AudioObjectPropertyAddress? {
+        let virtualMainVolume: AudioObjectPropertySelector = 0x766D_7663  // 'vmvc'
+        var address = propertyAddress(virtualMainVolume, scope: kAudioObjectPropertyScopeOutput)
+        guard AudioObjectHasProperty(device, &address) else { return nil }
+        var settable: DarwinBoolean = false
+        guard AudioObjectIsPropertySettable(device, &address, &settable) == noErr, settable.boolValue else { return nil }
+        return address
+    }
+
     // MARK: - Utilisé par le moteur
 
     static func deviceID(forUID uid: String) -> AudioDeviceID? {

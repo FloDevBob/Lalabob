@@ -16,11 +16,21 @@ Les valeurs de couleur et de dimension sont déjà dans `LalabobModel/Tint.swift
 
 ## Fenêtre principale (1600 × 1000 dans la maquette)
 
-### Barre d'en-tête (56 px)
-De gauche à droite : bouton masquer la bibliothèque · logo « Lalabob » + nom du spectacle ·
+### Barre d'en-tête (56 px) — piste B « Centre de contrôle » (29/11/2026, maquette https://claude.ai/artifact/MkvWv1jPzrXdVgUVMbgBbT, plan `docs/plan-entete-centre-de-controle.md`)
+De gauche à droite : bouton bibliothèque · « lalabob » et nom du spectacle (même ligne de base) · **séparateur vertical** ·
+**onglets** (nombre de pads sur l'onglet affiché seulement ; ceux qui ne tiennent pas passent dans **« +N ⌄ »**, l'onglet affiché
+reste toujours visible) · + · … · **cadenas** · **capsule d'état** (4 icônes : sortie audio, contrôleur, lumière, Apple Music ;
+point vert = prêt, ambre = à regarder, rouge = problème, gris = inactif ; règles : `HeaderStatus`) · **Tout arrêter**.
+Un clic sur la capsule ouvre le **Centre de contrôle** (popover, 520 px ; les sous-pages arrivent par la droite et repartent par la gauche, comme dans Réglages Système) : tuiles Sortie audio (liste avec coche), Contrôleur
+(« Couleurs des LED › » ouvre l'étalonnage dans le même panneau), Projecteurs / LightKey (« Réglages lumière › » sur la ligne
+du titre, qui ouvre les réglages lumière dans le même panneau — le menu Spectacle › Réglages lumière… ouvre le panneau directement sur cette page ; cinq boîtes : Qui allume les projecteurs ?, Boîtier USB-DMX, Comportement, Essai, Grilles ; « Relier aux projecteurs » en mode LightKey, actions tertiaires « Essai MIDI… » / « Essai DMX… »), Apple Music
+(9e fader, « Son de Music par Lalabob » et son diagnostic). La pastille Apple Music, le nom du contrôleur, la pastille
+Projecteurs, le sélecteur de sortie et le bouton Relier ont quitté l'en-tête.
+
+Description d'origine (avant la piste B), gardée pour l'historique. De gauche à droite : bouton masquer la bibliothèque · logo « Lalabob » + nom du spectacle ·
 **onglets de grilles** au centre (pastille numérotée 1…n, nom, nombre de sons ; bouton +). Le **canal LightKey** de la grille n'est pas affiché
 en permanence (décision du 25/11/2026, trop de place) : clic droit sur l'onglet › « Canal LightKey » (avec confirmation) ; l'infobulle de l'onglet le rappelle ·
-(**Réglages du spectacle**, menu Spectacle, ⌥⌘, , déverrouillé : interrupteur « Colonnes lumière communes à toutes les grilles », canal commun,
+(**Réglages lumière**, menu Spectacle, ⌥⌘, , déverrouillé — page du Centre de contrôle depuis le 29/11/2026 : interrupteur « Colonnes lumière communes à toutes les grilles », canal commun,
 confirmation qui liste ce qui est mis de côté grille par grille) ·
 **sélecteur de contrôleur** (nom du modèle + pastille verte « Connecté ») · **sélecteur de sortie audio** (à ajouter) ·
 **cadenas** Verrouillé / Déverrouillé (⌘L, remplace la bascule Édition / Live de la maquette) · bouton rouge **Tout arrêter** (raccourci Échap).
@@ -91,7 +101,7 @@ sont réunis dans un menu, et le nom du fichier est abrégé d'abord. Un pad son
 (voir « Relier aux projecteurs » plus bas).
 
 ### Lumière DMX — « Projecteurs pilotés par Lalabob » (27/11/2026, maquette https://claude.ai/artifact/CZZXroPPftVsPD9Zkd8CTT, plan `docs/plan-lumiere-dmx.md`)
-Choisi par spectacle (Spectacle › Réglages du spectacle…, déverrouillé) ; le mode LightKey reste intact.
+Choisi par spectacle (Spectacle › Réglages lumière…, ou capsule d'état › Réglages lumière, déverrouillé) ; le mode LightKey reste intact.
 - **En-tête** : pastille « Projecteurs » (état du boîtier : prêt, signal envoyé, erreur) ; le bouton « Relier » disparaît ; le **cadenas devient compact**
   (bouton carré, icône seule) pour faire de la place (largeur minimale de fenêtre 1320 pt).
 - **Pad lumière** : repère de 4 points (couleur et intensité de chaque projecteur, gris si éteint) ; ⇄ pour l'alternance, ϟ pour le strobo, arc-en-ciel +
