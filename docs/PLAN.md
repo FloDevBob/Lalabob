@@ -771,11 +771,11 @@ recommandation : https://claude.ai/artifact/MkvWv1jPzrXdVgUVMbgBbT ; **piste B r
 ### J19 — Banque de sons de Sergent Bob 🟡 rangement fait, branchement dans l'app à faire (docs : `docs/chantier-banque-de-sons.md`, `docs/banque-manques.md`, scripts : `tools/banque/`)
 Chantier du 29/11 au 02/12/2026 : ranger, renommer et étiqueter les sons existants (`~/Music/Banque de sons Bob - Pad`, jamais modifiée) dans une nouvelle banque
 `~/Music/Banque Sergent Bob`, avec un `catalogue.csv` pour référence.
-- **Fait** : 155 sons copiés (11 écartés), noms uniques sans préfixe, tags écrits (titre = pad, commentaire = sous-titre, genre = type, regroupement = thèmes),
+- **Fait** : 191 sons copiés (12 écartés, dont 36 venus du dossier `New` le 02/12/2026), noms uniques sans préfixe, tags écrits (titre = pad, commentaire = sous-titre, genre = type, regroupement = thèmes),
   durées mp3 corrigées (beaucoup d'en-têtes annonçaient une durée fausse), WAV passés en AAC 256 kbit/s (384 → 51 Mo), colonnes ordonnées par intensité,
   teintes et intensités LED choisies par pad. Plan à 3 grilles : **Décor**, **Musique** (Sincère, Amour, Tension, Fête et rire, Aventure, Ailleurs),
   **Ponctuation** (Stingers, Transitions, Foule, Chanson improvisée, Rituels ou thèmes du soir). Spectacle généré : `plan_spectacle.py` + `generateur/` (Swift),
-  `Sergent Bob - Cabaret de Noel.lalabob` (84 pads, 188 Mo). Pas encore ouvert dans l'app.
+  `Sergent Bob - Cabaret de Noel.lalabob` (84 pads, 188 Mo), puis **v2** après l'ajout du dossier `New` (107 pads, 229 Mo). Pas encore ouverts dans l'app.
 - **À faire (sons)** : jingles courts, nappes neutres, foule, bruitages du quotidien, ambiances de ville, sons de Noël libres de droits (voir `banque-manques.md`).
 - **À faire (app)** : (1) l'import d'un son lit **titre et commentaire** des tags pour remplir titre et sous-titre du pad (`AudioImporter`), puis le gain conseillé ;
   (2) régler à l'oreille les niveaux, les raccords de boucle en AAC et les teintes sur les deux contrôleurs.
