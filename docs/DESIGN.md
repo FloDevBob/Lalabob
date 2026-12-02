@@ -16,11 +16,21 @@ Les valeurs de couleur et de dimension sont déjà dans `LalabobModel/Tint.swift
 
 ## Fenêtre principale (1600 × 1000 dans la maquette)
 
-### Barre d'en-tête (56 px)
-De gauche à droite : bouton masquer la bibliothèque · logo « Lalabob » + nom du spectacle ·
+### Barre d'en-tête (56 px) — piste B « Centre de contrôle » (29/11/2026, maquette https://claude.ai/artifact/MkvWv1jPzrXdVgUVMbgBbT, plan `docs/plan-entete-centre-de-controle.md`)
+De gauche à droite : bouton bibliothèque · « lalabob » et nom du spectacle (même ligne de base) · **séparateur vertical** ·
+**onglets** (nombre de pads sur l'onglet affiché seulement ; ceux qui ne tiennent pas passent dans **« +N ⌄ »**, l'onglet affiché
+reste toujours visible) · + · … · **cadenas** · **capsule d'état** (4 icônes : sortie audio, contrôleur, lumière, Apple Music ;
+point vert = prêt, ambre = à regarder, rouge = problème, gris = inactif ; règles : `HeaderStatus`) · **Tout arrêter**.
+Un clic sur la capsule ouvre le **Centre de contrôle** (popover, 520 px ; les sous-pages arrivent par la droite et repartent par la gauche, comme dans Réglages Système) : tuiles Sortie audio (liste avec coche), Contrôleur
+(« Couleurs des LED › » ouvre l'étalonnage dans le même panneau), Projecteurs / LightKey (« Réglages lumière › » sur la ligne
+du titre, qui ouvre les réglages lumière dans le même panneau — le menu Spectacle › Réglages lumière… ouvre le panneau directement sur cette page ; cinq boîtes : Qui allume les projecteurs ?, Boîtier USB-DMX, Comportement, Essai, Grilles ; « Relier aux projecteurs » en mode LightKey, actions tertiaires « Essai MIDI… » / « Essai DMX… »), Apple Music
+(9e fader, « Son de Music par Lalabob » et son diagnostic). La pastille Apple Music, le nom du contrôleur, la pastille
+Projecteurs, le sélecteur de sortie et le bouton Relier ont quitté l'en-tête.
+
+Description d'origine (avant la piste B), gardée pour l'historique. De gauche à droite : bouton masquer la bibliothèque · logo « Lalabob » + nom du spectacle ·
 **onglets de grilles** au centre (pastille numérotée 1…n, nom, nombre de sons ; bouton +). Le **canal LightKey** de la grille n'est pas affiché
 en permanence (décision du 25/11/2026, trop de place) : clic droit sur l'onglet › « Canal LightKey » (avec confirmation) ; l'infobulle de l'onglet le rappelle ·
-(**Réglages du spectacle**, menu Spectacle, ⌥⌘, , déverrouillé : interrupteur « Colonnes lumière communes à toutes les grilles », canal commun,
+(**Réglages lumière**, menu Spectacle, ⌥⌘, , déverrouillé — page du Centre de contrôle depuis le 29/11/2026 : interrupteur « Colonnes lumière communes à toutes les grilles », canal commun,
 confirmation qui liste ce qui est mis de côté grille par grille) ·
 **sélecteur de contrôleur** (nom du modèle + pastille verte « Connecté ») · **sélecteur de sortie audio** (à ajouter) ·
 **cadenas** Verrouillé / Déverrouillé (⌘L, remplace la bascule Édition / Live de la maquette) · bouton rouge **Tout arrêter** (raccourci Échap).
@@ -52,9 +62,9 @@ Champ de recherche · Favoris (dossiers épinglés) · liste des fichiers du dos
   - En pause : contour atténué, icône pause, barre de progression figée et estompée.
   - Lumière active : contour + badge « ON ».
   - Sélectionné : contour blanc 2 px. Cible de dépôt : contour pointillé blanc ; badge « Copie » si ⌥.
-- Sous chaque colonne : **fader vertical** (poignée blanche arrondie), vumètre (vert, ambre au-delà de 82 %),
+- Sous chaque colonne : **fader vertical** (poignée blanche arrondie), vumètre (vert, ambre au-delà de 82 %) ; le fader d'une colonne son est **commun à toutes les grilles** (décision du 28/11/2026), celui d'une colonne lumière propre à sa grille ;
   valeur en dB (sons) ou « Intensité 75 % » (lumière, icône soleil dont l'opacité suit le niveau ; le CC n'est plus affiché).
-- Colonne son : à droite du fader, le **potard de filtre** (36 pt, 28 pt quand la piste des faders rétrécit). Repère au sommet = neutre ; un arc à la couleur de la colonne part du sommet
+- Colonne son : à droite du fader, le **potard de filtre** (36 pt, 28 pt quand la piste des faders rétrécit), **propre à la colonne de sa grille** : un son garde le filtre de sa grille même quand une autre est affichée ; le bouton ■ n'arrête que les sons de la grille affichée. Repère au sommet = neutre ; un arc à la couleur de la colonne part du sommet
   vers la gauche (passe-bas : il reste les basses) ou vers la droite (passe-haut : il reste les aigus). Étiquette dessous, sur deux lignes : « Neutre », ou « Bas » / « Haut » et la coupure
   (« Bas 800 Hz », « Haut 2 kHz »). Glisser vers le haut ou la droite = passe-haut, vers le bas ou la gauche = passe-bas ; double-clic = **retour au neutre en glissant (1,5 s, l'aiguille suit ; toucher le potard l'interrompt)** ; flèches du clavier ; VoiceOver réglable.
   Actif même verrouillé (on règle en jouant). Curseur : main ouverte / fermée, comme le fader. Le vumètre mesure après le filtre.
@@ -91,7 +101,7 @@ sont réunis dans un menu, et le nom du fichier est abrégé d'abord. Un pad son
 (voir « Relier aux projecteurs » plus bas).
 
 ### Lumière DMX — « Projecteurs pilotés par Lalabob » (27/11/2026, maquette https://claude.ai/artifact/CZZXroPPftVsPD9Zkd8CTT, plan `docs/plan-lumiere-dmx.md`)
-Choisi par spectacle (Spectacle › Réglages du spectacle…, déverrouillé) ; le mode LightKey reste intact.
+Choisi par spectacle (Spectacle › Réglages lumière…, ou capsule d'état › Réglages lumière, déverrouillé) ; le mode LightKey reste intact.
 - **En-tête** : pastille « Projecteurs » (état du boîtier : prêt, signal envoyé, erreur) ; le bouton « Relier » disparaît ; le **cadenas devient compact**
   (bouton carré, icône seule) pour faire de la place (largeur minimale de fenêtre 1320 pt).
 - **Pad lumière** : repère de 4 points (couleur et intensité de chaque projecteur, gris si éteint) ; ⇄ pour l'alternance, ϟ pour le strobo, arc-en-ciel +
@@ -119,6 +129,12 @@ Choisi par spectacle (Spectacle › Réglages du spectacle…, déverrouillé) ;
 - **Sous une colonne Music** : carte « Volume : 9e fader » ; avec le pont audio, fader, vumètre et filtre comme une colonne son ; bouton ■ (fondu de sortie).
 - **Panneau du bas** : lecture / pause, stop, temps, titre, morceau d'origine et playlist, **pochette** (116 pt), barre de position cliquable, ce qui n'est pas disponible.
 
+### Fenêtre d'accueil (28/11/2026, maquette https://claude.ai/artifact/PBWK8eEPvzXV6o3RDscfm7, spec `docs/spec-fenetre-accueil.md`)
+960 × 520, au lancement (mesures : voir la spec). En-tête : icône, « Lalabob » (Fredoka), « Régie son et lumière pour l'impro », **Ouvrir un spectacle…** et **Nouveau spectacle**
+(accent #4D70A6). À gauche, carte **Avant de jouer** : Son · Contrôleur · Lumière, chacun avec ce qui est détecté, une étiquette en mots (« Prêt »,
+« À brancher », « À préparer ») et une phrase qui suit l'état (lien « ouvrez LightKey », pas de bouton) ; case « Afficher cette fenêtre au lancement ».
+À droite, carte ambre **Découvrir Lalabob** (Commencer la visite, Spectacle d'entraînement), puis une liste des 3 **spectacles récents** (vignette 40 pt = aperçu 8 × 8 de la 1re grille). Tous les boutons font 32 pt de haut.
+
 ## Interactions
 
 - **Clic et double-clic (01/11/2026, verrouillé ou non)** : un **clic** sélectionne le pad (verrouillé : le panneau de jeu s'ouvre pour un son), un **double-clic** le joue ; seul le contrôleur physique joue d'un appui. Évite un départ de son sur un clic accidentel.
@@ -143,8 +159,11 @@ Figés ou masqués : titre et sous-titre, couleur, actions, nouvel appui, boucle
 **Barre du bas au repos** (02/11/2026) : la barre est toujours là (196 px), pour que la grille ne bouge pas. Quand il n'y a
 aucun réglage à montrer (rien de sélectionné, case vide, ou verrouillé sans son lancé), elle affiche l'écran de repos :
 une bande d'invite en haut (avec le menu d'actions si une case vide est sélectionnée), puis trois indicateurs —
-**grille en cours** (nombre de sons, pads en lecture), **contrôleur et audio** (contrôleur branché, sortie audio),
-**éclairage** (« Port Lalabob Lumière actif » : Lalabob ne peut pas savoir si LightKey écoute vraiment) — et une
+**grille en cours** (nombre de sons, pads en lecture), **contrôleur et audio** (contrôleur branché, sortie audio, et une ligne **Apple Music** : fermé / ouvert / en lecture, « à autoriser » si macOS refuse, volume du 9e fader ; fermé, c'est un souci seulement sur une grille Apple Music ; textes : `AppleMusicSummary`),
+**éclairage**, selon le mode lumière (29/11/2026) : en mode **Projecteurs**, l'état du boîtier USB-DMX (branché, absent, en erreur, banc d'essai
+ouvert), ce qui éclaire (« Allumé : Plein feu » ou « Noir ») et « Fermez LightKey » si LightKey est ouvert, sinon le nombre de lumières ;
+en mode **LightKey**, « LightKey ouvert / fermé / non installé » et « 4 lumières reliées sur 6 » (jamais « prête » : Lalabob ne sait pas
+si LightKey écoute ; textes : `LightingSummary`) — et une
 **astuce** (ampoule ambre, flèches pour en changer, une différente à chaque retour). Les astuces suivent le cadenas :
 certaines n'apparaissent que déverrouillé (préparer), une seule que verrouillé. Le mot « pad » est gardé partout ; la
 première astuce l'explique. Un pad lumière affiche aussi les indicateurs et l'astuce sous son en-tête.

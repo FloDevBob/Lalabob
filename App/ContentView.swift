@@ -11,7 +11,8 @@ struct ContentView: View {
     @Environment(\.undoManager) private var undoManager
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showsLibrary = true
-    @State private var showsSettings = false
+    /// Centre de contrôle de cette fenêtre (capsule de l'en-tête, et menu Spectacle › Réglages lumière…).
+    @State private var controlCenter = ControlCenterNavigation()
     /// Confirmation d'un changement de type qui retire quelque chose (colonne ou pad).
     @State private var prompter = ConversionPrompter()
 
@@ -37,8 +38,12 @@ struct ContentView: View {
         .overlay(alignment: .top) { lockBanner }
         .animation(reduceMotion ? nil : .snappy(duration: 0.25), value: controller.lockNotice)
         .focusedSceneValue(\.showController, controller)
-        .focusedSceneValue(\.showSettingsPresented, $showsSettings)
-        .sheet(isPresented: $showsSettings) { ShowSettingsView().environment(controller) }
+        .environment(controlCenter)
+        .focusedSceneValue(
+            \.showSettingsPresented,
+            Binding(
+                get: { controlCenter.showsLighting },
+                set: { if $0 { controlCenter.open(.lighting) } else { controlCenter.isPresented = false } }))
         .sheet(item: Binding(get: { prompter.pending }, set: { prompter.pending = $0 })) { pending in
             ConversionSheet(pending: pending, close: { prompter.pending = nil })
         }

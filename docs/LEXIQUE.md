@@ -21,7 +21,7 @@ techniques. Les identifiants du code ne changent pas (`LightCue`, `isPaired`, `l
 | **Intensité 75 %** | « 75 % · CC 54 » | Le fader d'une colonne lumière (le CC reste dans l'infobulle) |
 | **Nouvel appui : laisse allumé / allume ou éteint** | allumer seulement / basculer à chaque appui | Ce que fait un nouvel appui sur un pad lumière |
 | **le logiciel des projecteurs (LightKey)** | LightKey, partout | Nommer LightKey seulement pour le régler ou le dépanner |
-| **Liaison avec les projecteurs prête** | Port « Lalabob Lumière » actif | L'appareil MIDI de Lalabob est créé |
+| **LightKey ouvert** · **4 lumières reliées sur 6** | Liaison avec les projecteurs prête, port « Lalabob Lumière » actif | Carte « Éclairage » du panneau de repos (29/11/2026 : on ne dit plus « prête », Lalabob ne sait pas si LightKey écoute) |
 | **Canal des lumières** (réglage avancé, menu de l'onglet) | Canal LightKey | Le canal MIDI d'une grille |
 | **Mêmes lumières sur toutes les grilles** | Colonnes lumière communes | Option du spectacle |
 

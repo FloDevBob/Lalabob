@@ -699,3 +699,90 @@ relevé du matériel fait, maquette faite (https://claude.ai/artifact/CZZXroPPft
     hauteur ≤ 196 pt ☐ glisser un curseur : la barre suit sans fondu, ⌘Z revient d'un seul pas ☐ quitter le pad : retour en fondu ☐ régler le pad qui joue ☐ clic droit sur la carte d'un fader :
     rôles ; fader 7 / 8 sur l'APC suivent le rôle choisi ☐ mini-barre : couper un projecteur, Noir ☐ tempo ⇄ sur un son rythmé ☐ **ouvrir un vrai spectacle (copie !) puis ⌘S : rien ne change**.
 - **Astuces (28/11/2026, branche `j14/astuces-recentes`)** : 3 astuces de plus dans `App/Tips.swift` — morceaux Apple Music sur les pads (déverrouillé), changer de grille depuis le contrôleur, Noir en mode Projecteurs (bouton rond de l'APC ; affichée aussi en mode LightKey, le texte précise « En mode Projecteurs »). **À regarder à l'œil** : ☐ textes lisibles dans la barre de repos à la largeur minimale.
+
+### J15 — Fenêtre d'accueil 🟡 code terminé, essai réel à faire (branche `j15/fenetre-accueil`, spec : `docs/spec-fenetre-accueil.md`)
+Décision du 28/11/2026 : au lancement, une fenêtre **Bienvenue** (960 × 520) remplace la fenêtre « Ouvrir » de macOS et l'ouverture d'office de la visite guidée.
+À gauche **Avant de jouer** (son : où sort le son ; contrôleur ; lumière : boîtier USB-DMX ou LightKey), statuts en mots et phrases qui suivent l'état ;
+à droite **Découvrir Lalabob** (visite guidée, spectacle d'entraînement) et les **3 spectacles récents** avec un aperçu 8 × 8 de leur première grille.
+Maquette : https://claude.ai/artifact/PBWK8eEPvzXV6o3RDscfm7 (planche « Version retenue »).
+- **Fait (28/11/2026)** : `ShowThumbnail` (LalabobModel), `WelcomeChecklist` / `HardwareStatus` / `HardwareProbe` / `RecentShowPreview` / `AudioOutputKind`
+  (`LalabobEngine/Welcome.swift`), `AudioOutputDevices.current(preferredUID:)`, `ControllerSession.connectedModel` (contrôleur connu sans spectacle ouvert),
+  `Surface.primaryAction` (#4D70A6) ; `App/WelcomeView.swift`, scène `Window` « Bienvenue dans Lalabob » (⇧⌘1, `defaultLaunchBehavior` selon la préférence),
+  `AppLifecycle` : plus de fenêtre « Ouvrir » ni de spectacle sans titre au lancement, clic sur le Dock sans fenêtre = accueil ; la session MIDI démarre dès l'accueil ;
+  la visite guidée ne s'ouvre plus d'office (`FirstLaunchTour` retiré). 22 tests (`ShowThumbnailTests`, `WelcomeTests`) + 1 contraste ; tout le package vert (sauf `LalabobAudioTests`, non lancée).
+- **Vu dans l'app (28/11/2026)** : lancement → accueil seul (960 × 520), états réels de ce Mac (haut-parleurs, pas de contrôleur, rien pour la lumière), ouvrir un spectacle ferme l'accueil,
+  le spectacle apparaît ensuite dans les récents avec son aperçu (« 30 sons · 2 grilles · Aujourd'hui »).
+- **Relevés** : haut-parleurs = transport « bltn », source « ispk », `BuiltInSpeakerDevice` (MacBook Pro) ; LightKey = `de.monospc.Lightkey`.
+  **À relever encore** : la prise casque avec une enceinte branchée (source « hdpn » attendue).
+- **Limites** : lancée en arrière-plan (`open -g`), l'app n'affiche pas l'accueil (comportement de SwiftUI) ; `dismissWindow` ne ferme pas l'accueil depuis la fenêtre d'un spectacle, d'où `Welcome.close()` (AppKit) ;
+  la session MIDI démarre à l'accueil : un Launchpad passe en mode Programmeur (LED éteintes) avant l'ouverture d'un spectacle.
+- **Essai réel (à cocher)** : voir la check-list de la spec.
+
+### J16 — Volumes et filtres entre les grilles 🟡 code terminé, essai à l'oreille à faire (branche `j16/volumes-filtres-grilles`)
+Constat du 28/11/2026 : le moteur n'avait qu'un volume et un filtre par numéro de colonne ; en changeant de grille, un son qui jouait encore
+prenait d'un coup le volume et le filtre de la nouvelle grille. Décisions (28/11/2026) :
+- **Volume de colonne commun à toutes les grilles** (colonnes qui jouent du son : son, son et lumière, Music). Changer de grille ne le change pas ;
+  les faders de l'APC restent accrochés. Le dosage de chaque son = volume du pad. Une colonne **lumière** garde son intensité par grille ; si la même
+  colonne est son ici et lumière là, les deux réglages restent séparés. **Format inchangé** : `level` recopié sur chaque grille
+  (`Show.setSharedColumnLevel`, `LalabobModel/ColumnLevels.swift`) ; un ancien spectacle s'aligne sur la grille 1 à l'ouverture ; ⌘Z ne ramène plus le volume en arrière.
+- **Filtre propre à chaque colonne de chaque grille**, et **chaque son garde celui de sa grille** (piste A) : le moteur porte le filtre sur le nœud de
+  chaque voix (volume du pad + filtre), réglé d'après la colonne de sa grille (`setColumnFilter(grid:column:value:)`) ; le pont Apple Music a son propre
+  nœud. Les vumètres mesurent maintenant à la sortie du mélangeur de colonne (après le fader et les filtres des sons).
+  Essai écarté : un mélangeur + un filtre par colonne de grille, branchés à la demande — AVAudioEngine tient alors le lecteur pour « débranché » (relevé, exception à la lecture).
+- **Stop de colonne** : les sons de la colonne **de la grille affichée** seulement (déjà le cas). Échap arrête tout.
+Tests : `ColumnLevelsTests` (6), contrôleur (+3 volume, filtre par grille), rendu hors ligne `eachGridHasItsOwnFilter`. Tout le paquet vert ; les suites audio
+passent une par une (la cible audio complète ne se termine toujours pas sous `swift test`).
+**À essayer** : ☐ un son de la grille 1 joue, passer à la grille 2 : ni son volume ni son filtre ne bougent ☐ régler le potard sur la grille 2 : seul le son de la
+grille 2 change ☐ fader de l'APC après un changement de grille : il agit tout de suite ☐ ouvrir un ancien spectacle à volumes différents par grille ☐ pont Apple Music : filtre de sa grille
+☐ charge CPU avec beaucoup de pads (une voix porte maintenant 2 bandes de filtre en plus, en bypass au neutre).
+### J17 — Panneau de repos : carte Éclairage selon le mode 🟡 code terminé, à regarder à l'œil (branche `j17/repos-eclairage`, empilée sur `j15/fenetre-accueil`)
+Constat du 29/11/2026 : la carte « Éclairage » de la barre de repos affichait toujours « Liaison avec les projecteurs prête » en vert, en mode LightKey comme en mode Projecteurs.
+- **Mode Projecteurs** : titre « Projecteurs Lalabob » ; boîtier USB-DMX branché / absent / en erreur / « Banc d'essai DMX ouvert » ; ce qui éclaire (« Allumé : *titre du pad* », « Lumière allumée », « Noir ») ;
+  « Fermez LightKey : les deux enverraient à la barre » si LightKey est ouvert, sinon le nombre de lumières de la grille.
+- **Mode LightKey** : titre « LightKey » ; « LightKey ouvert / fermé / non installé » ; « 4 lumières reliées sur 6 » (ou « toutes reliées »). Plus de « prête » (ADR 0006).
+- `LightingSummary` (Engine, pur, textes testés), `LightKeyWatcher` (prévenu par macOS à l'ouverture et à la fermeture d'une app, aucune interrogation ; posé dans l'environnement par `LalabobApp`) ; `App/IdleBar.swift` ne fait qu'afficher.
+  11 tests (`LightingSummaryTests`). Compilé ; **pas regardé à l'œil**. Copie de la visite guidée, `DESIGN.md` et `LEXIQUE.md` mis à jour.
+- **Ligne Apple Music (29/11/2026)** : la carte « Contrôleur et audio » a une 3ᵉ ligne : « Apple Music fermé » (orange seulement si la grille affichée est une grille Apple Music), « ouvert », « en lecture »,
+  « à autoriser » (macOS refuse), « erreur » ; le volume du 9e fader s'ajoute (« · 62 % ») si l'APC est branché et le réglage actif. `AppleMusicSummary` + `RunningAppWatcher` (prévenu par macOS, aucune interrogation) ;
+  **ne demande jamais l'autorisation d'elle-même** (l'accès n'est relu que par la pastille « Apple Music » de l'en-tête). 5 tests. **À essayer** : ☐ ouvrir / fermer Music : la ligne suit ☐ morceau en lecture ☐ grille Apple Music, Music fermé : orange ☐ texte coupé à la largeur minimale (infobulle).
+- **À essayer** : ☐ mode LightKey, ouvrir puis fermer LightKey : la ligne change seule ☐ relier une lumière : le compte suit ☐ mode Projecteurs, boîtier débranché puis rebranché ☐ jouer un pad lumière, puis Noir
+  ☐ ouvrir le banc d'essai DMX ☐ textes lisibles à la largeur minimale (1320 pt), rien de tronqué d'important.
+
+### J18 — En-tête « Centre de contrôle » (piste B) 🟡 code terminé, à essayer (branche `j18/entete-centre-de-controle`, empilée sur `essai/accueil-volumes`)
+Constat du 29/11/2026 : au-delà de 3–4 grilles l'en-tête est chargé (onglets qui défilent, quatre états au même poids). Pistes A à E et
+recommandation : https://claude.ai/artifact/MkvWv1jPzrXdVgUVMbgBbT ; **piste B retenue** ; plan : `docs/plan-entete-centre-de-controle.md`.
+- **Fait** : logo et nom sur la même ligne de base, séparateur ; onglets compacts (nombre de pads sur l'onglet affiché seulement), débordement
+  masqué et menu **« +N »** des grilles cachées, onglet affiché toujours visible (`TabOverflow`, LalabobDesign, 5 tests) ; **capsule d'état**
+  (sortie, contrôleur, lumière, Apple Music ; règles des couleurs : `HeaderStatus`, LalabobEngine, 9 tests) ; **Centre de contrôle**
+  (`App/ControlCenterView.swift`) qui reprend ce qui sort de l'en-tête (sortie audio, couleurs des LED, Relier, Réglages lumière, bancs
+  d'essai, 9e fader, pont Apple Music). Aide intégrée et `GUIDE.md` mis à jour. Tout le paquet vert (hors cible audio, non lancée).
+- **Vu dans l'app** (spectacle d'essai à 8 grilles, 1320 pt) : 5 onglets + « +3 », capsule avec point ambre (boîtier DMX absent).
+  **Pas vu** : le Centre de contrôle ouvert et le menu « +N » déroulé (fenêtre sur un autre bureau pendant l'essai).
+- **Retouches du 29/11/2026 (retour d'essai)** : interrupteurs Apple Music collés à droite ; entrée et retour des sous-pages animés (glissement,
+  fondu si « Réduire les animations ») ; « Tout arrêter » à 30 pt comme ses voisins ; Couleurs des LED sur toute la largeur ; **Réglages du
+  spectacle → « Réglages lumière »**, page du Centre de contrôle au lieu d'une feuille (panneau élargi à 520 pt), ouverte aussi par le menu Spectacle.
+  Page **réorganisée en cinq boîtes** (Qui allume les projecteurs ? · Boîtier USB-DMX · Comportement · Essai · Grilles), lignes « nom à
+  gauche, commande à droite » séparées par des filets, précisions sous chaque ligne ; la page défile dans le panneau (560 pt au plus).
+- **À essayer** : voir la check-list du plan. **Pas fait** : écrire le problème en clair hors de la capsule (planche « Recommandée »).
+- **Plein écran (01/12/2026)** : en plein écran les boutons de fenêtre disparaissent ; la marge gauche de l'en-tête passe de 88 à 20 pt (celle du bord droit) et le contenu glisse vers la gauche (`Motion.fullScreenSlide`, 0,3 s, sans animation avec « Réduire les animations »), une fois la transition de macOS finie (pendant celle-ci macOS anime une image figée : un glissement plus tôt clignote) ; même chose au retour en fenêtre. Compilé (`make build`), **pas regardé à l'œil**. **À essayer** : ☐ entrer / sortir du plein écran (⌃⌘F, bouton vert) ☐ rouvrir un spectacle déjà en plein écran : pas de saut ☐ deux fenêtres : seule celle qui change bouge.
+
+- **Volume de la sortie et icône du son (02/12/2026, demande de l'utilisateur)** ✅ code, compilé (`make build`), **pas regardé ni essayé**. L'icône « sortie audio » de la capsule est d'un bleu vif (`Surface.outputAccent`, #6FA8FF) ; la tuile « Sortie audio » du Centre de contrôle a un curseur horizontal (+ pourcentage) qui règle le **volume général de la sortie utilisée** (`AudioOutputDevices.outputVolume` / `setOutputVolume`, propriété CoreAudio `'vmvc'`, le même réglage que Réglages Système › Son ; ne touche ni les faders ni les sons). Masqué si la sortie n'a pas de volume réglable (certaines cartes USB, ex. MOTU M2 : volume sur l'appareil). Pas de test automatique (matériel). **À essayer** : ☐ curseur et touches volume du Mac restent d'accord (le curseur suit les touches volume en direct) ☐ changer de sortie : le curseur suit ☐ carte sans volume : pas de curseur ☐ contraste de l'icône.
+
+### J19 — Banque de sons de Sergent Bob 🟡 rangement fait, branchement dans l'app à faire (docs : `docs/chantier-banque-de-sons.md`, `docs/banque-manques.md`, scripts : `tools/banque/`)
+Chantier du 29/11 au 02/12/2026 : ranger, renommer et étiqueter les sons existants (`~/Music/Banque de sons Bob - Pad`, jamais modifiée) dans une nouvelle banque
+`~/Music/Banque Sergent Bob`, avec un `catalogue.csv` pour référence.
+- **Fait** : 155 sons copiés (11 écartés), noms uniques sans préfixe, tags écrits (titre = pad, commentaire = sous-titre, genre = type, regroupement = thèmes),
+  durées mp3 corrigées (beaucoup d'en-têtes annonçaient une durée fausse), WAV passés en AAC 256 kbit/s (384 → 51 Mo), colonnes ordonnées par intensité,
+  teintes et intensités LED choisies par pad. Plan à 3 grilles : **Décor**, **Musique** (Sincère, Amour, Tension, Fête et rire, Aventure, Ailleurs),
+  **Ponctuation** (Stingers, Transitions, Foule, Chanson improvisée, Rituels ou thèmes du soir). Spectacle généré : `plan_spectacle.py` + `generateur/` (Swift),
+  `Sergent Bob - Cabaret de Noel.lalabob` (84 pads, 188 Mo). Pas encore ouvert dans l'app.
+- **À faire (sons)** : jingles courts, nappes neutres, foule, bruitages du quotidien, ambiances de ville, sons de Noël libres de droits (voir `banque-manques.md`).
+- **À faire (app)** : (1) l'import d'un son lit **titre et commentaire** des tags pour remplir titre et sous-titre du pad (`AudioImporter`), puis le gain conseillé ;
+  (2) régler à l'oreille les niveaux, les raccords de boucle en AAC et les teintes sur les deux contrôleurs.
+- **Piste à étudier : sons hors du paquet (mode hybride)** — constat : embarquer les sons garde un seul fichier à copier (sécurité en scène, aucun lien cassé) mais
+  alourdit les spectacles (188 Mo aujourd'hui, davantage si on ajoute des musiques longues), recopie les sons à l'ouverture, réécrit un gros paquet à chaque sauvegarde et
+  stocke deux fois un son partagé. Idée : le spectacle ne garde que le paramétrage des pads et référence chaque son par **nom de fichier + empreinte** ;
+  Lalabob le cherche d'abord dans la **banque** (un seul dossier autorisé, un signet de bac à sable pour tout le dossier, ce qui lève l'objection du 01/11/2026 sur les
+  liens par fichier) puis dans une copie embarquée ; commande « **Exporter avec ses sons** » pour fabriquer un paquet complet pour l'autre Mac ; sons manquants
+  **signalés à l'ouverture**, jamais en scène. Coût : format v5, résolution des fichiers, synchro de la banque entre les deux Mac, tests, ADR. À déclencher si un
+  spectacle dépasse environ 500 Mo ou si l'ouverture devient lente. Alternatives écartées : liens simples par fichier (cassés au moindre déplacement), mode double sans référence.

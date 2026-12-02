@@ -44,11 +44,11 @@ struct LalabobCommands: Commands {
                 .keyboardShortcut("l")
                 .disabled(controller == nil)
             Divider()
-            Button("Réglages du spectacle…") { showSettings?.wrappedValue = true }
+            Button("Réglages lumière…") { showSettings?.wrappedValue = true }
                 .keyboardShortcut(",", modifiers: [.command, .option])
                 .disabled(showSettings == nil || controller?.isLocked != false)
             Divider()
-            // En attendant les Réglages du spectacle complets (J14, étape 4) : de quoi essayer la barre.
+            // En attendant les Réglages lumière complets (J14, étape 4) : de quoi essayer la barre.
             Toggle(
                 "Projecteurs pilotés par Lalabob",
                 isOn: Binding(

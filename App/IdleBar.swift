@@ -6,7 +6,7 @@ import SwiftUI
 /// Barre du bas « au repos » : quand aucun pad n'a de réglages à montrer (rien de sélectionné, case vide, ou
 /// verrouillé sans son lancé). Elle garde la hauteur de la vraie barre, pour que la grille ne bouge pas.
 /// - Une bande d'invite en haut (avec le menu d'actions si une case vide est sélectionnée).
-/// - En dessous, `IdleContent` : l'état du spectacle (grille en cours, contrôleur et sortie audio, LightKey)
+/// - En dessous, `IdleContent` : l'état du spectacle (grille en cours, contrôleur et sortie audio, éclairage selon le mode)
 ///   et une astuce d'utilisation.
 struct IdleBar: View {
     @Environment(ShowController.self) private var controller
@@ -69,6 +69,11 @@ struct IdleBar: View {
 /// que d'une bande de réglages.
 struct IdleContent: View {
     @Environment(ShowController.self) private var controller
+    @Environment(DMXSession.self) private var dmx: DMXSession?
+    @Environment(LightKeyWatcher.self) private var lightKey: LightKeyWatcher?
+    @Environment(RunningAppWatcher.self) private var musicApp: RunningAppWatcher?
+    @Environment(MusicPlaybackCoordinator.self) private var musicPlayer: MusicPlaybackCoordinator?
+    @Environment(\.midiSession) private var midiSession
     /// Astuce affichée. Elle avance à chaque fois que l'écran disparaît : à chaque retour, une astuce différente.
     @AppStorage("idleTipCursor") private var cursor = 0
 
@@ -141,34 +146,51 @@ struct IdleContent: View {
                     ? .init(text: "Branchez un Launchpad ou un APC mini mk2", tone: .neutral)
                     : .init(text: "Branché", tone: .ok),
                 output,
+                appleMusicLine,
             ])
     }
 
+    /// Apple Music : ouvert ou non, accès refusé, lecture en cours (`AppleMusicSummary`). Le volume du 9e fader n'est donné
+    /// que si l'APC est branché et que le réglage est actif.
+    private var appleMusicLine: StatusCardModel.Line {
+        let usesFader = controller.connectedController == .apcMiniMK2 && midiSession?.isMusicVolumeEnabled == true
+        let line = AppleMusicSummary.line(
+            running: musicApp?.isRunning ?? false, access: midiSession?.musicStatus ?? .running,
+            playing: musicPlayer?.state == .playing, needsMusic: controller.currentGrid.kind == .appleMusic,
+            faderPercent: usesFader ? midiSession?.musicVolume : nil)
+        return .init(text: line.text, tone: StatusCardModel.Tone(line.tone))
+    }
+
+    /// Suit le mode lumière du spectacle (textes : `LightingSummary`, testés).
     private var lightingCard: StatusCardModel {
-        let lights = gridStats.lights
+        let counts = LightingSummary.counts(in: controller.currentGrid)
+        let lightKeyState = lightKey?.state ?? .closed
+        let summary: LightingSummary
+        if controller.isDMXLighting {
+            let console = dmx?.console
+            summary = .projectors(
+                status: dmx?.status ?? .stopped, benchOpen: dmx?.isSuspendedForBench ?? false,
+                lit: .init(activePad: console?.activePad, hasLook: console?.activeLook != nil, in: controller.show),
+                lights: counts.lights, lightKey: lightKeyState)
+        } else {
+            summary = .lightKey(state: lightKeyState, lights: counts.lights, paired: counts.paired)
+        }
         return StatusCardModel(
-            id: "lumiere", icon: .spotlight, title: "Éclairage", headline: "Projecteurs",
-            lines: [
-                .init(text: "Liaison avec les projecteurs prête", tone: .ok),
-                .init(
-                    text: lights == 0 ? "Aucune lumière" : lights == 1 ? "1 lumière" : "\(lights) lumières",
-                    tone: .neutral),
-            ])
+            id: "lumiere", icon: .spotlight, title: "Éclairage", headline: summary.headline,
+            lines: summary.lines.map { .init(text: $0.text, tone: StatusCardModel.Tone($0.tone)) })
     }
 
-    /// Pads de la grille : avec un son, avec une cue, et ceux qui ont les deux (comptés dans les deux premiers aussi).
-    private var gridStats: (sounds: Int, lights: Int, both: Int) {
+    /// Pads de la grille : avec un son, et ceux qui ont aussi une lumière (comptés dans les premiers).
+    private var gridStats: (sounds: Int, both: Int) {
         var sounds = 0
-        var lights = 0
         var both = 0
         for column in controller.currentGrid.columns {
             for case let pad? in column.slots {
                 if pad.audio != nil { sounds += 1 }
-                if pad.light != nil { lights += 1 }
                 if pad.audio != nil, pad.light != nil { both += 1 }
             }
         }
-        return (sounds, lights, both)
+        return (sounds, both)
     }
 
     private var playingCount: Int {
@@ -194,6 +216,15 @@ private struct StatusCardModel: Identifiable {
         }
 
         var glows: Bool { self == .ok || self == .active }
+
+        init(_ tone: LightingSummary.Tone) {
+            switch tone {
+            case .ok: self = .ok
+            case .active: self = .active
+            case .neutral: self = .neutral
+            case .warning: self = .warning
+            }
+        }
     }
 
     struct Line: Identifiable {
@@ -241,6 +272,7 @@ private struct StatusCard: View {
                             .foregroundStyle(Surface.textSecondary)
                             .lineLimit(1)
                             .truncationMode(.tail)
+                            .help(line.text)  // la ligne peut être coupée à la largeur minimale
                     }
                 }
             }
