@@ -76,7 +76,7 @@ fois ; des filets verticaux séparent les groupes sans rapport.
 
 **Bande du haut (52 px), pad son**, de gauche à droite :
 1. Transport : **un seul bloc (capsule)** regroupant Lecture / Relancer (bouton rond à la couleur du pad), Pause (ambre
-   quand le son est en pause), Stop et, après un filet, Boucle (verte si active) ; puis temps écoulé / durée utile en mono
+   quand le son est en pause), Stop et, après un filet, Boucle (à la couleur du pad si active, 04/12/2026) ; puis temps écoulé / durée utile en mono
    (pas de badge « PAUSE » : le bouton ambre suffit, décision du 01/11/2026).
 2. Titre (gras) et sous-titre (double-clic pour renommer, Entrée valide, Échap annule).
 3. À droite : nom du fichier d'origine (mono, discret, tronqué au milieu) · « Nouvel appui » + segmenté
@@ -91,7 +91,7 @@ largeur (zones élaguées assombries, poignées d'élagage, tête de lecture). *
 droite (sortie) ; une fois actif, la puce affiche la durée (« 0,8 s ») avec une croix pour le retirer, et une poignée au
 bout de la courbe pointillée en règle la durée en glissant (un seul ⌘Z). Il n'y a plus de bouton « Fondus ».
 
-**Pad son et lumière** (colonne mixte) : même bande du haut que le pad son, plus un **groupe Lumière** après le titre (ampoule, « Reliée ✓ », bouton Tester = la cue seule)
+**Pad son et lumière** (colonne mixte, **piste C du 04/12/2026**, remplace la description qui suit) : à gauche, exactement le panneau d'un pad son ; à droite, une **carte Lumière** ambrée de 300 pt sur toute la hauteur (en-tête et menu ⋯ avec le type du pad, projecteurs ou note LightKey, « Nouvel appui » de la lumière, Essayer, « Régler la lumière › » en mode Projecteurs, qui ouvre le panneau d'un pad lumière avec « ‹ Son » pour revenir). Le bouton Boucle actif prend la couleur du pad. Ancienne description : même bande du haut que le pad son, plus un **groupe Lumière** après le titre (ampoule, « Reliée ✓ », bouton Tester = la cue seule)
 et, à droite, un menu **Nouvel appui** unique (son : relancer ou arrêter ; lumière : allumer seulement ou basculer à chaque appui) et le **type du pad** en segmenté
 [Son | Lumière | Les deux]. Écart avec la maquette (variante A) : pour tenir dans la largeur minimale, le canal n'est plus écrit dans le groupe (infobulle), les deux réglages « nouvel appui »
 sont réunis dans un menu, et le nom du fichier est abrégé d'abord. Un pad son ou lumière d'une colonne mixte a aussi le segmenté « Type du pad ».
@@ -107,10 +107,12 @@ Choisi par spectacle (Spectacle › Réglages lumière…, ou capsule d'état �
 - **Pad lumière** : repère de 4 points (couleur et intensité de chaque projecteur, gris si éteint) ; ⇄ pour l'alternance, ϟ pour le strobo, arc-en-ciel +
   P3 / MIC pour un programme ou « sur le son » ; sous-titre par défaut résumant l'état (`LightLook.summary`). Pas de repère sur un pad plus bas que 44 pt
   ni sur un pad son et lumière.
-- **Panneau du bas** (`App/LookEditor.swift`, ≤ 196 pt) : bande du haut — Essayer, titre, aperçu, fondu − / +, nouvel appui, couleur du pad ;
-  bande du bas — type (Couleurs · Alternance · Programme · Sur le son), Chacun / Ensemble, cartes de projecteurs, strobo (arrêté par défaut), alternance
+- **Panneau du bas** (`App/LookEditor.swift`, ≤ 196 pt ; **disposition « piste 3 » depuis le 04/12/2026** : aperçu du pad à gauche, type en segmenté et ses choix au centre, réglages alignés à droite ; une ambiance a aussi une **Saturation**) — description d'origine : bande du haut — Essayer, titre, aperçu, fondu − / +, nouvel appui, couleur du pad ;
+  bande du bas — type (Couleurs · Alternance · **Ambiance** · Programme · Sur le son), Chacun / Ensemble, cartes de projecteurs, strobo (arrêté par défaut), alternance
   (couleurs A et B, bascule, fondu, tempo de repli), programme 1–12, roue des couleurs (teinte + saturation, couleurs du spectacle).
   Un glissé est un brouillon : une seule annulation (⌘Z) au relâchement.
+  **Ambiance** (04/12/2026, maquette https://claude.ai/artifact/6FtexLymEk12xPrBij4kNt) : carte « Ambiance » (menu des 10 ambiances, ce qu'elle fait, « Pour : » ses scènes)
+  et carte « Réglages » (intensité, vitesse ×0,25…×3, agitation, teinte ±60°, « Réglages d'origine »). Sur le pad, les 4 points montrent l'ambiance à 2 s (image figée).
 - **Aperçu** (interrupteur, actif par défaut, mémorisé par Mac) : chaque réglage s'applique à la barre sans fondu et sans désigner le pad comme joué ;
   en quittant le pad, retour en fondu de 0,5 s ; un appui ou un Noir pendant l'aperçu l'emporte ; jamais verrouillé.
 - **Cartes de fader lumière** : clic droit = rôle (Général, Couleurs, Strobo, Aucun). La carte **Général** porte la mini-barre (4 projecteurs aux couleurs

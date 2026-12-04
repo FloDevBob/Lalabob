@@ -87,9 +87,13 @@ extension PadGrid {
 
 extension Show {
     /// Version de format nécessaire pour écrire ce spectacle : la plus petite qui le contient, pour qu'un spectacle sans
-    /// fonction récente reste lisible par une app plus ancienne. 4 s'il sert au DMX (mode, appareil réglé ou état lumineux),
-    /// 3 s'il contient une grille Apple Music ou un pad Music, sinon 2.
+    /// fonction récente reste lisible par une app plus ancienne. 5 s'il contient une ambiance animée, 4 s'il sert au DMX (mode,
+    /// appareil réglé ou état lumineux), 3 s'il contient une grille Apple Music ou un pad Music, sinon 2.
     public var requiredFormatVersion: Int {
+        let usesAmbiance = allPads.contains { pad in
+            if case .ambiance = pad.light?.look?.content { true } else { false }
+        }
+        if usesAmbiance { return 5 }
         let usesDMX =
             lighting != LightingSettings() || allPads.contains { $0.light?.look != nil }
             || grids.contains { ($0.columns + $0.parkedColumns.map(\.column)).contains { $0.faderRole != nil } }

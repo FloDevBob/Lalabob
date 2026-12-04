@@ -13,13 +13,13 @@ struct LightLookEditingTests {
         return LightLook(fadeIn: fade, content: .colors(ColorsLook(heads: heads, linked: false, strobe: nil)))
     }
 
-    @Test("La barre de la troupe sait jouer les quatre types")
+    @Test("La barre de la troupe sait jouer les cinq types")
     func supportedKinds() {
-        #expect(profile.supportedLookStyles == [.colors, .alternate, .fixtureProgram, .soundActive])
+        #expect(profile.supportedLookStyles == [.colors, .alternate, .ambiance, .fixtureProgram, .soundActive])
         var bare = profile
         bare.programs = nil
         bare.soundActiveValue = nil
-        #expect(bare.supportedLookStyles == [.colors, .alternate])
+        #expect(bare.supportedLookStyles == [.colors, .alternate, .ambiance])
         #expect(LightLook.uniform(color: red, intensity: 1, headCount: 4).converted(to: .fixtureProgram, profile: bare) == nil)
     }
 

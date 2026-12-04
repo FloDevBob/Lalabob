@@ -198,7 +198,7 @@ struct DMXModelTests {
 
     @Test("Le mode Projecteurs (ou un état lumineux) demande le format 4 ; l'app de la version 3 ne le lira pas")
     func dmxNeedsVersion4() throws {
-        #expect(Show.currentFormatVersion == 4)
+        #expect(Show.currentFormatVersion == 5)
         let show = dmxShow()
         #expect(show.requiredFormatVersion == 4)
         let text = try #require(String(data: try ShowPackage.encode(show), encoding: .utf8))
@@ -351,11 +351,11 @@ struct DMXModelTests {
         #expect(throws: ShowValidationError.self) { try show.validate() }
     }
 
-    @Test("Format 5 et plus : refusé (une version future de l'app)")
+    @Test("Format 6 et plus : refusé (une version future de l'app)")
     func futureVersionRefused() {
         var show = dmxShow()
         show.formatVersion = Show.currentFormatVersion + 1
-        #expect(throws: ShowValidationError.unsupportedFormatVersion(5)) { try show.validate() }
+        #expect(throws: ShowValidationError.unsupportedFormatVersion(Show.currentFormatVersion + 1)) { try show.validate() }
     }
 
     @Test("Un fichier de version 3 se lit et se réécrit en version 2 ou 3 : le DMX n'est écrit que s'il sert")

@@ -21,6 +21,8 @@ struct InspectorView: View {
     let position: GridPosition
 
     @State private var waveform: Waveform?
+    /// Pad son et lumière en mode Projecteurs : le panneau montre les réglages de la lumière au lieu de ceux du son.
+    @State private var showsLight = false
 
     private static let headerHeight: CGFloat = 52
     private static let waveHeight: CGFloat = 120
@@ -28,28 +30,44 @@ struct InspectorView: View {
     var body: some View {
         VStack(spacing: 0) {
             if let pad = controller.pad(at: position) {
-                // Fiche 07 : un pad son et lumière aura sa propre disposition ; pour l'instant le son prime.
-                if let clip = pad.audio {
-                    AudioHeader(position: position, pad: pad, clip: clip, waveform: waveform)
+                if showsLight, controller.isDMXLighting, pad.audio != nil, pad.light != nil {
+                    // Pad son et lumière, mode Projecteurs : la lumière se règle comme celle d'un pad lumière ; « ‹ Son » revient.
+                    DMXLightHeader(position: position, pad: pad, onBackToSound: { showsLight = false })
                         .frame(height: Self.headerHeight)
                     Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1)
-                    HStack(spacing: 10) {
-                        TrackGainGauge(
-                            name: pad.title, gainDB: clip.gainDB,
-                            onLive: { controller.previewGain(at: position, $0) },
-                            onCommit: { controller.setGain(at: position, $0) })
-                            .frame(width: 46)
-                        WaveformEditor(
-                            position: position, clip: clip, tint: pad.tint,
-                            event: controller.playback[pad.id], waveform: waveform
-                        )
-                        .frame(maxWidth: .infinity)
+                    DMXLookPanel(position: position, pad: pad)
+                } else if let clip = pad.audio {
+                    // Piste C (04/12/2026) : le son à gauche, exactement comme un pad son seul ; un pad son et lumière a en plus
+                    // sa carte Lumière à droite, sur toute la hauteur du panneau.
+                    HStack(spacing: 0) {
+                        VStack(spacing: 0) {
+                            AudioHeader(position: position, pad: pad, clip: clip, waveform: waveform)
+                                .frame(height: Self.headerHeight)
+                            Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1)
+                            HStack(spacing: 10) {
+                                TrackGainGauge(
+                                    name: pad.title, gainDB: clip.gainDB,
+                                    onLive: { controller.previewGain(at: position, $0) },
+                                    onCommit: { controller.setGain(at: position, $0) })
+                                    .frame(width: 46)
+                                WaveformEditor(
+                                    position: position, clip: clip, tint: pad.tint,
+                                    event: controller.playback[pad.id], waveform: waveform
+                                )
+                                .frame(maxWidth: .infinity)
+                            }
+                            .frame(height: Self.waveHeight)
+                            .padding(.horizontal, 14)
+                            .padding(.top, 10)
+                            .padding(.bottom, 12)
+                            .task(id: clip.fileName) { waveform = await controller.waveform(for: clip) }
+                        }
+                        if pad.light != nil {
+                            MixedLightCard(position: position, pad: pad, onEdit: { showsLight = true })
+                                .frame(width: 300)
+                                .padding([.vertical, .trailing], 8)
+                        }
                     }
-                    .frame(height: Self.waveHeight)
-                    .padding(.horizontal, 14)
-                    .padding(.top, 10)
-                    .padding(.bottom, 12)
-                    .task(id: clip.fileName) { waveform = await controller.waveform(for: clip) }
                 } else if let track = pad.music {
                     MusicHeader(position: position, pad: pad, track: track)
                         .frame(height: Self.headerHeight)
@@ -74,6 +92,7 @@ struct InspectorView: View {
         .frame(maxWidth: .infinity)
         .frame(height: Metrics.inspectorHeight, alignment: .topLeading)
         .background(Surface.panel)
+        .onChange(of: position) { showsLight = false }
     }
 }
 
@@ -87,22 +106,21 @@ private struct AudioHeader: View {
     let clip: AudioClip
     let waveform: Waveform?
 
-    /// Pad son et lumière : la bande du haut est plus dense (groupe Lumière, type du pad) ; le nom du fichier est abrégé d'abord.
+    /// Pad son et lumière : la lumière a sa carte à droite (piste C) ; le type du pad passe dans le menu ⋯ de cette carte.
     private var isMixed: Bool { pad.light != nil }
 
     var body: some View {
-        HStack(spacing: isMixed ? 8 : 12) {
+        HStack(spacing: 12) {
             TransportControls(position: position, pad: pad, clip: clip, waveform: waveform)
             HeaderDivider()
             TitleFields(position: position, pad: pad)
-            if isMixed { LightGroup(position: position, pad: pad) }
             Spacer(minLength: 8)
             Text(clip.fileName)
                 .font(.system(size: 10, design: .monospaced))
                 .foregroundStyle(Surface.textTertiary)
                 .lineLimit(1)
                 .truncationMode(.middle)
-                .frame(maxWidth: isMixed ? 100 : 150, alignment: .trailing)
+                .frame(maxWidth: isMixed ? 120 : 150, alignment: .trailing)
                 .layoutPriority(-2)
                 .help("Fichier d'origine : \(clip.fileName)")
             if controller.isLocked {
@@ -110,12 +128,8 @@ private struct AudioHeader: View {
                 TintSwatch(tint: pad.tint)
             } else {
                 HeaderDivider()
-                if isMixed {
-                    MixedRetriggerMenu(position: position, pad: pad, clip: clip)
-                } else {
-                    RetriggerControl(position: position, clip: clip)
-                }
-                PadKindControl(position: position, pad: pad)
+                RetriggerControl(position: position, clip: clip)
+                if !isMixed { PadKindControl(position: position, pad: pad) }
                 HeaderDivider()
                 ColorPopoverButton(position: position, pad: pad)
                 PadActionsMenu(position: position, hasPad: true)
@@ -334,93 +348,192 @@ private struct LightHeader: View {
     }
 }
 
-/// Pad son et lumière : le groupe « Lumière » de la bande du haut — ampoule (à la couleur du pad quand la cue est allumée dans
-/// LightKey), note envoyée, appairage, et « Tester » (la cue seule, sans le son).
-private struct LightGroup: View {
+/// Pad son et lumière (piste C, 04/12/2026) : la carte « Lumière » à droite du panneau, sur toute sa hauteur. En-tête (ampoule,
+/// état, menu ⋯ : type du pad, retirer la lumière), les projecteurs (mode Projecteurs) ou la liaison avec LightKey, le « Nouvel
+/// appui » de la lumière, puis Essayer (la lumière seule, sans le son) et — en mode Projecteurs — « Régler la lumière › ».
+private struct MixedLightCard: View {
     @Environment(ShowController.self) private var controller
+    @Environment(ConversionPrompter.self) private var prompter
     let position: GridPosition
     let pad: Pad
+    let onEdit: () -> Void
 
     var body: some View {
         let state = controller.lightState(at: position)
-        let paired = pad.light?.isPaired == true
-        HStack(spacing: 8) {
-            Icon.lightbulbFill.view(size: 14)
-                .foregroundStyle(state == .on ? pad.tint.vividColor : Surface.lightAccent.opacity(state == .off ? 0.5 : 1))
-                .accessibilityHidden(true)
-            Text(paired ? "Reliée ✓" : "À relier")
-                .font(.system(size: 11))
-                .foregroundStyle(paired ? Surface.textPrimary : Surface.textSecondary)
-                .lineLimit(1)
-            Button("Essayer") { controller.testCue(at: position) }
-                .controlSize(.small)
-                .help("Allume ou éteint la lumière, sans lancer le son")
+        VStack(alignment: .leading, spacing: 8) {
+            header(state: state)
+            if controller.isDMXLighting {
+                MixedLightHeads(look: controller.effectiveLook(at: position), isOn: state == .on, headCount: headCount)
+            } else {
+                lightKeyStatus(state: state)
+            }
+            retrigger
+            Spacer(minLength: 0)
+            buttons
         }
-        .padding(.horizontal, 10)
-        .frame(height: 34)
-        .background(Surface.lightAccent.opacity(0.07), in: .rect(cornerRadius: 10))
-        .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Surface.lightAccent.opacity(0.25)) }
-        .fixedSize()
-        .help(helpText(paired: paired, state: state))
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(Surface.lightAccent.opacity(0.07), in: .rect(cornerRadius: 12))
+        .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(Surface.lightAccent.opacity(0.28)) }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Lumière du pad")
     }
 
-    private var noteText: String {
-        let label = controller.positionLabel(for: position)
-        guard label.contains(" · note "), let note = label.components(separatedBy: " · note ").last else { return "Note ?" }
-        return "Note \(note)"
+    private var headCount: Int { controller.show.lighting.rig.profile.headCount }
+
+    /// Ce que fait la lumière, en quelques mots : « Ambiance · Orage » en mode Projecteurs ; reliée ou non avec LightKey.
+    private var statusText: String {
+        if controller.isDMXLighting { return controller.effectiveLook(at: position)?.summary.subtitle ?? "" }
+        return pad.light?.isPaired == true ? "Reliée ✓" : "À relier"
     }
 
-    private func helpText(paired: Bool, state: LightState) -> String {
-        var parts = [noteText]
-        if let channel = controller.lightChannel(forColumn: position.column) { parts.append("canal des lumières \(channel)") }
-        parts.append(paired ? "reliée aux projecteurs" : "pas encore reliée")
+    private func header(state: LightState) -> some View {
+        HStack(spacing: 6) {
+            Icon.lightbulbFill.view(size: 14)
+                .foregroundStyle(state == .on ? pad.tint.vividColor : Surface.lightAccent.opacity(state == .off ? 0.6 : 1))
+                .accessibilityHidden(true)
+            Text("Lumière").font(.system(size: 12, weight: .bold)).foregroundStyle(Surface.lightAccent)
+            Text(statusText)
+                .font(.system(size: 11))
+                .foregroundStyle(Surface.textSecondary)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .help(statusText)
+            Spacer(minLength: 4)
+            if !controller.isLocked { menu }
+        }
+        .frame(height: 20)
+    }
+
+    private var menu: some View {
+        Menu {
+            Picker(
+                "Type du pad",
+                selection: Binding(
+                    get: { pad.kind }, set: { prompter.requestPadKind(at: position, to: $0, controller: controller) })
+            ) {
+                Text("Son seul").tag(PadKind.audio)
+                Text("Lumière seule").tag(PadKind.light)
+                Text("Son et lumière").tag(PadKind.mixed)
+            }
+            .pickerStyle(.inline)
+            Divider()
+            Button("Retirer la lumière", icon: .trash) { prompter.requestPadKind(at: position, to: .audio, controller: controller) }
+        } label: {
+            Icon.more.view(size: 16).frame(width: 24, height: 20).contentShape(.rect)
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .foregroundStyle(Surface.textSecondary)
+        .hoverHighlight(cornerRadius: 6)
+        .help("Type du pad (son, lumière ou les deux), retirer la lumière")
+        .accessibilityLabel("Actions de la lumière")
+    }
+
+    /// Mode LightKey : la note et le canal (pour relier la lumière dans LightKey), et l'état que LightKey renvoie.
+    private func lightKeyStatus(state: LightState) -> some View {
+        let label = controller.positionLabel(for: position)
+        let note = label.components(separatedBy: " · note ").dropFirst().first.map { "Note \($0)" } ?? "Note ?"
+        var parts = [note]
+        if let channel = controller.lightChannel(forColumn: position.column) { parts.append("canal \(channel)") }
         switch state {
         case .on: parts.append("allumée")
         case .off: parts.append("éteinte")
         case .unknown: break
         }
-        return parts.joined(separator: " · ")
+        return Text(parts.joined(separator: " · "))
+            .font(.system(size: 11))
+            .foregroundStyle(Surface.textTertiary)
+            .lineLimit(1)
+            .frame(maxWidth: .infinity, minHeight: 34, alignment: .leading)
+    }
+
+    private var retrigger: some View {
+        HStack(spacing: 6) {
+            Text("Nouvel appui").font(.system(size: 10)).foregroundStyle(Surface.textTertiary).lineLimit(1)
+            Picker(
+                "Nouvel appui de la lumière",
+                selection: Binding(get: { pad.lightRetrigger }, set: { controller.setLightRetrigger(at: position, to: $0) })
+            ) {
+                Text("Laisse allumé").tag(LightRetrigger.turnOnOnly)
+                Text("Allume ou éteint").tag(LightRetrigger.toggle)
+            }
+            .pickerStyle(.menu)
+            .labelsHidden()
+            .controlSize(.small)
+            .fixedSize()
+            .disabled(controller.isLocked)
+            .help("Si on rejoue ce pad pendant que sa lumière est allumée : la laisser allumée, ou l'éteindre")
+        }
+    }
+
+    private var buttons: some View {
+        HStack(spacing: 6) {
+            Button { controller.testCue(at: position) } label: {
+                Text("Essayer").frame(maxWidth: .infinity)
+            }
+            .controlSize(.small)
+            .help(controller.isDMXLighting ? "Joue la lumière sur les projecteurs, sans lancer le son" : "Allume ou éteint la lumière, sans lancer le son")
+            if controller.isDMXLighting, !controller.isLocked {
+                Button(action: onEdit) {
+                    Text("Régler la lumière ›").fontWeight(.semibold).frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(Surface.lightAccent)
+                .foregroundStyle(Surface.window)
+                .controlSize(.small)
+                .help("Couleurs, ambiance, programme… de la lumière de ce pad")
+            }
+        }
     }
 }
 
-/// « Nouvel appui » d'un pad son et lumière : un seul menu pour le son (relancer ou arrêter) et pour la cue (n'allumer que si elle
-/// est éteinte, ou basculer à chaque appui).
-private struct MixedRetriggerMenu: View {
-    @Environment(ShowController.self) private var controller
-    let position: GridPosition
-    let pad: Pad
-    let clip: AudioClip
+/// Les projecteurs d'un pad son et lumière, en grand : une pastille par projecteur, à la couleur et à l'intensité de son état.
+/// Une ambiance bouge à l'écran quand sa lumière est allumée (même calcul que la console) ; éteinte, elle est figée et atténuée.
+private struct MixedLightHeads: View {
+    let look: LightLook?
+    let isOn: Bool
+    let headCount: Int
 
     var body: some View {
-        Menu {
-            Picker(
-                "Son",
-                selection: Binding(get: { clip.retrigger }, set: { controller.setRetrigger(at: position, $0) })
-            ) {
-                Text("Son : relancer").tag(RetriggerBehavior.restart)
-                Text("Son : arrêter").tag(RetriggerBehavior.stop)
+        Group {
+            if case .ambiance(let ambiance)? = look?.content, isOn {
+                TimelineView(.animation(minimumInterval: 1.0 / 20)) { context in
+                    row(ambiance.heads(at: context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3600), count: headCount)
+                        .map { ($0.color, $0.intensity, true) })
+                }
+            } else if let look {
+                let dots = look.summary.dots
+                if dots.isEmpty {
+                    Text(look.summary.subtitle).font(.system(size: 11)).foregroundStyle(Surface.textSecondary)
+                        .frame(maxWidth: .infinity, minHeight: 34)
+                } else {
+                    row(dots.map { ($0.color, $0.intensity, $0.isOn) })
+                }
             }
-            .pickerStyle(.inline)
-            Picker(
-                "Lumière",
-                selection: Binding(
-                    get: { pad.lightRetrigger }, set: { controller.setLightRetrigger(at: position, to: $0) })
-            ) {
-                Text("Lumière : laisse allumé").tag(LightRetrigger.turnOnOnly)
-                Text("Lumière : allume ou éteint").tag(LightRetrigger.toggle)
-            }
-            .pickerStyle(.inline)
-        } label: {
-            Text("Nouvel appui")
-                .font(.system(size: 11))
-                .foregroundStyle(Surface.textSecondary)
         }
-        .menuStyle(.borderlessButton)
-        .fixedSize()
-        .help("Si on rejoue ce pad : le son repart ou s'arrête ; la lumière reste allumée, ou s'allume et s'éteint à chaque appui")
-        .accessibilityLabel("Nouvel appui")
+        .opacity(isOn ? 1 : 0.55)
+        .accessibilityHidden(true)
+    }
+
+    private func row(_ heads: [(LightColor, Double, Bool)]) -> some View {
+        HStack(spacing: 12) {
+            ForEach(Array(heads.enumerated()), id: \.offset) { _, head in
+                let (color, intensity, lit) = head
+                if lit {
+                    Circle()
+                        .fill(Color(light: color).opacity(0.25 + 0.75 * min(max(intensity, 0), 1)))
+                        .frame(width: 22, height: 22)
+                        .shadow(color: Color(light: color).opacity(min(max(intensity, 0), 1)), radius: 6)
+                } else {
+                    Circle().strokeBorder(Color(white: 0.3), lineWidth: 1.5).frame(width: 22, height: 22)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 34)
+        .background(Surface.well, in: .rect(cornerRadius: 8))
     }
 }
 
@@ -585,7 +698,7 @@ private struct TransportControls: View {
                 groupButton(
                     .loop, label: "Boucle",
                     help: controller.isLocked ? HelpText.lockedReason : HelpText.loop(isOn: clip.loops),
-                    active: clip.loops, tint: Surface.loopAccent
+                    active: clip.loops, tint: pad.tint.vividColor
                 ) {
                     controller.setLoops(at: position, !clip.loops)
                 }

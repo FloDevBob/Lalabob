@@ -6,12 +6,13 @@ import Foundation
 extension LightLook.Content {
     /// Le type d'un état, tel que le panneau du bas le propose : Couleurs · Alternance · Programme · Sur le son.
     public enum Style: String, CaseIterable, Sendable {
-        case colors, alternate, fixtureProgram, soundActive
+        case colors, alternate, ambiance, fixtureProgram, soundActive
 
         public var title: String {
             switch self {
             case .colors: "Couleurs"
             case .alternate: "Alternance"
+            case .ambiance: "Ambiance"
             case .fixtureProgram: "Programme"
             case .soundActive: "Sur le son"
             }
@@ -24,6 +25,7 @@ extension LightLook.Content {
         case .alternate: .alternate
         case .fixtureProgram: .fixtureProgram
         case .soundActive: .soundActive
+        case .ambiance: .ambiance
         }
     }
 }
@@ -32,6 +34,7 @@ extension FixtureProfile {
     /// Les types d'état que cet appareil sait jouer (une barre sans programmes n'a pas « Programme »).
     public var supportedLookStyles: [LightLook.Content.Style] {
         var kinds: [LightLook.Content.Style] = [.colors, .alternate]
+        if headCount > 0 { kinds.append(.ambiance) }
         if programs != nil { kinds.append(.fixtureProgram) }
         if soundActiveValue != nil { kinds.append(.soundActive) }
         return kinds
@@ -58,6 +61,11 @@ extension LightLook {
             var b = lit.dropFirst().first(where: { $0.color != a })?.color ?? a
             if b == a { b = LightColor(hue: a.hue + 180, saturation: 1) }  // un seul ton : son opposé sur la roue
             new = .alternate(AlternateLook(a: a, b: b, every: .beat, switchFade: 0.1, fallbackBPM: 120))
+        case (.ambiance(let look), .colors):
+            // Les couleurs de l'ambiance à un instant typique, figées.
+            let hds = look.heads(at: Self.ambianceSnapshotTime, count: heads).map { HeadLook(isOn: true, color: $0.color, intensity: $0.intensity) }
+            new = .colors(ColorsLook(heads: hds, linked: false, strobe: nil))
+        case (_, .ambiance): new = .ambiance(AmbianceLook(kind: .fire))
         case (.alternate(let look), .colors):
             let hds = (0..<heads).map { HeadLook(isOn: true, color: $0 % 2 == 0 ? look.a : look.b, intensity: 1) }
             new = .colors(ColorsLook(heads: hds, linked: false, strobe: nil))
@@ -71,6 +79,11 @@ extension LightLook {
         }
         return LightLook(fadeIn: fadeIn, content: new)
     }
+}
+
+extension LightLook {
+    /// L'instant (secondes après le départ) dont on montre une ambiance figée : points du pad, couleur du pad, passage en Couleurs.
+    public static let ambianceSnapshotTime = 2.0
 }
 
 extension ColorsLook {
@@ -99,6 +112,7 @@ extension LightLook {
         switch content {
         case .colors(let look): (look.heads.first { $0.isOn && $0.intensity > 0 } ?? look.heads.first)?.color
         case .alternate(let look): look.a
+        case .ambiance(let look): look.heads(at: Self.ambianceSnapshotTime, count: 4).max { $0.intensity < $1.intensity }?.color
         case .fixtureProgram, .soundActive: nil
         }
     }

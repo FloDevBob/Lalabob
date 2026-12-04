@@ -100,6 +100,16 @@ struct SoundTempoTests {
         #expect(rig.controller.tempoSource(atUptime: 107) == nil)
     }
 
+    @Test("Pour l'écran : le tempo en cours et le titre du son qui le donne")
+    func tempoLead() async {
+        let rig = await makeRig()
+        #expect(rig.controller.tempoLead(atUptime: 0) == nil)
+        await send(rig, drums, .playing(startedAt: 100))
+        #expect(rig.controller.tempoLead(atUptime: 101) == TempoLead(bpm: 120, title: drums.title))
+        await send(rig, groove, .playing(startedAt: 102))
+        #expect(rig.controller.tempoLead(atUptime: 103) == TempoLead(bpm: 90, title: groove.title))
+    }
+
     @Test("Boucle : la grille repart à chaque tour")
     func loopingSource() async {
         var grid = PadGrid.empty(name: "G")

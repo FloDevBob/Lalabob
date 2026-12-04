@@ -69,6 +69,8 @@ extension LightLook {
             return LightLabel(title: "Programme \(number)", subtitle: "Programme de la barre")
         case .soundActive:
             return LightLabel(title: "Au rythme du son", subtitle: "Micro de la barre")
+        case .ambiance(let look):
+            return LightLabel(title: look.kind.title, subtitle: "Ambiance animée")
         }
     }
 }

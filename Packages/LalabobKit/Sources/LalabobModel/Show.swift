@@ -28,7 +28,7 @@ public struct Show: Codable, Sendable, Equatable {
     /// 3 : grilles Apple Music (`PadGrid.kind`, `ColumnKind.music`, `Pad.music`) ; écrite seulement si le spectacle s'en sert
     /// (`requiredFormatVersion`).
     /// 4 : lumière autonome en DMX (`Show.lighting`, `LightCue.look`, ADR 0012) ; écrite seulement si le spectacle s'en sert.
-    public static let currentFormatVersion = 4
+    public static let currentFormatVersion = 5
 
     public var formatVersion: Int
     public var name: String

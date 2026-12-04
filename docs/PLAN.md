@@ -698,7 +698,41 @@ relevé du matériel fait, maquette faite (https://claude.ai/artifact/CZZXroPPft
     l'en-tête (largeur minimale 1320 pt) ☐ pad lumière d'un spectacle DMX : points, sous-titre ☐ panneau du bas à la largeur minimale (4 types, Chacun et Ensemble, roue) : rien de coupé,
     hauteur ≤ 196 pt ☐ glisser un curseur : la barre suit sans fondu, ⌘Z revient d'un seul pas ☐ quitter le pad : retour en fondu ☐ régler le pad qui joue ☐ clic droit sur la carte d'un fader :
     rôles ; fader 7 / 8 sur l'APC suivent le rôle choisi ☐ mini-barre : couper un projecteur, Noir ☐ tempo ⇄ sur un son rythmé ☐ **ouvrir un vrai spectacle (copie !) puis ⌘S : rien ne change**.
+- **Ambiances lumineuses animées (04/12/2026, branche `j14/ambiances-lumineuses`, demande de l'utilisateur)** ✅ code, **à voir sur la barre**.
+  Nouveau type d'état lumineux **Ambiance** : la lumière est calculée par Lalabob à chaque trame, chaque projecteur bouge de son côté. 10 ambiances
+  retenues par la troupe sur la maquette animée (https://claude.ai/artifact/6FtexLymEk12xPrBij4kNt) : feu de cheminée, néon qui grésille, orage, sous l'eau,
+  sous-bois, coucher de soleil, battement de cœur, enfer / volcan, rêve / flash-back, lampe torche (écartées : bougies, télé, lever du jour, gyrophare, alerte).
+  Modèle : `AmbianceKind`, `AmbianceLook` (intensité, vitesse 0,25…3, agitation, teinte ±60°) et ses formules (`LalabobModel/Ambiance.swift`, pures : fonction du
+  temps, bruit calculé et non tiré au sort) ; `LightLook.Content.ambiance`, validé ; **format 5**, écrit seulement si un pad contient une ambiance (une ancienne app
+  ne lit pas la version 5 : mettre les deux Mac à jour ensemble). Console : recalcul à chaque trame en pilotage direct (fondu d'entrée, Noir, fader Couleurs et
+  projecteurs coupés à la main s'appliquent comme aux autres états). Interface : type « Ambiance » du panneau du bas (menu, 4 réglages, aperçu en direct), points
+  du pad = ambiance figée à 2 s. Tests : 18 (`AmbianceTests`, dont 4 répétés sur les 10 ambiances), 3 (`LightConsoleTests`) ; tout le package vert hors cible audio (non lancée).
+  **Pas fait** : synchro avec le son (le feu qui suit le niveau du son, un éclair sur chaque coup de tonnerre : prévu, la maquette le montre) ; sons manquants
+  (rêve, sous l'eau, néon) à chercher sur La Sonothèque / Freesound CC0. **Interface compilée, pas regardée à l'œil.**
+  **À essayer** : ☐ chaque ambiance sur la vraie barre, régler vitesse et agitation à l'œil (valeurs par défaut à reprendre de la maquette) ☐ fondu d'entrée et Noir
+  ☐ aperçu en direct en glissant un réglage, ⌘Z d'un seul pas ☐ panneau du bas à la largeur minimale (1320 pt) ☐ ⌘S puis rouvrir : `show.json` en version 5.
 - **Astuces (28/11/2026, branche `j14/astuces-recentes`)** : 3 astuces de plus dans `App/Tips.swift` — morceaux Apple Music sur les pads (déverrouillé), changer de grille depuis le contrôleur, Noir en mode Projecteurs (bouton rond de l'APC ; affichée aussi en mode LightKey, le texte précise « En mode Projecteurs »). **À regarder à l'œil** : ☐ textes lisibles dans la barre de repos à la largeur minimale.
+
+- **Pad son et lumière en mode Projecteurs (04/12/2026, branche `j14/ambiances-lumineuses`, bug signalé)** ✅ code, compilé, **pas regardé à l'œil**. Le panneau du bas
+  d'un pad son et lumière ne proposait que « À relier » (LightKey) : impossible de régler sa lumière DMX. En mode Projecteurs, le groupe Lumière montre l'état (un point par
+  projecteur), **Essayer** (la lumière seule) et **Régler ›**, qui remplace le panneau par celui d'un pad lumière (types, couleurs, ambiance…) avec **‹ Son** pour revenir
+  (retour au son en changeant de pad). Régler la lumière d'un pad son et lumière ne change plus son titre ni sa couleur (ceux du son). 1 test (`DMXLookEditingTests`).
+  **À essayer** : ☐ pad son et lumière, Régler › puis ‹ Son ☐ ambiance sur un pad son et lumière : double-clic = son + lumière ☐ largeur minimale (1320 pt, bibliothèque ouverte).
+
+- **Panneau du bas d'un pad son et lumière : piste C (04/12/2026, branche `j14/ambiances-lumineuses`)** ✅ code, compilé, **pas regardé à l'œil**. Maquette des 3 pistes :
+  https://claude.ai/artifact/LFjxH8hybvNxiqHmVCzgbq (C retenue). Le son garde la disposition d'un pad son seul (son propre « Nouvel appui » Relancer / Arrêter) ; la lumière a une **carte ambrée de
+  300 pt à droite**, sur toute la hauteur : en-tête (ampoule, « Lumière », résumé ou « Reliée ✓ / À relier », menu ⋯ : type du pad, retirer la lumière), les **4 projecteurs** en grand (mode Projecteurs ;
+  une ambiance allumée bouge à l'écran) ou note et canal (LightKey), « Nouvel appui » de la lumière, **Essayer** et **Régler la lumière ›** (Projecteurs). Le menu commun « Nouvel appui » et le segmenté
+  « Type du pad » quittent la bande du haut. **Boucle** active : à la couleur du pad (et non plus verte). **À essayer** : ☐ largeur minimale (1320 pt, bibliothèque ouverte) : rien de coupé ☐ mode LightKey
+  ☐ verrouillé ☐ ⋯ › Son seul : feuille de confirmation.
+
+- **Réglages d'une lumière en mode Projecteurs : piste 3 (04/12/2026, branche `j14/ambiances-lumineuses`)** ✅ code, compilé, **pas regardé à l'œil**. Maquette : https://claude.ai/artifact/LFjxH8hybvNxiqHmVCzgbq
+  (pages « Réglages lumière DMX » et « Piste 3 · tous les types »). Bande du bas : à gauche **l'aperçu du pad** (`LookPreview`, 250 pt : ses projecteurs calculés d'après son état — ambiance qui bouge,
+  alternance qui bascule à son tempo de repli, strobo ; un arc-en-ciel pour un programme ou « sur le son ») ; au centre le **type en segmenté** (+ Chacun / Ensemble) et ses choix (cartes de projecteurs et
+  couleurs du spectacle ; couleurs A et B avec **⇄ pour les échanger** et la ligne de tempo « donné par … » / « tempo de repli » ; ambiance avec ‹ › ; grille des 12 programmes ; explication du micro) ;
+  à droite **les réglages alignés** (nom, curseur, valeur). **Saturation des ambiances** (`AmbianceLook.saturation`, 0…1, 1 par défaut, absente d'un fichier = 1) : 0 = blanc, le mouvement reste.
+  `ShowController.tempoLead(atUptime:)` (tempo et titre du son qui le donne). Tests : `AmbianceTests` (+2), `SoundTempoTests` (+1). **Note** : `MediaVolumeTests` (« Le 9e fader règle Apple Music… ») échoue
+  dans la suite complète et passe seul, **déjà avant ces changements** (test dépendant du temps). **À essayer** : ☐ les 5 types à la largeur minimale, ≤ 196 pt ☐ saturation à 0 sur le feu ☐ ⇄ et ⌘Z ☐ ‹ › avec l'aperçu sur la barre.
 
 ### J15 — Fenêtre d'accueil 🟡 code terminé, essai réel à faire (branche `j15/fenetre-accueil`, spec : `docs/spec-fenetre-accueil.md`)
 Décision du 28/11/2026 : au lancement, une fenêtre **Bienvenue** (960 × 520) remplace la fenêtre « Ouvrir » de macOS et l'ouverture d'office de la visite guidée.

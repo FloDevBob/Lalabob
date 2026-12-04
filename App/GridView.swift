@@ -1392,7 +1392,7 @@ struct ProjectorToggle: View {
     @ViewBuilder
     private var content: some View {
         switch summary.kind {
-        case .colors, .alternate:
+        case .colors, .alternate, .ambiance:
             ForEach(Array(summary.dots.enumerated()), id: \.offset) { index, dot in point(dot, lit: dot.isOn && !cutHeads.contains(index)) }
         case .program(let number):
             rainbow

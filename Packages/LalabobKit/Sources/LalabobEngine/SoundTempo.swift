@@ -54,6 +54,17 @@ public actor TempoStore: TempoAnalyzing {
     }
 }
 
+/// Le tempo en cours, pour l'écran : le tempo et le titre du pad dont le son le donne.
+public struct TempoLead: Equatable, Sendable {
+    public var bpm: Double
+    public var title: String
+
+    public init(bpm: Double, title: String) {
+        self.bpm = bpm
+        self.title = title
+    }
+}
+
 /// Le son qui donne le tempo, vu par la console : tempo et instant d'un temps, en `ProcessInfo.systemUptime`.
 struct TempoSource: Equatable {
     var bpm: Double
@@ -98,8 +109,16 @@ extension ShowController {
     ///
     /// Les temps se déduisent de la position de lecture : le son est parti (début de la partie élaguée) à `startedAt`.
     /// Pour une boucle, la grille repart à chaque tour (exacte si la boucle dure un nombre entier de temps).
-    func tempoSource(atUptime now: Double) -> TempoSource? {
-        var best: (order: Int, source: TempoSource)?
+    func tempoSource(atUptime now: Double) -> TempoSource? { leadingTempo(atUptime: now)?.source }
+
+    /// Pour l'écran (réglage d'une alternance) : le tempo en cours et le titre du son qui le donne ; `nil` = tempo de repli.
+    public func tempoLead(atUptime now: Double) -> TempoLead? {
+        guard let (id, source) = leadingTempo(atUptime: now), let pad = pad(withID: id) else { return nil }
+        return TempoLead(bpm: source.bpm, title: pad.title)
+    }
+
+    private func leadingTempo(atUptime now: Double) -> (id: Pad.ID, source: TempoSource)? {
+        var best: (order: Int, id: Pad.ID, source: TempoSource)?
         for (id, event) in playback {
             guard case .playing(let startedAt) = event.state, let order = launchOrder[id], order > (best?.order ?? -1),
                 let clip = audioClip(withID: id), let grid = beatGrid(for: clip)
@@ -108,9 +127,9 @@ extension ShowController {
             if clip.loops, event.duration > 0 {
                 start += ((now - startedAt) / event.duration).rounded(.down) * event.duration
             }
-            best = (order, TempoSource(bpm: grid.bpm, beatUptime: start + grid.firstBeat - clip.trimStart))
+            best = (order, id, TempoSource(bpm: grid.bpm, beatUptime: start + grid.firstBeat - clip.trimStart))
         }
-        return best?.source
+        return best.map { ($0.id, $0.source) }
     }
 
     /// Note l'ordre de lancement des sons (pour `tempoSource`) : un son qui part de l'arrêt prend le rang suivant ; une
@@ -125,10 +144,12 @@ extension ShowController {
         }
     }
 
-    private func audioClip(withID id: Pad.ID) -> AudioClip? {
+    private func audioClip(withID id: Pad.ID) -> AudioClip? { pad(withID: id)?.audio }
+
+    private func pad(withID id: Pad.ID) -> Pad? {
         for grid in show.grids {
             for column in grid.columns {
-                for case let pad? in column.slots where pad.id == id { return pad.audio }
+                for case let pad? in column.slots where pad.id == id { return pad }
             }
         }
         return nil

@@ -12,7 +12,7 @@ public struct LightLookSummary: Equatable, Sendable {
     }
 
     public enum Kind: Equatable, Sendable {
-        case colors, alternate, program(number: Int), sound
+        case colors, alternate, program(number: Int), sound, ambiance(AmbianceKind)
     }
 
     public var kind: Kind
@@ -44,6 +44,11 @@ extension LightLook {
         case .fixtureProgram(let number, let speed):
             let text = "Programme \(number) · \(Int((speed * 100).rounded())) %"
             return LightLookSummary(kind: .program(number: number), dots: [], hasStrobe: false, subtitle: text)
+        case .ambiance(let look):
+            let dots = look.heads(at: Self.ambianceSnapshotTime, count: 4).map {
+                LightLookSummary.Dot(isOn: $0.intensity > 0, color: $0.color, intensity: $0.intensity)
+            }
+            return LightLookSummary(kind: .ambiance(look.kind), dots: dots, hasStrobe: false, subtitle: "Ambiance · \(look.kind.title)")
         case .soundActive(let sensitivity):
             let text = "Sur le son · \(Int((sensitivity * 100).rounded())) %"
             return LightLookSummary(kind: .sound, dots: [], hasStrobe: false, subtitle: text)
