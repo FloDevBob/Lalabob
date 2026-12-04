@@ -84,6 +84,25 @@ struct MusicLibraryTests {
         #expect(library.selectedPlaylistID == "P1")
     }
 
+    @Test("Un dossier compte ses playlists à tous les niveaux, sous-dossiers compris")
+    func folderCount() async {
+        let fake = FakeMusicLibrary()
+        await fake.configure(
+            lists: [
+                MusicPlaylist(id: "F1", name: "Archives", isFolder: true),
+                MusicPlaylist(id: "F2", name: "Vieux", parentID: "F1", isFolder: true),
+                MusicPlaylist(id: "P1", name: "A", parentID: "F1"),
+                MusicPlaylist(id: "P2", name: "B", parentID: "F2"),
+                MusicPlaylist(id: "P3", name: "C", parentID: "F2"),
+                MusicPlaylist(id: "P4", name: "D"),
+            ],
+            content: [:], found: [])
+        let controller = MusicLibraryController(library: fake)
+        await controller.refresh()
+        #expect(controller.playlistCount(inFolder: "F1") == 3)
+        #expect(controller.playlistCount(inFolder: "F2") == 2)
+    }
+
     @Test("Recherche : playlists filtrées par nom, morceaux cherchés dans toute la bibliothèque")
     func search() async {
         let (library, _) = await makeLibrary()

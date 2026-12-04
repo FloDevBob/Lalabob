@@ -274,6 +274,19 @@ public final class MusicLibraryController {
         return rows
     }
 
+    /// Nombre de playlists (dossiers de dossiers compris) contenues dans un dossier, à tous les niveaux.
+    public func playlistCount(inFolder id: String) -> Int {
+        var count = 0
+        var seen: Set<String> = [id]
+        var pending = [id]
+        while let folder = pending.popLast() {
+            for child in playlists where child.parentID == folder && seen.insert(child.id).inserted {
+                if child.isFolder { pending.append(child.id) } else { count += 1 }
+            }
+        }
+        return count
+    }
+
     /// Les morceaux affichés : résultats de recherche ou playlist choisie, filtrés sur « téléchargés seulement ».
     public var shownTracks: [MusicTrack] {
         let base = searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? tracks : searchResults
