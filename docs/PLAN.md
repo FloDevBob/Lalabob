@@ -719,6 +719,13 @@ relevé du matériel fait, maquette faite (https://claude.ai/artifact/CZZXroPPft
   (retour au son en changeant de pad). Régler la lumière d'un pad son et lumière ne change plus son titre ni sa couleur (ceux du son). 1 test (`DMXLookEditingTests`).
   **À essayer** : ☐ pad son et lumière, Régler › puis ‹ Son ☐ ambiance sur un pad son et lumière : double-clic = son + lumière ☐ largeur minimale (1320 pt, bibliothèque ouverte).
 
+- **Panneau du bas d'un pad son et lumière : piste C (04/12/2026, branche `j14/ambiances-lumineuses`)** ✅ code, compilé, **pas regardé à l'œil**. Maquette des 3 pistes :
+  https://claude.ai/artifact/LFjxH8hybvNxiqHmVCzgbq (C retenue). Le son garde la disposition d'un pad son seul (son propre « Nouvel appui » Relancer / Arrêter) ; la lumière a une **carte ambrée de
+  300 pt à droite**, sur toute la hauteur : en-tête (ampoule, « Lumière », résumé ou « Reliée ✓ / À relier », menu ⋯ : type du pad, retirer la lumière), les **4 projecteurs** en grand (mode Projecteurs ;
+  une ambiance allumée bouge à l'écran) ou note et canal (LightKey), « Nouvel appui » de la lumière, **Essayer** et **Régler la lumière ›** (Projecteurs). Le menu commun « Nouvel appui » et le segmenté
+  « Type du pad » quittent la bande du haut. **Boucle** active : à la couleur du pad (et non plus verte). **À essayer** : ☐ largeur minimale (1320 pt, bibliothèque ouverte) : rien de coupé ☐ mode LightKey
+  ☐ verrouillé ☐ ⋯ › Son seul : feuille de confirmation.
+
 ### J15 — Fenêtre d'accueil 🟡 code terminé, essai réel à faire (branche `j15/fenetre-accueil`, spec : `docs/spec-fenetre-accueil.md`)
 Décision du 28/11/2026 : au lancement, une fenêtre **Bienvenue** (960 × 520) remplace la fenêtre « Ouvrir » de macOS et l'ouverture d'office de la visite guidée.
 À gauche **Avant de jouer** (son : où sort le son ; contrôleur ; lumière : boîtier USB-DMX ou LightKey), statuts en mots et phrases qui suivent l'état ;
