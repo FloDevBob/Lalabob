@@ -82,14 +82,15 @@ de l'un à l'autre sans rien perdre.
    **En quittant Lalabob** (fondu au noir par défaut ; sinon la lumière reste, car la barre garde sa dernière couleur).
 3. **Essayer : 4 projecteurs en blanc** : les 4 projecteurs s'allument. Le point « lumière » de la capsule d'état (en haut à droite) dit l'état du boîtier ; le détail est dans le Centre de contrôle.
 
-**Les pads lumière** décrivent un état des projecteurs, choisi dans le panneau du bas :
+**Les pads lumière** décrivent un état des projecteurs, choisi dans le panneau du bas (à gauche l'aperçu du pad, au centre le type et ses choix, à droite les réglages) :
 - **Couleurs** : *Chacun* (une couleur par projecteur) ou *Ensemble* (une seule) ; roue des couleurs (teinte + saturation), couleurs favorites du spectacle, **strobo** (arrêté par défaut), **fondu d'entrée**.
-- **Alternance** : deux couleurs qui basculent au tempo du dernier son lancé (tempo détecté automatiquement ; sans tempo fiable, le tempo de repli du pad), ou au tempo de repli sans son.
+- **Alternance** : deux couleurs (⇄ pour les échanger) qui basculent au tempo du dernier son lancé (tempo détecté automatiquement ; sans tempo fiable, le tempo de repli du pad), ou au tempo de repli sans son.
 - **Programme** : un des 12 programmes de la barre. **Sur le son** : la barre suit le son avec son micro.
 - **Ambiance** : une lumière qui ne tient jamais en place, calculée par Lalabob : feu de cheminée, néon qui grésille, orage,
-  sous l'eau, sous-bois, coucher de soleil, battement de cœur, enfer / volcan, rêve / flash-back, lampe torche. Quatre réglages :
-  intensité, vitesse, agitation (ampleur du vacillement, fréquence des éclairs…) et teinte (un feu plus rouge, une eau plus verte).
-  « Réglages d'origine » remet les valeurs de départ. Un spectacle qui contient une ambiance s'enregistre en **format 5** :
+  sous l'eau, sous-bois, coucher de soleil, battement de cœur, enfer / volcan, rêve / flash-back, lampe torche (‹ › pour les essayer une à une). Cinq réglages :
+  intensité, saturation (en baissant les couleurs pâlissent, à 0 % la lumière est blanche mais bouge toujours), vitesse,
+  agitation (ampleur du vacillement, fréquence des éclairs…) et teinte (un feu plus rouge, une eau plus verte).
+  « ↺ » (réglages d'origine) remet les valeurs de départ. Un spectacle qui contient une ambiance s'enregistre en **format 5** :
   mettre les deux Mac à jour ensemble.
 - **Aperçu** (interrupteur du panneau) : chaque réglage s'applique tout de suite à la barre ; en quittant le pad, retour en fondu à la lumière d'avant.
 - Un pad sans état précis allume les 4 projecteurs à la couleur du pad.

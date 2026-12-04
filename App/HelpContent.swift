@@ -180,7 +180,7 @@ enum HelpContent {
                 "**Alternance** : deux couleurs qui basculent au tempo du dernier son lancé (détecté automatiquement), ou au tempo de repli du pad sans son.",
                 "**Programme** : l'un des 12 programmes de la barre. **Sur le son** : la barre suit le son avec son micro.",
                 "**Ambiance** : une lumière qui bouge sans cesse, calculée par Lalabob (feu de cheminée, orage, sous l'eau, lampe torche…). "
-                    + "Réglez l'intensité, la vitesse, l'agitation et la teinte ; « Réglages d'origine » revient au départ.",
+                    + "Réglez l'intensité, la saturation (à 0 %, blanc), la vitesse, l'agitation et la teinte ; ↺ revient au départ.",
                 "**Aperçu** : chaque réglage s'applique tout de suite à la barre ; en quittant le pad, elle revient en fondu à la lumière d'avant.",
                 "Un pad sans état précis allume les 4 projecteurs à la couleur du pad.",
             ]),

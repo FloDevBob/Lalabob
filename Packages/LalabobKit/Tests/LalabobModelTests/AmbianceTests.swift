@@ -110,6 +110,33 @@ struct AmbianceTests {
         }
     }
 
+    @Test("Saturation : 100 % garde les couleurs, en baissant elles pâlissent, à 0 % tout est blanc (et bouge encore)", arguments: AmbianceKind.allCases)
+    func saturation(kind: AmbianceKind) {
+        #expect(AmbianceLook(kind: kind).saturation == 1)
+        let full = AmbianceLook(kind: kind), half = AmbianceLook(kind: kind, saturation: 0.5), white = AmbianceLook(kind: kind, saturation: 0)
+        for t in [0.5, 3.0, 11.0] {
+            let a = full.heads(at: t, count: 4), b = half.heads(at: t, count: 4), w = white.heads(at: t, count: 4)
+            for i in 0..<4 {
+                #expect(abs(b[i].color.saturation - a[i].color.saturation * 0.5) < 1e-9)
+                #expect(w[i].color.saturation == 0)
+                #expect(b[i].intensity == a[i].intensity)  // la saturation ne change pas le mouvement
+            }
+        }
+        let levels = stride(from: 0.0, to: 20, by: 0.1).map { white.heads(at: $0, count: 4).map(\.intensity) }
+        let moves = (0..<4).map { h in (levels.map { $0[h] }.max() ?? 0) - (levels.map { $0[h] }.min() ?? 0) }
+        if kind != .sunset && kind != .dream && kind != .underwater { #expect(moves.max()! > 0.1) }
+    }
+
+    @Test("Saturation : relue absente d'un fichier = 100 % ; hors bornes = refusée")
+    func saturationFile() throws {
+        let json = #"{"kind":"fire","intensity":1,"speed":1,"agitation":0.5,"hueShift":0}"#
+        #expect(try JSONDecoder().decode(AmbianceLook.self, from: Data(json.utf8)).saturation == 1)
+        let look = AmbianceLook(kind: .storm, saturation: 0.3)
+        #expect(try JSONDecoder().decode(AmbianceLook.self, from: JSONEncoder().encode(look)) == look)
+        #expect(!LightLook(content: .ambiance(AmbianceLook(kind: .fire, saturation: 1.5))).isValid(for: profile))
+        #expect(!LightLook(content: .ambiance(AmbianceLook(kind: .fire, saturation: .nan))).isValid(for: profile))
+    }
+
     @Test("Une barre d'un autre nombre de projecteurs reçoit autant de valeurs")
     func otherHeadCounts() {
         for count in [1, 2, 6] {

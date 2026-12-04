@@ -60,7 +60,7 @@ public enum AmbianceKind: String, Codable, Sendable, CaseIterable {
     }
 }
 
-/// État « Ambiance » : une ambiance et ses quatre réglages.
+/// État « Ambiance » : une ambiance et ses réglages.
 public struct AmbianceLook: Codable, Sendable, Equatable {
     public static let speedRange = 0.25...3.0
     public static let hueShiftRange = -60.0...60.0
@@ -74,13 +74,32 @@ public struct AmbianceLook: Codable, Sendable, Equatable {
     public var agitation: Double
     /// Décalage de teinte, −60° à +60°, pour un feu plus rouge ou une eau plus verte.
     public var hueShift: Double
+    /// Saturation, 0 à 1 : 1 = les couleurs de l'ambiance telles quelles ; en baissant elles pâlissent ; 0 = blanc
+    /// (le mouvement reste). Absente d'un fichier = 1.
+    public var saturation: Double
 
-    public init(kind: AmbianceKind, intensity: Double = 1, speed: Double = 1, agitation: Double = 0.6, hueShift: Double = 0) {
+    public init(
+        kind: AmbianceKind, intensity: Double = 1, speed: Double = 1, agitation: Double = 0.6, hueShift: Double = 0,
+        saturation: Double = 1
+    ) {
         self.kind = kind
         self.intensity = intensity
         self.speed = speed
         self.agitation = agitation
         self.hueShift = hueShift
+        self.saturation = saturation
+    }
+
+    private enum CodingKeys: String, CodingKey { case kind, intensity, speed, agitation, hueShift, saturation }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        kind = try c.decode(AmbianceKind.self, forKey: .kind)
+        intensity = try c.decode(Double.self, forKey: .intensity)
+        speed = try c.decode(Double.self, forKey: .speed)
+        agitation = try c.decode(Double.self, forKey: .agitation)
+        hueShift = try c.decode(Double.self, forKey: .hueShift)
+        saturation = try c.decodeIfPresent(Double.self, forKey: .saturation) ?? 1
     }
 
     /// Un projecteur à un instant : sa couleur et son intensité (0 à 1).
@@ -92,6 +111,7 @@ public struct AmbianceLook: Codable, Sendable, Equatable {
     var isValid: Bool {
         intensity.isFinite && (0...1).contains(intensity) && speed.isFinite && Self.speedRange.contains(speed)
             && agitation.isFinite && (0...1).contains(agitation) && hueShift.isFinite && Self.hueShiftRange.contains(hueShift)
+            && saturation.isFinite && (0...1).contains(saturation)
     }
 
     /// Les projecteurs `elapsed` secondes après le départ de l'ambiance, pour une barre de `count` projecteurs.
@@ -100,13 +120,14 @@ public struct AmbianceLook: Codable, Sendable, Equatable {
         let t = elapsed.isFinite ? max(elapsed, 0) : 0
         let a = Ambiance.unit(agitation)
         let level = Ambiance.unit(intensity)
+        let paleness = Ambiance.unit(saturation)
         let ts = t * (speed.isFinite ? min(max(speed, Self.speedRange.lowerBound), Self.speedRange.upperBound) : 1)
         return (0..<n).map { index in
             // Position sur la barre, de 0 à 3 quelle que soit la barre (les formules ont été réglées sur 4 projecteurs).
             let pos = n > 1 ? Double(index) * 3 / Double(n - 1) : 1.5
             let (hue, saturation, value) = Ambiance.render(kind, head: Double(index), pos: pos, ts: ts, t: t, speed: speed, a: a)
             return Head(
-                color: LightColor(hue: hue + (hueShift.isFinite ? hueShift : 0), saturation: saturation),
+                color: LightColor(hue: hue + (hueShift.isFinite ? hueShift : 0), saturation: saturation * paleness),
                 intensity: Ambiance.unit(value) * level)
         }
     }

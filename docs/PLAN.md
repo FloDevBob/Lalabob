@@ -726,6 +726,14 @@ relevé du matériel fait, maquette faite (https://claude.ai/artifact/CZZXroPPft
   « Type du pad » quittent la bande du haut. **Boucle** active : à la couleur du pad (et non plus verte). **À essayer** : ☐ largeur minimale (1320 pt, bibliothèque ouverte) : rien de coupé ☐ mode LightKey
   ☐ verrouillé ☐ ⋯ › Son seul : feuille de confirmation.
 
+- **Réglages d'une lumière en mode Projecteurs : piste 3 (04/12/2026, branche `j14/ambiances-lumineuses`)** ✅ code, compilé, **pas regardé à l'œil**. Maquette : https://claude.ai/artifact/LFjxH8hybvNxiqHmVCzgbq
+  (pages « Réglages lumière DMX » et « Piste 3 · tous les types »). Bande du bas : à gauche **l'aperçu du pad** (`LookPreview`, 250 pt : ses projecteurs calculés d'après son état — ambiance qui bouge,
+  alternance qui bascule à son tempo de repli, strobo ; un arc-en-ciel pour un programme ou « sur le son ») ; au centre le **type en segmenté** (+ Chacun / Ensemble) et ses choix (cartes de projecteurs et
+  couleurs du spectacle ; couleurs A et B avec **⇄ pour les échanger** et la ligne de tempo « donné par … » / « tempo de repli » ; ambiance avec ‹ › ; grille des 12 programmes ; explication du micro) ;
+  à droite **les réglages alignés** (nom, curseur, valeur). **Saturation des ambiances** (`AmbianceLook.saturation`, 0…1, 1 par défaut, absente d'un fichier = 1) : 0 = blanc, le mouvement reste.
+  `ShowController.tempoLead(atUptime:)` (tempo et titre du son qui le donne). Tests : `AmbianceTests` (+2), `SoundTempoTests` (+1). **Note** : `MediaVolumeTests` (« Le 9e fader règle Apple Music… ») échoue
+  dans la suite complète et passe seul, **déjà avant ces changements** (test dépendant du temps). **À essayer** : ☐ les 5 types à la largeur minimale, ≤ 196 pt ☐ saturation à 0 sur le feu ☐ ⇄ et ⌘Z ☐ ‹ › avec l'aperçu sur la barre.
+
 ### J15 — Fenêtre d'accueil 🟡 code terminé, essai réel à faire (branche `j15/fenetre-accueil`, spec : `docs/spec-fenetre-accueil.md`)
 Décision du 28/11/2026 : au lancement, une fenêtre **Bienvenue** (960 × 520) remplace la fenêtre « Ouvrir » de macOS et l'ouverture d'office de la visite guidée.
 À gauche **Avant de jouer** (son : où sort le son ; contrôleur ; lumière : boîtier USB-DMX ou LightKey), statuts en mots et phrases qui suivent l'état ;

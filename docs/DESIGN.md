@@ -107,7 +107,7 @@ Choisi par spectacle (Spectacle › Réglages lumière…, ou capsule d'état �
 - **Pad lumière** : repère de 4 points (couleur et intensité de chaque projecteur, gris si éteint) ; ⇄ pour l'alternance, ϟ pour le strobo, arc-en-ciel +
   P3 / MIC pour un programme ou « sur le son » ; sous-titre par défaut résumant l'état (`LightLook.summary`). Pas de repère sur un pad plus bas que 44 pt
   ni sur un pad son et lumière.
-- **Panneau du bas** (`App/LookEditor.swift`, ≤ 196 pt) : bande du haut — Essayer, titre, aperçu, fondu − / +, nouvel appui, couleur du pad ;
+- **Panneau du bas** (`App/LookEditor.swift`, ≤ 196 pt ; **disposition « piste 3 » depuis le 04/12/2026** : aperçu du pad à gauche, type en segmenté et ses choix au centre, réglages alignés à droite ; une ambiance a aussi une **Saturation**) — description d'origine : bande du haut — Essayer, titre, aperçu, fondu − / +, nouvel appui, couleur du pad ;
   bande du bas — type (Couleurs · Alternance · **Ambiance** · Programme · Sur le son), Chacun / Ensemble, cartes de projecteurs, strobo (arrêté par défaut), alternance
   (couleurs A et B, bascule, fondu, tempo de repli), programme 1–12, roue des couleurs (teinte + saturation, couleurs du spectacle).
   Un glissé est un brouillon : une seule annulation (⌘Z) au relâchement.
