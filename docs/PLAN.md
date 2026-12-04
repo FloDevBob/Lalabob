@@ -713,6 +713,12 @@ relevé du matériel fait, maquette faite (https://claude.ai/artifact/CZZXroPPft
   ☐ aperçu en direct en glissant un réglage, ⌘Z d'un seul pas ☐ panneau du bas à la largeur minimale (1320 pt) ☐ ⌘S puis rouvrir : `show.json` en version 5.
 - **Astuces (28/11/2026, branche `j14/astuces-recentes`)** : 3 astuces de plus dans `App/Tips.swift` — morceaux Apple Music sur les pads (déverrouillé), changer de grille depuis le contrôleur, Noir en mode Projecteurs (bouton rond de l'APC ; affichée aussi en mode LightKey, le texte précise « En mode Projecteurs »). **À regarder à l'œil** : ☐ textes lisibles dans la barre de repos à la largeur minimale.
 
+- **Pad son et lumière en mode Projecteurs (04/12/2026, branche `j14/ambiances-lumineuses`, bug signalé)** ✅ code, compilé, **pas regardé à l'œil**. Le panneau du bas
+  d'un pad son et lumière ne proposait que « À relier » (LightKey) : impossible de régler sa lumière DMX. En mode Projecteurs, le groupe Lumière montre l'état (un point par
+  projecteur), **Essayer** (la lumière seule) et **Régler ›**, qui remplace le panneau par celui d'un pad lumière (types, couleurs, ambiance…) avec **‹ Son** pour revenir
+  (retour au son en changeant de pad). Régler la lumière d'un pad son et lumière ne change plus son titre ni sa couleur (ceux du son). 1 test (`DMXLookEditingTests`).
+  **À essayer** : ☐ pad son et lumière, Régler › puis ‹ Son ☐ ambiance sur un pad son et lumière : double-clic = son + lumière ☐ largeur minimale (1320 pt, bibliothèque ouverte).
+
 ### J15 — Fenêtre d'accueil 🟡 code terminé, essai réel à faire (branche `j15/fenetre-accueil`, spec : `docs/spec-fenetre-accueil.md`)
 Décision du 28/11/2026 : au lancement, une fenêtre **Bienvenue** (960 × 520) remplace la fenêtre « Ouvrir » de macOS et l'ouverture d'office de la visite guidée.
 À gauche **Avant de jouer** (son : où sort le son ; contrôleur ; lumière : boîtier USB-DMX ou LightKey), statuts en mots et phrases qui suivent l'état ;

@@ -85,6 +85,36 @@ struct DMXLookEditingTests {
         #expect(!rig.controller.setLook(at: red0, to: LightLook.uniform(color: blue, intensity: 1, headCount: 4)))
     }
 
+    @Test("Pad son et lumière : sa lumière se règle en mode Projecteurs, il garde le titre et la couleur de son son")
+    func mixedPadLook() throws {
+        var grid = PadGrid.empty(name: "G")
+        grid.columns[0] = Column.empty(name: "Scènes", kind: .mixed)
+        let both = GridPosition(column: 0, row: 0)
+        grid[both] = Pad(title: "Aube", subtitle: "Coq", tint: .rose, audio: AudioClip(fileName: "coq.wav"), light: .blank)
+        var show = Show(name: "S", grids: [grid])
+        show.lighting = LightingSettings(mode: .dmx, rig: DMXRig(address: 1))
+        let defaults = try #require(UserDefaults(suiteName: "DMXLookEditingTests-\(UUID().uuidString)"))
+        let controller = ShowController(show: show, defaults: defaults, isLocked: false)
+        let undo = UndoManager()
+        undo.groupsByEvent = false
+        controller.undoManager = undo
+
+        #expect(controller.effectiveLook(at: both) != nil)
+        let fire = LightLook(content: .ambiance(AmbianceLook(kind: .fire)))
+        #expect(controller.setLook(at: both, to: fire))
+        let pad = try #require(controller.pad(at: both))
+        #expect(pad.light?.look == fire)
+        #expect(pad.audio?.fileName == "coq.wav")
+        #expect(pad.title == "Aube")
+        #expect(pad.subtitle == "Coq")
+        #expect(pad.tint == .rose)
+        #expect(controller.setLookStyle(at: both, to: .colors))
+        #expect(controller.pad(at: both)?.tint == .rose)
+        undo.undo()
+        undo.undo()
+        #expect(controller.pad(at: both)?.light?.look == nil)
+    }
+
     @Test("Une case qui n'est pas une lumière : refusé")
     func setLookOnSound() {
         let (rig, _) = makeRig()

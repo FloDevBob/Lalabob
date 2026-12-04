@@ -22,9 +22,28 @@ struct DMXLightHeader: View {
     @Environment(DMXSession.self) private var dmx
     let position: GridPosition
     let pad: Pad
+    /// Pad son et lumière : revenir aux réglages du son (bouton « ‹ Son » en tête de bande).
+    var onBackToSound: (() -> Void)? = nil
 
     var body: some View {
         HStack(spacing: 12) {
+            if let onBackToSound {
+                Button {
+                    onBackToSound()
+                } label: {
+                    HStack(spacing: 3) {
+                        Text("‹").fontWeight(.semibold)
+                        Text("Son")
+                    }
+                }
+                .controlSize(.small)
+                .help("Revenir aux réglages du son de ce pad")
+                .accessibilityLabel("Revenir au son")
+                Text("Lumière")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(Surface.lightAccent)
+                HeaderDivider()
+            }
             TitleFields(position: position, pad: pad)
             Spacer(minLength: 8)
             Button("Essayer", icon: .spotlight, size: 12) { controller.testCue(at: position) }

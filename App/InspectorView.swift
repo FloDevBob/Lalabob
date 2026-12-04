@@ -21,6 +21,8 @@ struct InspectorView: View {
     let position: GridPosition
 
     @State private var waveform: Waveform?
+    /// Pad son et lumière en mode Projecteurs : le panneau montre les réglages de la lumière au lieu de ceux du son.
+    @State private var showsLight = false
 
     private static let headerHeight: CGFloat = 52
     private static let waveHeight: CGFloat = 120
@@ -28,9 +30,14 @@ struct InspectorView: View {
     var body: some View {
         VStack(spacing: 0) {
             if let pad = controller.pad(at: position) {
-                // Fiche 07 : un pad son et lumière aura sa propre disposition ; pour l'instant le son prime.
-                if let clip = pad.audio {
-                    AudioHeader(position: position, pad: pad, clip: clip, waveform: waveform)
+                if showsLight, controller.isDMXLighting, pad.audio != nil, pad.light != nil {
+                    // Pad son et lumière, mode Projecteurs : la lumière se règle comme celle d'un pad lumière ; « ‹ Son » revient.
+                    DMXLightHeader(position: position, pad: pad, onBackToSound: { showsLight = false })
+                        .frame(height: Self.headerHeight)
+                    Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1)
+                    DMXLookPanel(position: position, pad: pad)
+                } else if let clip = pad.audio {
+                    AudioHeader(position: position, pad: pad, clip: clip, waveform: waveform, onEditLight: { showsLight = true })
                         .frame(height: Self.headerHeight)
                     Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1)
                     HStack(spacing: 10) {
@@ -74,6 +81,7 @@ struct InspectorView: View {
         .frame(maxWidth: .infinity)
         .frame(height: Metrics.inspectorHeight, alignment: .topLeading)
         .background(Surface.panel)
+        .onChange(of: position) { showsLight = false }
     }
 }
 
@@ -86,6 +94,8 @@ private struct AudioHeader: View {
     let pad: Pad
     let clip: AudioClip
     let waveform: Waveform?
+    /// Ouvre les réglages de la lumière (pad son et lumière, mode Projecteurs).
+    var onEditLight: () -> Void = {}
 
     /// Pad son et lumière : la bande du haut est plus dense (groupe Lumière, type du pad) ; le nom du fichier est abrégé d'abord.
     private var isMixed: Bool { pad.light != nil }
@@ -95,7 +105,13 @@ private struct AudioHeader: View {
             TransportControls(position: position, pad: pad, clip: clip, waveform: waveform)
             HeaderDivider()
             TitleFields(position: position, pad: pad)
-            if isMixed { LightGroup(position: position, pad: pad) }
+            if isMixed {
+                if controller.isDMXLighting {
+                    DMXLightGroup(position: position, pad: pad, onEdit: onEditLight)
+                } else {
+                    LightGroup(position: position, pad: pad)
+                }
+            }
             Spacer(minLength: 8)
             Text(clip.fileName)
                 .font(.system(size: 10, design: .monospaced))
@@ -382,6 +398,60 @@ private struct LightGroup: View {
         case .unknown: break
         }
         return parts.joined(separator: " · ")
+    }
+}
+
+/// Pad son et lumière en mode Projecteurs : le groupe « Lumière » montre l'état lumineux du pad (un point par projecteur, ou son
+/// nom), « Essayer » (la lumière seule) et « Régler › », qui ouvre ses réglages dans le panneau. Rien à relier : Lalabob est la console.
+private struct DMXLightGroup: View {
+    @Environment(ShowController.self) private var controller
+    let position: GridPosition
+    let pad: Pad
+    let onEdit: () -> Void
+
+    var body: some View {
+        let summary = controller.effectiveLook(at: position)?.summary
+        let isOn = controller.lightState(at: position) == .on
+        HStack(spacing: 8) {
+            Icon.lightbulbFill.view(size: 14)
+                .foregroundStyle(isOn ? pad.tint.vividColor : Surface.lightAccent)
+                .accessibilityHidden(true)
+            if let summary, !summary.dots.isEmpty {
+                HStack(spacing: 3) {
+                    ForEach(Array(summary.dots.enumerated()), id: \.offset) { _, dot in
+                        Circle()
+                            .fill(dot.isOn ? Color(light: dot.color).opacity(0.45 + 0.55 * min(max(dot.intensity, 0), 1)) : Color(white: 0.23))
+                            .frame(width: 7, height: 7)
+                    }
+                }
+                .accessibilityHidden(true)
+            }
+            Button("Essayer") { controller.testCue(at: position) }
+                .controlSize(.small)
+                .help("Joue la lumière sur les projecteurs, sans lancer le son")
+            if !controller.isLocked {
+                Button {
+                    onEdit()
+                } label: {
+                    HStack(spacing: 3) {
+                        Text("Régler")
+                        Text("›").fontWeight(.semibold)
+                    }
+                }
+                .controlSize(.small)
+                .help("Régler la lumière de ce pad : couleurs, ambiance, programme…")
+                .accessibilityLabel("Régler la lumière")
+            }
+        }
+        .padding(.horizontal, 10)
+        .frame(height: 34)
+        .background(Surface.lightAccent.opacity(0.07), in: .rect(cornerRadius: 10))
+        .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Surface.lightAccent.opacity(0.25)) }
+        .fixedSize()
+        .help(summary.map { "Lumière : \($0.subtitle)" } ?? "Lumière du pad")
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Lumière du pad")
+        .accessibilityValue(summary?.subtitle ?? "")
     }
 }
 
