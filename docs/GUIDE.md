@@ -30,6 +30,9 @@ Un son ne s'arrête jamais tout seul. Débrancher le contrôleur ne coupe rien :
 
 ## Préparer (⌘L pour déverrouiller)
 - **Ajouter un son** : glisser un fichier (Finder ou bibliothèque) sur un pad. ⌥-glisser = copier.
+- **Bibliothèque** (à gauche) : des dossiers en favoris (+). Leurs sous-dossiers se déplient d'un clic ; la flèche › (ou un double-clic)
+  **entre** dans un dossier, le fil d'Ariane en haut permet de remonter. La recherche fouille le dossier affiché et tous ses sous-dossiers ;
+  chaque résultat dit où il est. Les dossiers ouverts sont retenus pour chaque favori.
 - **Éditer** : titre / sous-titre au double-clic, couleur, volume, élagage, fondus et boucle dans le panneau du bas. ⌘Z annule.
 - **Sélection multiple** : Maj + clic ou Maj + flèches ; ⌘C ⌘X ⌘V ⌘D ⌫ agissent sur tout le groupe.
 - **Grilles** : onglets en haut (+ ou ⌘T pour en ajouter, double-clic pour renommer).

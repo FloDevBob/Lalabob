@@ -329,6 +329,16 @@ Plan détaillé : `docs/plan-appairage-lumiere.md` ; décision : **ADR 0006** (r
   ☐ LightKey ouvert en même temps : confirmer l'avertissement ☐ **copie d'un vrai spectacle : ⌘S, rien ne change** ☐ mettre les deux Mac à jour ensemble (format 4).
   **Questions encore à trancher à l'essai** : fondu au noir à la fermeture par défaut (Q5), mini-barre qui agit sur l'état sans modifier le pad (Q6), durée du Noir 1,5 s (Q9), dernier son lancé = tempo (Q8).
 
+### J20 — Bibliothèque : sous-dossiers 🟡 code terminé, à essayer (branche `j20/bibliotheque-arborescence`)
+- **Fait (05/12/2026, piste C)** : `AudioLibrary.contents(of:)` (sous-dossiers triés + nombre de sons directs + sons ; un paquet n'est pas un dossier),
+  `AudioLibrary.search(in:query:)` (tous les sous-dossiers, 300 résultats au plus, chemin relatif), `LibraryRow`, `LibraryController` : `rows`
+  (arbre ou résultats), `toggleFolder`, `enterFolder`, `goToCrumb`, `breadcrumb`, `search`, `item(withID:)` ; dossiers ouverts retenus par favori
+  (`UserDefaults`, clé `libraryExpandedFolders`). Vue : chevrons dessinés, décalage plafonné au 4ᵉ niveau, fil d'Ariane, flèche « Entrer », résultats
+  avec leur chemin. 4 tests (`AudioLibraryTests`). Compilé, **pas regardé à l'œil**.
+- **Pas fait** : glisser un dossier entier sur une colonne (proposé, à décider).
+- **À essayer** : ☐ banque de sons de la troupe (`Banque Sergent Bob`) : déplier, entrer, remonter ☐ recherche « pluie » dans toute la banque
+  ☐ glisser un son d'un sous-dossier sur un pad (accès bac à sable) ☐ relancer l'app : dossiers ouverts retenus ☐ noms longs dans 272 pt.
+
 ## Risques suivis
 
 | Risque | Parade |

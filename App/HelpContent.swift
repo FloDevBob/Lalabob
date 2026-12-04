@@ -118,6 +118,7 @@ enum HelpContent {
                 "**Sélection multiple** : Maj + clic ou Maj + flèches (rectangle), ⌘ + clic (ajout / retrait). ⌘C, ⌘X, ⌘V, ⌘D et ⌫ agissent sur tout le groupe.",
                 "**Annuler** : ⌘Z et ⇧⌘Z pour chaque opération.",
                 "**Grilles** : le bouton + (ou ⌘T) ajoute une grille ; double-clic sur un onglet pour le renommer, glisser pour réordonner.",
+                "**Bibliothèque** : les sous-dossiers d'un favori se déplient d'un clic ; la flèche › (ou un double-clic) entre dans un dossier, le fil d'Ariane en haut permet de remonter. La recherche fouille aussi les sous-dossiers.",
                 "**Pré-écoute** : double-clic sur un son de la bibliothèque (sur la sortie choisie, indisponible une fois verrouillé).",
                 "**Enregistrer** : ⌘S ; l'enregistrement automatique est aussi actif. Un son qu'aucun pad n'utilise quitte le fichier.",
             ]),

@@ -3,7 +3,9 @@ import LalabobEngine
 import LalabobModel
 import SwiftUI
 
-/// Bibliothèque : recherche, dossiers favoris, sons du dossier choisi (glisser vers un pad).
+/// Bibliothèque : recherche, dossiers favoris, arbre du dossier choisi (piste C, 05/12/2026 : sous-dossiers qu'on déplie,
+/// « Entrer » pour en faire la racine, fil d'Ariane pour remonter ; recherche dans tous les sous-dossiers). Glisser un son
+/// vers un pad.
 struct LibraryView: View {
     @Environment(LibraryController.self) private var library
     @Environment(ShowController.self) private var controller
@@ -16,7 +18,12 @@ struct LibraryView: View {
         VStack(alignment: .leading, spacing: 12) {
             TextField("Rechercher", text: $library.query)
                 .textFieldStyle(.roundedBorder)
-                .help("Filtrer les sons du dossier par nom")
+                .help("Chercher un son par son nom, dans le dossier affiché et tous ses sous-dossiers")
+                .task(id: library.query) {
+                    try? await Task.sleep(for: .milliseconds(200))  // attendre la fin de la frappe
+                    guard !Task.isCancelled else { return }
+                    await library.search()
+                }
 
             HStack {
                 Text("Favoris").font(.system(size: 11, weight: .semibold)).foregroundStyle(Surface.textTertiary)
@@ -40,10 +47,21 @@ struct LibraryView: View {
 
             Divider().overlay(Color.white.opacity(0.06))
 
+            if library.breadcrumb.count > 1 { breadcrumbBar }
+
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 2) {
-                    ForEach(library.visibleItems) { item in
-                        itemRow(item)
+                    ForEach(library.rows) { row in
+                        switch row.kind {
+                        case .folder(let count, let isOpen): folderRow(row, count: count, isOpen: isOpen)
+                        case .sound(let item): itemRow(item, depth: row.depth, location: row.location)
+                        }
+                    }
+                    if library.rows.isEmpty, library.currentFavorite != nil {
+                        Text(library.query.trimmingCharacters(in: .whitespaces).isEmpty ? "Aucun son dans ce dossier." : "Aucun son trouvé.")
+                            .font(.system(size: 11.5))
+                            .foregroundStyle(Surface.textTertiary)
+                            .padding(.horizontal, 8)
                     }
                 }
             }
@@ -67,7 +85,7 @@ struct LibraryView: View {
 
     /// Pré-écoute du son sélectionné : bouton lecture, titre, mini forme d'onde avec avancement.
     private var previewZone: some View {
-        let item = library.items.first { $0.id == library.selectedItem }
+        let item = library.item(withID: library.selectedItem)
         let isPlaying = item.map { preview.playingItem == $0.id } ?? false
         return HStack(spacing: 10) {
             Button {
@@ -159,15 +177,131 @@ struct LibraryView: View {
         }
     }
 
-    private func itemRow(_ item: AudioLibraryItem) -> some View {
+    /// Décalage d'une ligne selon sa profondeur : 12 pt par niveau, plafonné au 4ᵉ pour que le nom reste lisible dans la
+    /// colonne étroite (plus profond, « Entrer » donne toute la largeur).
+    private func indent(_ depth: Int) -> CGFloat { CGFloat(min(depth, 4)) * 12 }
+
+    /// Fil d'Ariane : du favori au dossier affiché ; chaque étape se clique pour remonter. Trop long, le milieu devient « … ».
+    private var breadcrumbBar: some View {
+        let crumbs = library.breadcrumb
+        let shown: [URL?] = crumbs.count > 3 ? [crumbs[0], nil, crumbs[crumbs.count - 2], crumbs[crumbs.count - 1]] : crumbs
+        return HStack(spacing: 4) {
+            Button {
+                Task { await library.goToCrumb(crumbs[crumbs.count - 2]) }
+            } label: {
+                Chevron()
+                    .stroke(Surface.textSecondary, style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
+                    .frame(width: 7, height: 4)
+                    .rotationEffect(.degrees(90))
+                    .frame(width: 20, height: 20)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .hoverHighlight(cornerRadius: 5)
+            .interactiveCursor(.link)
+            .help("Remonter d'un dossier")
+            .accessibilityLabel("Remonter d'un dossier")
+            ForEach(Array(shown.enumerated()), id: \.offset) { index, crumb in
+                if index > 0 { Text("›").font(.system(size: 11)).foregroundStyle(Surface.textTertiary) }
+                if let crumb {
+                    let isLast = index == shown.count - 1
+                    Button(crumb.lastPathComponent) { Task { await library.goToCrumb(crumb) } }
+                        .buttonStyle(.plain)
+                        .font(.system(size: 11.5, weight: isLast ? .semibold : .regular))
+                        .foregroundStyle(isLast ? Surface.textPrimary : Surface.textSecondary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .layoutPriority(isLast ? 1 : 0)
+                        .interactiveCursor(.link, enabled: !isLast)
+                        .disabled(isLast)
+                        .help(isLast ? crumb.path(percentEncoded: false) : "Revenir à « \(crumb.lastPathComponent) »")
+                } else {
+                    Text("…").font(.system(size: 11.5)).foregroundStyle(Surface.textTertiary)
+                        .help(crumbs.dropFirst().dropLast(2).map(\.lastPathComponent).joined(separator: " › "))
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(height: 22)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Dossier affiché : " + crumbs.map(\.lastPathComponent).joined(separator: ", "))
+    }
+
+    /// Un sous-dossier : clic = le déplier ou le replier ; « Entrer » (flèche à droite, double-clic) = en faire la racine.
+    private func folderRow(_ row: LibraryRow, count: Int, isOpen: Bool) -> some View {
+        HStack(spacing: 6) {
+            Chevron()
+                .stroke(Surface.textTertiary, style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
+                .frame(width: 7, height: 4)
+                .rotationEffect(.degrees(isOpen ? 0 : -90))
+                .frame(width: 10)
+                .accessibilityHidden(true)
+            Icon.folder.view(size: 15).foregroundStyle(Surface.textSecondary)
+            Text(row.name)
+                .font(.system(size: 12.5, weight: isOpen ? .semibold : .regular))
+                .foregroundStyle(Surface.textPrimary)
+                .lineLimit(1)
+                .truncationMode(.middle)
+            Spacer(minLength: 4)
+            if count > 0 {
+                Text("\(count)").font(Typography.mono).foregroundStyle(Surface.textTertiary)
+                    .help("\(count) son\(count > 1 ? "s" : "") dans ce dossier (sans ses sous-dossiers)")
+            }
+            Button {
+                Task { await library.enterFolder(row.url) }
+            } label: {
+                Chevron()
+                    .stroke(Surface.textSecondary, style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
+                    .frame(width: 7, height: 4)
+                    .rotationEffect(.degrees(-90))
+                    .frame(width: 20, height: 20)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .hoverHighlight(cornerRadius: 5)
+            .interactiveCursor(.link)
+            .help("Entrer dans « \(row.name) » (double-clic : même chose)")
+            .accessibilityLabel("Entrer dans \(row.name)")
+        }
+        .padding(.leading, 8 + indent(row.depth))
+        .padding(.trailing, 4)
+        .padding(.vertical, 3)
+        .contentShape(.rect)
+        .hoverHighlight()
+        .interactiveCursor(.link)
+        .help(row.url.path(percentEncoded: false))
+        .onTapGesture(count: 2) { Task { await library.enterFolder(row.url) } }
+        .onTapGesture { Task { await library.toggleFolder(row.url) } }
+        .contextMenu {
+            Button(isOpen ? "Replier" : "Déplier") { Task { await library.toggleFolder(row.url) } }
+            Button("Entrer dans ce dossier") { Task { await library.enterFolder(row.url) } }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Dossier \(row.name)")
+        .accessibilityValue(isOpen ? "déplié" : "replié")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction(named: "Entrer dans ce dossier") { Task { await library.enterFolder(row.url) } }
+    }
+
+    private func itemRow(_ item: AudioLibraryItem, depth: Int = 0, location: String? = nil) -> some View {
         let isSelected = library.selectedItem == item.id
         return HStack(spacing: 8) {
             Icon.wave.view(size: 15)
                 .foregroundStyle(Surface.lightAccent.opacity(0.8))
-            Text(item.name)
-                .font(.system(size: 12.5))
-                .foregroundStyle(Surface.textPrimary)
-                .lineLimit(1)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(item.name)
+                    .font(.system(size: 12.5))
+                    .foregroundStyle(Surface.textPrimary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                if let location {
+                    Text(location)
+                        .font(.system(size: 10.5))
+                        .foregroundStyle(Surface.textTertiary)
+                        .lineLimit(1)
+                        .truncationMode(.head)
+                }
+            }
             Spacer(minLength: 4)
             if controller.usesAudioFile(named: item.name) {
                 Circle().fill(Tint.turquoise.vividColor).frame(width: 6, height: 6)
@@ -177,7 +311,8 @@ struct LibraryView: View {
                 .font(Typography.mono)
                 .foregroundStyle(Surface.textTertiary)
         }
-        .padding(.horizontal, 8)
+        .padding(.leading, 8 + indent(depth))
+        .padding(.trailing, 8)
         .padding(.vertical, 5)
         .background(isSelected ? Surface.panel : .clear, in: .rect(cornerRadius: 8))
         .overlay {

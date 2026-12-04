@@ -36,6 +36,10 @@ confirmation qui liste ce qui est mis de côté grille par grille) ·
 **cadenas** Verrouillé / Déverrouillé (⌘L, remplace la bascule Édition / Live de la maquette) · bouton rouge **Tout arrêter** (raccourci Échap).
 
 ### Bibliothèque (colonne gauche, 272 px)
+**Arborescence (05/12/2026, piste C)** : sous le favori choisi, les sous-dossiers d'abord (chevron, icône, nom, nombre de sons directs,
+flèche « Entrer » à droite), puis les sons ; décalage de 12 px par niveau, plafonné au 4ᵉ (pas de défilement horizontal). Clic = déplier,
+double-clic ou flèche = **entrer** (le dossier devient la racine) ; **fil d'Ariane** au-dessus de la liste (‹ pour remonter, étapes
+cliquables, milieu en « … » au-delà de 3). Recherche dans tous les sous-dossiers, le chemin du son en petit sous son nom.
 Champ de recherche · Favoris (dossiers épinglés) · liste des fichiers du dossier courant
 (icône forme d'onde colorée, nom, durée en police mono, point turquoise si déjà sur la grille) ·
 « Glissez un son sur un pad » · zone de **pré-écoute** en bas (bouton lecture, titre, mini forme d'onde).
