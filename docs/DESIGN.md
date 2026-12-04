@@ -108,9 +108,11 @@ Choisi par spectacle (Spectacle › Réglages lumière…, ou capsule d'état �
   P3 / MIC pour un programme ou « sur le son » ; sous-titre par défaut résumant l'état (`LightLook.summary`). Pas de repère sur un pad plus bas que 44 pt
   ni sur un pad son et lumière.
 - **Panneau du bas** (`App/LookEditor.swift`, ≤ 196 pt) : bande du haut — Essayer, titre, aperçu, fondu − / +, nouvel appui, couleur du pad ;
-  bande du bas — type (Couleurs · Alternance · Programme · Sur le son), Chacun / Ensemble, cartes de projecteurs, strobo (arrêté par défaut), alternance
+  bande du bas — type (Couleurs · Alternance · **Ambiance** · Programme · Sur le son), Chacun / Ensemble, cartes de projecteurs, strobo (arrêté par défaut), alternance
   (couleurs A et B, bascule, fondu, tempo de repli), programme 1–12, roue des couleurs (teinte + saturation, couleurs du spectacle).
   Un glissé est un brouillon : une seule annulation (⌘Z) au relâchement.
+  **Ambiance** (04/12/2026, maquette https://claude.ai/artifact/6FtexLymEk12xPrBij4kNt) : carte « Ambiance » (menu des 10 ambiances, ce qu'elle fait, « Pour : » ses scènes)
+  et carte « Réglages » (intensité, vitesse ×0,25…×3, agitation, teinte ±60°, « Réglages d'origine »). Sur le pad, les 4 points montrent l'ambiance à 2 s (image figée).
 - **Aperçu** (interrupteur, actif par défaut, mémorisé par Mac) : chaque réglage s'applique à la barre sans fondu et sans désigner le pad comme joué ;
   en quittant le pad, retour en fondu de 0,5 s ; un appui ou un Noir pendant l'aperçu l'emporte ; jamais verrouillé.
 - **Cartes de fader lumière** : clic droit = rôle (Général, Couleurs, Strobo, Aucun). La carte **Général** porte la mini-barre (4 projecteurs aux couleurs

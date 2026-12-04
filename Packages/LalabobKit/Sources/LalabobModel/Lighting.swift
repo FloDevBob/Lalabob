@@ -361,9 +361,11 @@ public struct LightLook: Codable, Sendable, Equatable {
         case fixtureProgram(number: Int, speed: Double)
         /// L'appareil réagit au son de la salle (micro) ; sensibilité de 0 à 1.
         case soundActive(sensitivity: Double)
+        /// Une ambiance animée calculée par Lalabob (feu, orage…), en pilotage direct (format 5).
+        case ambiance(AmbianceLook)
 
-        private enum Kind: String, Codable { case colors, alternate, fixtureProgram, soundActive }
-        private enum CodingKeys: String, CodingKey { case type, colors, alternate, number, speed, sensitivity }
+        private enum Kind: String, Codable { case colors, alternate, fixtureProgram, soundActive, ambiance }
+        private enum CodingKeys: String, CodingKey { case type, colors, alternate, number, speed, sensitivity, ambiance }
 
         public init(from decoder: any Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -374,6 +376,7 @@ public struct LightLook: Codable, Sendable, Equatable {
                 self = .fixtureProgram(
                     number: try c.decode(Int.self, forKey: .number), speed: try c.decode(Double.self, forKey: .speed))
             case .soundActive: self = .soundActive(sensitivity: try c.decode(Double.self, forKey: .sensitivity))
+            case .ambiance: self = .ambiance(try c.decode(AmbianceLook.self, forKey: .ambiance))
             }
         }
 
@@ -393,6 +396,9 @@ public struct LightLook: Codable, Sendable, Equatable {
             case .soundActive(let sensitivity):
                 try c.encode(Kind.soundActive, forKey: .type)
                 try c.encode(sensitivity, forKey: .sensitivity)
+            case .ambiance(let look):
+                try c.encode(Kind.ambiance, forKey: .type)
+                try c.encode(look, forKey: .ambiance)
             }
         }
     }
@@ -481,6 +487,8 @@ extension LightLook {
             guard isFraction(speed) else { throw .valueOutOfRange("vitesse du programme") }
         case .soundActive(let sensitivity):
             guard profile.soundActiveValue != nil, isFraction(sensitivity) else { throw .valueOutOfRange("sensibilité au son") }
+        case .ambiance(let look):
+            guard profile.headCount > 0, look.isValid else { throw .valueOutOfRange("réglages de l'ambiance") }
         }
     }
 }

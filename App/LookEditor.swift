@@ -211,6 +211,7 @@ struct DMXLookPanel: View {
         case .alternate(let alternate): alternateEditor(alternate)
         case .fixtureProgram(let number, let speed): programEditor(number: number, speed: speed)
         case .soundActive(let sensitivity): soundEditor(sensitivity)
+        case .ambiance(let ambiance): ambianceEditor(ambiance)
         }
     }
 
@@ -429,6 +430,76 @@ struct DMXLookPanel: View {
                 Text("\(Int((speed * 100).rounded())) %").font(Typography.mono).foregroundStyle(Surface.textSecondary)
             }
             .frame(width: 200)
+        }
+    }
+
+    // Ambiance animée : le choix de l'ambiance, puis ses quatre réglages.
+    private func ambianceEditor(_ ambiance: AmbianceLook) -> some View {
+        /// Un réglage de l'ambiance, sous la forme que demande `slider` (le glissé reste un brouillon).
+        func update(_ change: @escaping (inout AmbianceLook, Double) -> Void) -> (inout LightLook, Double) -> Void {
+            { look, value in
+                guard case .ambiance(var current) = look.content else { return }
+                change(&current, value)
+                look.content = .ambiance(current)
+            }
+        }
+        func row(_ title: String, _ text: String, _ control: some View) -> some View {
+            HStack(spacing: 8) {
+                Text(title).font(.system(size: 11)).foregroundStyle(Surface.textSecondary).frame(width: 62, alignment: .leading)
+                control
+                Text(text).font(Typography.mono).foregroundStyle(Surface.textSecondary).frame(width: 44, alignment: .trailing)
+            }
+        }
+        let speedText = "×" + String(format: "%.2f", ambiance.speed).replacingOccurrences(of: ".", with: ",")
+        let shift = Int(ambiance.hueShift.rounded())
+        return HStack(alignment: .top, spacing: 10) {
+            card("Ambiance") {
+                Picker(
+                    "Ambiance",
+                    selection: Binding(
+                        get: { ambiance.kind },
+                        set: { kind in edit { look in
+                            guard case .ambiance(var current) = look.content else { return }
+                            current.kind = kind
+                            look.content = .ambiance(current)
+                        } })
+                ) {
+                    ForEach(AmbianceKind.allCases, id: \.self) { Text($0.title).tag($0) }
+                }
+                .labelsHidden()
+                .controlSize(.small)
+                .help("Choisir l'ambiance : les projecteurs bougent sans cesse, chacun de son côté")
+                Text(ambiance.kind.summary)
+                    .font(.system(size: 11))
+                    .foregroundStyle(Surface.textSecondary)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text("Pour : " + ambiance.kind.scenes)
+                    .font(.system(size: 10.5))
+                    .foregroundStyle(Surface.textTertiary)
+                    .lineLimit(1)
+            }
+            .frame(width: 250)
+            card("Réglages") {
+                Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 2) {
+                    GridRow {
+                        row("Intensité", "\(Int((ambiance.intensity * 100).rounded())) %",
+                            slider(ambiance.intensity, label: "Intensité de l'ambiance", set: update { $0.intensity = $1 }))
+                        row("Vitesse", speedText,
+                            slider(ambiance.speed, in: AmbianceLook.speedRange, label: "Vitesse de l'ambiance", set: update { $0.speed = $1 }))
+                    }
+                    GridRow {
+                        row("Agitation", "\(Int((ambiance.agitation * 100).rounded())) %",
+                            slider(ambiance.agitation, label: "Agitation de l'ambiance", set: update { $0.agitation = $1 }))
+                        row("Teinte", "\(shift > 0 ? "+" : "")\(shift)°",
+                            slider(ambiance.hueShift, in: AmbianceLook.hueShiftRange, label: "Décalage de teinte", set: update { $0.hueShift = $1 }))
+                    }
+                }
+                Button("Réglages d'origine") { edit { $0.content = .ambiance(AmbianceLook(kind: ambiance.kind)) } }
+                    .controlSize(.mini)
+                    .help("Remettre intensité, vitesse, agitation et teinte à leurs valeurs de départ")
+            }
+            .frame(maxWidth: 520)
         }
     }
 

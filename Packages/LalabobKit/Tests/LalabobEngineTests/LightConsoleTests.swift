@@ -293,4 +293,43 @@ struct LightConsoleTests {
         #expect(c.headColors(at: 0).count == 4)
         #expect(c.headColors(at: 0)[0] == RGB(red: 128, green: 0, blue: 0))
     }
+
+    // MARK: - Ambiances animées
+
+    @Test("Une ambiance part en fondu du noir, en pilotage direct, et ses projecteurs bougent d'une trame à l'autre")
+    func ambianceAnimates() {
+        var c = console()
+        let look = LightLook(fadeIn: 1, content: .ambiance(AmbianceLook(kind: .fire)))
+        c.play(look, pad: padA, at: 10)
+        #expect((1...4).allSatisfy { rgb(c.frame(at: 10), head: $0) == [0, 0, 0] })
+        var seen: Set<[UInt8]> = []
+        for step in 0..<40 {
+            let frame = c.frame(at: 11 + Double(step) / 10)
+            #expect(frame[1] == profile.directValue)
+            #expect(frame[3] == 0)  // pas de strobo
+            seen.insert(rgb(frame, head: 1))
+        }
+        #expect(seen.count > 5)
+    }
+
+    @Test("La trame d'une ambiance suit son calcul, compté depuis l'appui")
+    func ambianceMatchesModel() {
+        var c = console()
+        let ambiance = AmbianceLook(kind: .underwater, intensity: 0.8)
+        c.play(LightLook(fadeIn: 0, content: .ambiance(ambiance)), pad: padA, at: 100)
+        let expected = ambiance.heads(at: 3, count: 4)
+        let frame = c.frame(at: 103)
+        for head in 1...4 {
+            let value = profile.rgb(for: expected[head - 1].color, intensity: expected[head - 1].intensity)
+            #expect(rgb(frame, head: head) == [value.red, value.green, value.blue])
+        }
+    }
+
+    @Test("Noir pendant une ambiance : la barre s'éteint en fondu")
+    func ambianceBlackout() {
+        var c = console(blackoutFade: 1)
+        c.play(LightLook(fadeIn: 0, content: .ambiance(AmbianceLook(kind: .sunset))), pad: padA, at: 0)
+        c.blackout(at: 5)
+        #expect((1...4).allSatisfy { rgb(c.frame(at: 6.01), head: $0) == [0, 0, 0] })
+    }
 }

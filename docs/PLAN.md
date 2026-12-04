@@ -698,6 +698,19 @@ relevé du matériel fait, maquette faite (https://claude.ai/artifact/CZZXroPPft
     l'en-tête (largeur minimale 1320 pt) ☐ pad lumière d'un spectacle DMX : points, sous-titre ☐ panneau du bas à la largeur minimale (4 types, Chacun et Ensemble, roue) : rien de coupé,
     hauteur ≤ 196 pt ☐ glisser un curseur : la barre suit sans fondu, ⌘Z revient d'un seul pas ☐ quitter le pad : retour en fondu ☐ régler le pad qui joue ☐ clic droit sur la carte d'un fader :
     rôles ; fader 7 / 8 sur l'APC suivent le rôle choisi ☐ mini-barre : couper un projecteur, Noir ☐ tempo ⇄ sur un son rythmé ☐ **ouvrir un vrai spectacle (copie !) puis ⌘S : rien ne change**.
+- **Ambiances lumineuses animées (04/12/2026, branche `j14/ambiances-lumineuses`, demande de l'utilisateur)** ✅ code, **à voir sur la barre**.
+  Nouveau type d'état lumineux **Ambiance** : la lumière est calculée par Lalabob à chaque trame, chaque projecteur bouge de son côté. 10 ambiances
+  retenues par la troupe sur la maquette animée (https://claude.ai/artifact/6FtexLymEk12xPrBij4kNt) : feu de cheminée, néon qui grésille, orage, sous l'eau,
+  sous-bois, coucher de soleil, battement de cœur, enfer / volcan, rêve / flash-back, lampe torche (écartées : bougies, télé, lever du jour, gyrophare, alerte).
+  Modèle : `AmbianceKind`, `AmbianceLook` (intensité, vitesse 0,25…3, agitation, teinte ±60°) et ses formules (`LalabobModel/Ambiance.swift`, pures : fonction du
+  temps, bruit calculé et non tiré au sort) ; `LightLook.Content.ambiance`, validé ; **format 5**, écrit seulement si un pad contient une ambiance (une ancienne app
+  ne lit pas la version 5 : mettre les deux Mac à jour ensemble). Console : recalcul à chaque trame en pilotage direct (fondu d'entrée, Noir, fader Couleurs et
+  projecteurs coupés à la main s'appliquent comme aux autres états). Interface : type « Ambiance » du panneau du bas (menu, 4 réglages, aperçu en direct), points
+  du pad = ambiance figée à 2 s. Tests : 18 (`AmbianceTests`, dont 4 répétés sur les 10 ambiances), 3 (`LightConsoleTests`) ; tout le package vert hors cible audio (non lancée).
+  **Pas fait** : synchro avec le son (le feu qui suit le niveau du son, un éclair sur chaque coup de tonnerre : prévu, la maquette le montre) ; sons manquants
+  (rêve, sous l'eau, néon) à chercher sur La Sonothèque / Freesound CC0. **Interface compilée, pas regardée à l'œil.**
+  **À essayer** : ☐ chaque ambiance sur la vraie barre, régler vitesse et agitation à l'œil (valeurs par défaut à reprendre de la maquette) ☐ fondu d'entrée et Noir
+  ☐ aperçu en direct en glissant un réglage, ⌘Z d'un seul pas ☐ panneau du bas à la largeur minimale (1320 pt) ☐ ⌘S puis rouvrir : `show.json` en version 5.
 - **Astuces (28/11/2026, branche `j14/astuces-recentes`)** : 3 astuces de plus dans `App/Tips.swift` — morceaux Apple Music sur les pads (déverrouillé), changer de grille depuis le contrôleur, Noir en mode Projecteurs (bouton rond de l'APC ; affichée aussi en mode LightKey, le texte précise « En mode Projecteurs »). **À regarder à l'œil** : ☐ textes lisibles dans la barre de repos à la largeur minimale.
 
 ### J15 — Fenêtre d'accueil 🟡 code terminé, essai réel à faire (branche `j15/fenetre-accueil`, spec : `docs/spec-fenetre-accueil.md`)

@@ -199,11 +199,11 @@ struct PadTypesTests {
         #expect(show.grids[0].columns[6].kind == .light)
     }
 
-    @Test("Version 5 ou plus : refusée ; version 0 : refusée (la 4 est celle du DMX)")
+    @Test("Version 6 ou plus : refusée ; version 0 : refusée (la 5 est celle des ambiances)")
     func unsupportedVersions() throws {
         var show = Show.new()
-        show.formatVersion = 5
-        #expect(throws: ShowValidationError.unsupportedFormatVersion(5)) { try show.validate() }
+        show.formatVersion = 6
+        #expect(throws: ShowValidationError.unsupportedFormatVersion(6)) { try show.validate() }
         show.formatVersion = 0
         #expect(throws: ShowValidationError.unsupportedFormatVersion(0)) { try show.validate() }
     }

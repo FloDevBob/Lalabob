@@ -37,6 +37,7 @@ techniques. Les identifiants du code ne changent pas (`LightCue`, `isPaired`, `l
 | **Chacun / Ensemble** | per-head / global | Une couleur par projecteur, ou la même partout |
 | **Alternance** | chase, bascule | Deux couleurs qui basculent au tempo du son |
 | **Programme**, **Sur le son** | mode auto, mode sound | Programmes intégrés de la barre ; la barre suit le son avec son micro |
+| **Ambiance** | effet, chase | Lumière animée calculée par Lalabob (feu, orage…) ; réglages : intensité, vitesse, agitation, teinte |
 | **Aperçu** | live preview | Chaque réglage s'applique tout de suite à la barre |
 | **Avance de la lumière** | latence, offset | Faire partir la lumière un peu avant le son |
 | **En quittant Lalabob** | onQuit | Fondu au noir, ou laisser la lumière |

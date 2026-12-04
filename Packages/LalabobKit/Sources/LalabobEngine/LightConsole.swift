@@ -256,6 +256,10 @@ public struct LightConsole: DMXFrameSource, Equatable {
                 return Output(
                     program: profile.programValue(number: number) ?? profile.directValue, aux: Self.byte(255 * Self.fraction(speed)),
                     level: 1, heads: dark)
+            case .ambiance(let ambiance):
+                // Recalculée à chaque trame : les projecteurs bougent tant que l'ambiance joue (rotation du fader Couleurs comprise).
+                let heads = ambiance.heads(at: max(time - start, 0), count: profile.headCount).map { rgb($0.color, intensity: $0.intensity) }
+                return Output(program: profile.directValue, aux: strobe(nil), level: 1, heads: heads)
             case .soundActive(let sensitivity):
                 let range = Self.soundSensitivityRange
                 return Output(
