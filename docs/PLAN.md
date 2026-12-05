@@ -339,6 +339,14 @@ Plan détaillé : `docs/plan-appairage-lumiere.md` ; décision : **ADR 0006** (r
 - **À essayer** : ☐ banque de sons de la troupe (`Banque Sergent Bob`) : déplier, entrer, remonter ☐ recherche « pluie » dans toute la banque
   ☐ glisser un son d'un sous-dossier sur un pad (accès bac à sable) ☐ relancer l'app : dossiers ouverts retenus ☐ noms longs dans 272 pt.
 
+### J22 — Boutons stop qui clignotent 🟡 code terminé, essai sur l'APC à faire (branche `j22/stop-clignotant`, depuis la 1.5.0)
+- **Fait (05/12/2026, demande de l'utilisateur)** : sur l'APC mini mk2, le bouton rond d'une colonne **clignote** tant qu'un son (ou le morceau Apple Music)
+  **joue** dans cette colonne **de la grille affichée** ; fixe s'il n'y a rien, ou si le son est en pause ; les colonnes lumière ne clignotent jamais.
+  Ces LED n'ont pas d'intensité : clignotement de l'APC (vélocité 2, vitesse fixe), pas de battement doux. `ShowController.blinkingStopColumns`,
+  `ControllerDriver.stopButtonMessages(litColumns:blinkingColumns:)` ; un message n'est envoyé que si l'état change. 3 tests (pilote, moteur, session).
+- **À essayer** : ☐ un son lancé : le bouton de sa colonne clignote ☐ pause : fixe ☐ fin du son ou ■ : fixe ☐ changer de grille : les boutons suivent la grille affichée
+  ☐ deux sons dans la même colonne, un s'arrête : clignote encore ☐ si la vélocité 2 ne clignote pas, revenir à la 1.5.0.
+
 ## Risques suivis
 
 | Risque | Parade |
