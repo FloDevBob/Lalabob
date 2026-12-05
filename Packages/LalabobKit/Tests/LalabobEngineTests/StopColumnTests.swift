@@ -113,7 +113,52 @@ struct StopColumnTests {
         #expect(rig.controller.stopButtonColumns == [0, 1, 2, 3, 4, 5])
     }
 
+    @Test("Clignotent : les colonnes de la grille affichée où un son joue ; pas en pause, pas une autre grille")
+    func blinkingColumnsFollowPlayback() async {
+        let rig = makeRig()
+        defer { rig.observer.cancel(); rig.runner.cancel() }
+        #expect(rig.controller.blinkingStopColumns.isEmpty)
+        await play(rig, [soundA, otherColumn])
+        #expect(rig.controller.blinkingStopColumns == [0, 1])
+
+        // En pause : rien ne sonne, le bouton reste fixe.
+        await rig.audio.send(PlaybackEvent(pad: otherColumn.id, state: .paused(elapsed: 2), duration: 10))
+        #expect(await waitUntil { await rig.controller.blinkingStopColumns == [0] })
+
+        // Une autre grille : ses boutons ne disent rien des sons de la grille 1.
+        rig.controller.addGrid()
+        rig.controller.selectGrid(at: 1)
+        #expect(rig.controller.blinkingStopColumns.isEmpty)
+        rig.controller.selectGrid(at: 0)
+        #expect(rig.controller.blinkingStopColumns == [0])
+
+        // Arrêté : fixe de nouveau.
+        await rig.audio.send(PlaybackEvent(pad: soundA.id, state: .idle, duration: 10))
+        #expect(await waitUntil { await rig.controller.blinkingStopColumns.isEmpty })
+    }
+
     // MARK: Session
+
+    @Test("APC : le bouton d'une colonne clignote pendant qu'un son y joue, puis redevient fixe")
+    func stopButtonBlinksWhilePlaying() async {
+        let rig = makeRig()
+        defer { rig.observer.cancel(); rig.runner.cancel() }
+        await plugAPC(rig)
+        let destination = ControllerSessionTests.apcDestination.id
+        _ = await waitUntil { await rig.transport.sentEvents(to: destination).contains(.noteOn(channel: 0, note: 100, velocity: 1)) }
+
+        await play(rig, [soundA])
+        #expect(await waitUntil { await rig.transport.sentEvents(to: destination).last(where: Self.isStop(100)) == .noteOn(channel: 0, note: 100, velocity: 2) })
+        #expect(await rig.transport.sentEvents(to: destination).last(where: Self.isStop(101)) == .noteOn(channel: 0, note: 101, velocity: 1))
+
+        await rig.audio.send(PlaybackEvent(pad: soundA.id, state: .idle, duration: 10))
+        #expect(await waitUntil { await rig.transport.sentEvents(to: destination).last(where: Self.isStop(100)) == .noteOn(channel: 0, note: 100, velocity: 1) })
+    }
+
+    private static func isStop(_ note: UInt8) -> @Sendable (MIDIEvent) -> Bool {
+        { event in if case .noteOn(_, let n, _) = event { n == note } else { false } }
+    }
+
 
     @Test("APC : un appui sur le bouton sous la colonne arrête ses sons ; sous une colonne lumière, rien")
     func physicalButtonStopsTheColumn() async {

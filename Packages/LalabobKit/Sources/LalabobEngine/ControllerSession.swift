@@ -58,6 +58,7 @@ public final class ControllerSession {
     @ObservationIgnored private var lastLEDs: [GridPosition: LEDState] = [:]
     /// Boutons « stop » déjà envoyés au contrôleur (`nil` : rien d'envoyé depuis la connexion).
     @ObservationIgnored private var lastStopColumns: Set<Int>?
+    @ObservationIgnored private var lastBlinkingColumns: Set<Int> = []
     /// Shift tenu (APC) : les boutons de scène visent les grilles 9 à 16.
     @ObservationIgnored private var shiftHeld = false
     @ObservationIgnored private var lastGridButtons: [MIDIEvent]?
@@ -493,16 +494,21 @@ public final class ControllerSession {
     // MARK: - LED
 
     private func watchStopButtons() async {
-        for await _ in Observations({ [weak self] in self?.attachedController?.stopButtonColumns }) { pushStopButtons() }
+        for await _ in Observations({ [weak self] in
+            (self?.attachedController?.stopButtonColumns, self?.attachedController?.blinkingStopColumns)
+        }) { pushStopButtons() }
     }
 
     /// Allume en rouge les boutons « stop » des colonnes son (APC mini mk2) ; ceux des colonnes lumière restent éteints.
+    /// Un bouton clignote tant qu'un son joue dans sa colonne (grille affichée). Ne renvoie que si quelque chose change.
     private func pushStopButtons() {
         guard let active, !isShutDown else { return }
         let columns = attachedController?.stopButtonColumns ?? []
-        guard columns != lastStopColumns else { return }
+        let blinking = attachedController?.blinkingStopColumns ?? []
+        guard columns != lastStopColumns || blinking != lastBlinkingColumns else { return }
         lastStopColumns = columns
-        send(active.driver.stopButtonMessages(litColumns: columns))
+        lastBlinkingColumns = blinking
+        send(active.driver.stopButtonMessages(litColumns: columns, blinkingColumns: blinking))
     }
 
     private func watchGridButtons() async {

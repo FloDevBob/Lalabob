@@ -212,6 +212,21 @@ struct StopButtonTests {
         #expect(messages[7] == .noteOn(channel: 0, note: 107, velocity: 0))
     }
 
+    @Test("Les boutons des colonnes où un son joue clignotent (vélocité 2), les autres restent fixes ou éteints")
+    func stopButtonsBlink() {
+        let messages = apc.stopButtonMessages(litColumns: [0, 1, 5], blinkingColumns: [1, 5, 7])
+        #expect(messages.count == 8)
+        #expect(messages[0] == .noteOn(channel: 0, note: 100, velocity: 1))
+        #expect(messages[1] == .noteOn(channel: 0, note: 101, velocity: 2))
+        #expect(messages[5] == .noteOn(channel: 0, note: 105, velocity: 2))
+        #expect(messages[2] == .noteOn(channel: 0, note: 102, velocity: 0))
+        // Une colonne sans bouton actif ne clignote jamais.
+        #expect(messages[7] == .noteOn(channel: 0, note: 107, velocity: 0))
+        // Sans colonne qui clignote : comme avant.
+        #expect(apc.stopButtonMessages(litColumns: [0, 1, 5], blinkingColumns: []) == apc.stopButtonMessages(litColumns: [0, 1, 5]))
+        #expect(launchpad.stopButtonMessages(litColumns: [0], blinkingColumns: [0]).isEmpty)
+    }
+
     @Test("Le Launchpad n'a pas de bouton stop")
     func launchpadHasNone() {
         #expect(launchpad.stopButtonMessages(litColumns: [0, 1]).isEmpty)
