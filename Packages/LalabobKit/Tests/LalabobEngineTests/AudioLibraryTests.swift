@@ -100,6 +100,94 @@ struct AudioLibraryTests {
         #expect(LibraryController(defaults: defaults, securityScoped: false).favorites.isEmpty)
     }
 
+    // MARK: - Arborescence (piste C, 05/12/2026)
+
+    /// Banque/ : rire.wav, Nature/ (pluie.wav, Mer/ (vague.wav)), .cache/ (caché)
+    private func bank() throws -> URL {
+        let dir = try folder()
+        let nature = dir.appending(path: "Nature"), mer = nature.appending(path: "Mer")
+        try FileManager.default.createDirectory(at: mer, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: dir.appending(path: ".cache"), withIntermediateDirectories: true)
+        try writeWAV("rire.wav", in: dir, seconds: 1)
+        try writeWAV("pluie.wav", in: nature, seconds: 1)
+        try writeWAV("vague.wav", in: mer, seconds: 1)
+        try Data().write(to: nature.appending(path: "notes.txt"))
+        return dir
+    }
+
+    private func names(_ rows: [LibraryRow]) -> [String] {
+        rows.map { row in
+            let indent = String(repeating: "  ", count: row.depth)
+            switch row.kind {
+            case .folder(let count, let isOpen): return "\(indent)\(isOpen ? "▾" : "▸") \(row.name) (\(count))"
+            case .sound: return indent + row.name
+            }
+        }
+    }
+
+    @Test("Les sous-dossiers passent avant les sons, fermés, avec leur nombre de sons ; on les déplie")
+    func folderTree() async throws {
+        let defaults = UserDefaults(suiteName: "lalabob-tests-\(UUID().uuidString)")!
+        let library = LibraryController(defaults: defaults, securityScoped: false)
+        let dir = try bank()
+        await library.addFavorite(dir)
+        #expect(names(library.rows) == ["▸ Nature (1)", "rire.wav"])
+        let nature = try #require(library.rows.first?.url)
+        await library.toggleFolder(nature)
+        #expect(names(library.rows) == ["▾ Nature (1)", "  ▸ Mer (1)", "  pluie.wav", "rire.wav"])
+        await library.toggleFolder(nature.appending(path: "Mer"))
+        #expect(names(library.rows) == ["▾ Nature (1)", "  ▾ Mer (1)", "    vague.wav", "  pluie.wav", "rire.wav"])
+        #expect(library.visibleItems.map(\.name) == ["vague.wav", "pluie.wav", "rire.wav"])
+        await library.toggleFolder(nature)
+        #expect(names(library.rows) == ["▸ Nature (1)", "rire.wav"])
+    }
+
+    @Test("Entrer dans un dossier en fait la racine ; le fil d'Ariane permet de remonter")
+    func enterFolder() async throws {
+        let defaults = UserDefaults(suiteName: "lalabob-tests-\(UUID().uuidString)")!
+        let library = LibraryController(defaults: defaults, securityScoped: false)
+        let dir = try bank()
+        await library.addFavorite(dir)
+        let nature = dir.appending(path: "Nature")
+        await library.enterFolder(nature)
+        #expect(library.breadcrumb.map(\.lastPathComponent) == [dir.lastPathComponent, "Nature"])
+        #expect(names(library.rows) == ["▸ Mer (1)", "pluie.wav"])
+        await library.enterFolder(nature.appending(path: "Mer"))
+        #expect(library.breadcrumb.map(\.lastPathComponent) == [dir.lastPathComponent, "Nature", "Mer"])
+        #expect(names(library.rows) == ["vague.wav"])
+        await library.goToCrumb(dir)
+        #expect(library.breadcrumb.count == 1)
+        #expect(names(library.rows) == ["▸ Nature (1)", "rire.wav"])
+    }
+
+    @Test("La recherche fouille tous les sous-dossiers et dit où est chaque son")
+    func deepSearch() async throws {
+        let defaults = UserDefaults(suiteName: "lalabob-tests-\(UUID().uuidString)")!
+        let library = LibraryController(defaults: defaults, securityScoped: false)
+        await library.addFavorite(try bank())
+        library.query = "VAGUE"
+        await library.search()
+        #expect(library.rows.map(\.name) == ["vague.wav"])
+        #expect(library.rows.first?.location == "Nature › Mer")
+        #expect(library.visibleItems.map(\.name) == ["vague.wav"])
+        #expect(library.item(withID: try #require(library.rows.first?.url))?.name == "vague.wav")
+        library.query = ""
+        await library.search()
+        #expect(names(library.rows) == ["▸ Nature (1)", "rire.wav"])
+    }
+
+    @Test("Les dossiers ouverts sont retenus pour chaque favori")
+    func expandedFoldersAreRemembered() async throws {
+        let defaults = UserDefaults(suiteName: "lalabob-tests-\(UUID().uuidString)")!
+        let dir = try bank()
+        let library = LibraryController(defaults: defaults, securityScoped: false)
+        await library.addFavorite(dir)
+        await library.toggleFolder(dir.appending(path: "Nature"))
+        let restored = LibraryController(defaults: defaults, securityScoped: false)
+        await restored.select(try #require(restored.favorites.first?.id))
+        #expect(names(restored.rows) == ["▾ Nature (1)", "  ▸ Mer (1)", "  pluie.wav", "rire.wav"])
+    }
+
     @Test func aFolderThatDisappearedIsDropped() async throws {
         let defaults = UserDefaults(suiteName: "lalabob-tests-\(UUID().uuidString)")!
         let dir = try folder()

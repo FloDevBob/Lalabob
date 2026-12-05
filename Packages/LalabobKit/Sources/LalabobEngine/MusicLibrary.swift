@@ -94,6 +94,7 @@ public actor AppleMusicLibrary: MusicLibraryReading {
             set lbClasses to class of every user playlist
             set lbKinds to special kind of every user playlist
             set lbFolders to persistent ID of every folder playlist
+            set lbFolderNames to name of every folder playlist
             set lbParents to {}
             repeat with lbList in (every user playlist)
                 try
@@ -102,30 +103,45 @@ public actor AppleMusicLibrary: MusicLibraryReading {
                     set end of lbParents to ""
                 end try
             end repeat
-            return {lbIDs, lbNames, lbClasses, lbKinds, lbParents, lbFolders}
+            set lbFolderParents to {}
+            repeat with lbList in (every folder playlist)
+                try
+                    set end of lbFolderParents to persistent ID of parent of lbList
+                on error
+                    set end of lbFolderParents to ""
+                end try
+            end repeat
+            return {lbIDs, lbNames, lbClasses, lbKinds, lbParents, lbFolders, lbFolderNames, lbFolderParents}
             """
         return try await MusicScripting.run(script) { result in
             let columns = result.listItems.map(\.listItems)
-            guard columns.count == 6 else { return [] }
-            // Les dossiers se repèrent par leur propre liste : lue en groupe, `class` les donne pour de simples playlists
-            // (relevé du 27/11/2026).
-            let folders = Set(columns[5].map(\.text))
-            let count = columns[0..<5].map(\.count).min() ?? 0
-            return (0..<count).compactMap { i -> MusicPlaylist? in
-                let id = columns[0][i].text
-                let kind = columns[3][i].enumCodeValue
-                let isFolder = folders.contains(id) || columns[2][i].typeCodeValue == Self.folderClass
-                // Playlists spéciales (bibliothèque, Genius, Achats…) masquées ; « aucune » et « dossier » gardées.
-                guard MusicTrackRef.isValidPersistentID(id), kind == Self.kindNone || kind == Self.kindFolder || isFolder else { return nil }
-                let parent = columns[4][i].text
-                return MusicPlaylist(id: id, name: columns[1][i].text, parentID: parent.isEmpty ? nil : parent, isFolder: isFolder)
+            guard columns.count == 8 else { return [] }
+            // Les dossiers ne sont pas toujours dans `every user playlist` (macOS 27 : jamais, relevé du 03/12/2026) :
+            // ils se lisent par leur propre liste, et passent avant les playlists, comme dans la barre latérale de Music.
+            let folderIDs = columns[5].map(\.text)
+            let folderCount = min(folderIDs.count, columns[6].count, columns[7].count)
+            let folders: [MusicPlaylist] = (0..<folderCount).compactMap { i in
+                let id = folderIDs[i]
+                guard MusicTrackRef.isValidPersistentID(id) else { return nil }
+                let parent = columns[7][i].text
+                return MusicPlaylist(id: id, name: columns[6][i].text, parentID: parent.isEmpty ? nil : parent, isFolder: true)
             }
+            let folderSet = Set(folders.map(\.id))
+            let count = columns[0..<5].map(\.count).min() ?? 0
+            let lists = (0..<count).compactMap { i -> MusicPlaylist? in
+                let id = columns[0][i].text
+                guard !folderSet.contains(id) else { return nil }  // déjà lu avec les dossiers
+                let kind = columns[3][i].enumCodeValue
+                // Playlists spéciales (bibliothèque, Genius, Achats…) masquées.
+                guard MusicTrackRef.isValidPersistentID(id), kind == Self.kindNone else { return nil }
+                let parent = columns[4][i].text
+                return MusicPlaylist(id: id, name: columns[1][i].text, parentID: parent.isEmpty ? nil : parent)
+            }
+            return folders + lists
         }
     }
 
-    private static let folderClass = OSType(0x6346_6F50)  // 'cFoP'
     private static let kindNone = OSType(0x6B4E_6F6E)  // 'kNon'
-    private static let kindFolder = OSType(0x6B53_7046)  // 'kSpF'
 
     public func tracks(inPlaylist id: String) async throws -> [MusicTrack] {
         guard MusicScripting.isRunning, MusicTrackRef.isValidPersistentID(id) else { return [] }

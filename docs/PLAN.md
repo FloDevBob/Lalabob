@@ -329,6 +329,16 @@ Plan détaillé : `docs/plan-appairage-lumiere.md` ; décision : **ADR 0006** (r
   ☐ LightKey ouvert en même temps : confirmer l'avertissement ☐ **copie d'un vrai spectacle : ⌘S, rien ne change** ☐ mettre les deux Mac à jour ensemble (format 4).
   **Questions encore à trancher à l'essai** : fondu au noir à la fermeture par défaut (Q5), mini-barre qui agit sur l'état sans modifier le pad (Q6), durée du Noir 1,5 s (Q9), dernier son lancé = tempo (Q8).
 
+### J20 — Bibliothèque : sous-dossiers 🟡 code terminé, à essayer (branche `j20/bibliotheque-arborescence`)
+- **Fait (05/12/2026, piste C)** : `AudioLibrary.contents(of:)` (sous-dossiers triés + nombre de sons directs + sons ; un paquet n'est pas un dossier),
+  `AudioLibrary.search(in:query:)` (tous les sous-dossiers, 300 résultats au plus, chemin relatif), `LibraryRow`, `LibraryController` : `rows`
+  (arbre ou résultats), `toggleFolder`, `enterFolder`, `goToCrumb`, `breadcrumb`, `search`, `item(withID:)` ; dossiers ouverts retenus par favori
+  (`UserDefaults`, clé `libraryExpandedFolders`). Vue : chevrons dessinés, décalage plafonné au 4ᵉ niveau, fil d'Ariane, flèche « Entrer », résultats
+  avec leur chemin. 4 tests (`AudioLibraryTests`). Compilé, **pas regardé à l'œil**.
+- **Pas fait** : glisser un dossier entier sur une colonne (proposé, à décider).
+- **À essayer** : ☐ banque de sons de la troupe (`Banque Sergent Bob`) : déplier, entrer, remonter ☐ recherche « pluie » dans toute la banque
+  ☐ glisser un son d'un sous-dossier sur un pad (accès bac à sable) ☐ relancer l'app : dossiers ouverts retenus ☐ noms longs dans 272 pt.
+
 ## Risques suivis
 
 | Risque | Parade |
@@ -543,6 +553,11 @@ ré-appui = pause / reprise ; fin = silence (`play … once`) ; extrait de 30 s 
   périmée ignorée (numéro de geste et morceau attendu), délai de grâce de 1,5 s après un départ, deux lectures de suite pour conclure à la fin. Deux
   tests reproduisent le bug. (2) **Comportement** (décision du 27/11) : appui sur un morceau qui joue = **arrêt** en fondu de 1 s, appui suivant =
   départ au début ; en pause, un appui le **reprend** ; la pause est dans la barre du bas et sur Espace ; bouton du pad = lecture / stop.
+
+- **Dossiers de playlists sous macOS 27 (03/12/2026, PR le 05/12, branche `j11/dossiers-playlists`)** ✅ code, compilé, **pas essayé avec la vraie app Music**. Sous macOS 27, `every user playlist`
+  ne contient plus les dossiers : `AppleMusicLibrary` les lit par `every folder playlist` (nom et parent), avant les playlists, comme la barre latérale de Music. Panneau : chevron (dessiné) et dossier roses,
+  nom en gras, dossier ouvert teinté, filet rose par niveau, nombre de playlists du dossier (sous-dossiers compris, `MusicLibraryController.playlistCount(inFolder:)`), liste jusqu'à 260 pt. 1 test.
+  **À essayer** : ☐ dossiers et sous-dossiers de Music bien rangés (macOS 26 et 27) ☐ ouvrir / fermer un dossier ☐ compte affiché juste.
 
 ### J12 — Visite guidée 🟡 faite et essayée dans l'app, essai avec la troupe à faire (branche `j12/tutoriel`, empilée sur `j11/lecture-arret-synchro`)
 Dossier : `docs/tutoriel/` (voir son `README.md`). Décisions (27/11/2026) : public de tous niveaux ; sons d'ambiance et de bruitage **CC0**
@@ -805,11 +820,11 @@ recommandation : https://claude.ai/artifact/MkvWv1jPzrXdVgUVMbgBbT ; **piste B r
 ### J19 — Banque de sons de Sergent Bob 🟡 rangement fait, branchement dans l'app à faire (docs : `docs/chantier-banque-de-sons.md`, `docs/banque-manques.md`, scripts : `tools/banque/`)
 Chantier du 29/11 au 02/12/2026 : ranger, renommer et étiqueter les sons existants (`~/Music/Banque de sons Bob - Pad`, jamais modifiée) dans une nouvelle banque
 `~/Music/Banque Sergent Bob`, avec un `catalogue.csv` pour référence.
-- **Fait** : 155 sons copiés (11 écartés), noms uniques sans préfixe, tags écrits (titre = pad, commentaire = sous-titre, genre = type, regroupement = thèmes),
+- **Fait** : 191 sons copiés (12 écartés, dont 36 venus du dossier `New` le 02/12/2026), noms uniques sans préfixe, tags écrits (titre = pad, commentaire = sous-titre, genre = type, regroupement = thèmes),
   durées mp3 corrigées (beaucoup d'en-têtes annonçaient une durée fausse), WAV passés en AAC 256 kbit/s (384 → 51 Mo), colonnes ordonnées par intensité,
   teintes et intensités LED choisies par pad. Plan à 3 grilles : **Décor**, **Musique** (Sincère, Amour, Tension, Fête et rire, Aventure, Ailleurs),
   **Ponctuation** (Stingers, Transitions, Foule, Chanson improvisée, Rituels ou thèmes du soir). Spectacle généré : `plan_spectacle.py` + `generateur/` (Swift),
-  `Sergent Bob - Cabaret de Noel.lalabob` (84 pads, 188 Mo). Pas encore ouvert dans l'app.
+  `Sergent Bob - Cabaret de Noel.lalabob` (84 pads, 188 Mo), puis **v2** après l'ajout du dossier `New` (107 pads, 229 Mo). Pas encore ouverts dans l'app.
 - **À faire (sons)** : jingles courts, nappes neutres, foule, bruitages du quotidien, ambiances de ville, sons de Noël libres de droits (voir `banque-manques.md`).
 - **À faire (app)** : (1) l'import d'un son lit **titre et commentaire** des tags pour remplir titre et sous-titre du pad (`AudioImporter`), puis le gain conseillé ;
   (2) régler à l'oreille les niveaux, les raccords de boucle en AAC et les teintes sur les deux contrôleurs.
