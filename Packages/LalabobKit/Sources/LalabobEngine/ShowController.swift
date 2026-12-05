@@ -658,6 +658,21 @@ public final class ShowController {
             })
     }
 
+    /// Colonnes de la grille affichée dont le bouton « stop » clignote : un son (ou le morceau Apple Music) y **joue**.
+    /// Un son en pause ne compte pas (rien ne sonne) ; un son d'une autre grille non plus (ce bouton ne l'arrêterait pas).
+    /// Les colonnes lumière ne clignotent jamais.
+    public var blinkingStopColumns: Set<Int> {
+        Set(
+            currentGrid.columns.indices.filter { index in
+                let column = currentGrid.columns[index]
+                guard column.kind.hasAudio || column.kind == .music else { return false }
+                return column.slots.contains { pad in
+                    guard let pad, case .playing? = playback[pad.id]?.state else { return false }
+                    return true
+                }
+            })
+    }
+
     /// « Tout arrêter » (Échap).
     public func stopAll() {
         commands.yield(.stopAll)

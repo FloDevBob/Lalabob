@@ -95,9 +95,10 @@ public protocol ControllerDriver: Sendable {
     /// n'a pas de fader pour cette colonne. Sert à répéter vers LightKey un fader déplacé à l'écran.
     func faderEvent(column: Int, value: Double) -> MIDIEvent?
 
-    /// Les boutons « stop » sous les colonnes (APC mini mk2) : `litColumns` allumés, les autres éteints. Vide sinon.
+    /// Les boutons « stop » sous les colonnes (APC mini mk2) : `litColumns` allumés, les autres éteints ; parmi les allumés,
+    /// ceux de `blinkingColumns` clignotent (un son joue dans la colonne). Vide si le contrôleur n'en a pas.
     /// Une exigence du protocole (et non une simple extension) pour que chaque pilote fournisse la sienne.
-    func stopButtonMessages(litColumns: Set<Int>) -> [MIDIEvent]
+    func stopButtonMessages(litColumns: Set<Int>, blinkingColumns: Set<Int>) -> [MIDIEvent]
 
     /// Les boutons de changement de grille : `current` = grille affichée, `count` = nombre de grilles, `shiftHeld` = Shift tenu.
     /// Vide si le contrôleur n'en a pas. Exigence du protocole, comme `stopButtonMessages`.
@@ -108,7 +109,12 @@ extension ControllerDriver {
     public func faderEvent(column: Int, value: Double) -> MIDIEvent? { nil }
 
     /// Aucun bouton « stop » par défaut (Launchpad).
-    public func stopButtonMessages(litColumns: Set<Int>) -> [MIDIEvent] { [] }
+    public func stopButtonMessages(litColumns: Set<Int>, blinkingColumns: Set<Int>) -> [MIDIEvent] { [] }
+
+    /// Boutons « stop » sans clignotement.
+    public func stopButtonMessages(litColumns: Set<Int>) -> [MIDIEvent] {
+        stopButtonMessages(litColumns: litColumns, blinkingColumns: [])
+    }
 
     /// Aucun bouton de grille par défaut.
     public func gridButtonMessages(current: Int?, count: Int, shiftHeld: Bool) -> [MIDIEvent] { [] }

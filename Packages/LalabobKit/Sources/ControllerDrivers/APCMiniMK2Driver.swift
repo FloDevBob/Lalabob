@@ -34,12 +34,14 @@ public struct APCMiniMK2Driver: ControllerDriver {
     /// L'APC n'a pas de mode à quitter : en s'en allant, Lalabob éteint ses LED (`shutdownMessages`).
     public var disconnectionMessages: [MIDIEvent] { [] }
 
-    /// Boutons ronds sous les colonnes (« track », notes 100 à 107) : LED rouge unique, vélocité 1 = allumée, 0 = éteinte.
+    /// Boutons ronds sous les colonnes (« track », notes 100 à 107) : LED rouge unique, vélocité 0 = éteinte, 1 = allumée,
+    /// 2 = clignotante (clignotement fait par l'APC, vitesse fixe ; pas de niveau d'intensité sur ces LED). ⚠︎ 2 à confirmer.
     static let firstStopNote: UInt8 = 100
 
-    public func stopButtonMessages(litColumns: Set<Int>) -> [MIDIEvent] {
+    public func stopButtonMessages(litColumns: Set<Int>, blinkingColumns: Set<Int>) -> [MIDIEvent] {
         (0..<PadGrid.size).map { column in
-            .noteOn(channel: 0, note: Self.firstStopNote + UInt8(column), velocity: litColumns.contains(column) ? 1 : 0)
+            let velocity: UInt8 = !litColumns.contains(column) ? 0 : blinkingColumns.contains(column) ? 2 : 1
+            return .noteOn(channel: 0, note: Self.firstStopNote + UInt8(column), velocity: velocity)
         }
     }
 
