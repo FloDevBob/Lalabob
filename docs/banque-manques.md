@@ -52,7 +52,7 @@ Une boucle discrète, sans mélodie marquée, par ton :
 - **Maison** : ☐ chasse d'eau ☐ réveil ☐ horloge ☐ verre qui casse ☐ eau qui coule
 - **Véhicules** : ☐ voiture (démarrage, frein, crash) ☐ avion ☐ train ☐ sirène
 - **Violence** : ☐ coup de poing ☐ chute ☐ explosion
-- **Animaux** : ☐ chien ☐ chat ☐ cheval ☐ vache ☐ coq ☐ loup ☐ hibou
+- **Animaux** : ☐ chien ☐ chat ☑ cheval ☐ vache ☐ coq ☑ loup ☐ hibou (aussi : ☑ tigre, ☑ cerf, ☑ dragon, ☑ dinosaure)
 - **Cartoon** : ☐ boing ☐ ressort ☐ flûte à coulisse
 - **Magie et SF** : ☐ sort ☐ poof ☐ laser ☐ téléporteur
 
@@ -60,11 +60,11 @@ Une boucle discrète, sans mélodie marquée, par ton :
 - **Ville** : ☐ rue ☐ circulation et klaxons ☐ foule ☐ métro ☐ gare ☐ aéroport
 - **Lieux publics** : ☐ café / bar ☐ restaurant ☐ marché ☐ cour de récré ☐ cantine ☐ supermarché ☐ salle d'attente ☐ hôpital ☐ bureau
 - **Spectacle et sport** : ☐ fête foraine ☐ cirque ☐ stade
-- **Autres lieux** : ☐ église et cloches ☐ tribunal ☐ prison ☐ château ☐ labo ☐ vaisseau spatial ☐ jungle ☐ désert ☐ montagne ☐ neige / tempête ☐ bateau et port ☐ ferme avec animaux
+- **Autres lieux** : ☑ église (orgue ; ☐ cloches) ☐ tribunal ☐ prison ☐ château ☑ labo / machine (soufflerie) ☐ vaisseau spatial ☑ jungle ☐ désert ☑ montagne (ruisseau) ☐ neige / tempête ☑ bateau et port (mouettes) ☑ ferme avec animaux ☑ piscine
 
 ## 6. Musique comique et absurde — priorité 2
 - ☐ Cirque / clown
-- ☐ Poursuite burlesque
+- ☑ Poursuite burlesque (Vol du bourdon)
 - ☐ Tuba
 - ☐ Ukulélé
 - ☐ Marche funèbre pour rire
@@ -95,6 +95,12 @@ Boucles courtes (7 à 15 s, sans fin marquée) pour chanter en impro, un style p
 - ☑ Guitare 1 · ☑ Guitare 2 · ☑ Latino 1 · ☑ Latino 2
 - ☐ Pop · ☐ Rock · ☐ Jazz / swing · ☐ Blues · ☐ Rap / hip-hop · ☐ Reggae · ☐ Valse · ☐ Disco / funk · ☐ Piano-bar · ☐ Country · ☐ Comédie musicale
 (Il y a 4 cases libres : choisir 4 styles parmi ceux-là.)
+
+## Ajouts du dossier `New` (02/12/2026)
+37 fichiers analysés et rangés (lot 8) : animaux (loup, tigre, cerf, chevaux, dragon, dinosaure), lieux (église à l'orgue, piscine, port, train à vapeur,
+billard, ping-pong, jungle, ruisseaux), Western (spaghetti, lent, harmonica), accordéon (Paris, Historia de amor), Concerto Saint-Preux, sons étranges
+(sifflement aigu, grincement 2), suspenses alternatifs, Noël (Vive le vent, calèche). **Il reste à trouver** : cloches, chien, chat, vache, coq, hibou,
+la nappe joyeuse, la valse romantique, le héros épique, le cirque, la foule, les jingles et les voix off.
 
 ## Ménage à faire dans l'existant
 - ☐ Écarter les 25 fichiers `.asd`

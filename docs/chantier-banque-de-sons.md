@@ -110,6 +110,14 @@ Le catalogue a deux colonnes, `teinte` (une des 16 teintes de Lalabob) et `inten
 - Le rouge est réservé au danger, à l'angoisse et à l'extase ; l'ambre sert aussi aux colonnes lumière : à utiliser avec parcimonie sur un son.
 - Sur l'APC mini mk2 (palette fixe), pastel et 50 % sont des approximations : à juger sur le matériel.
 
+## Nouveaux fichiers : le dossier `New` (02/12/2026)
+
+Les fichiers ajoutés dans `~/Music/Banque de sons Bob - Pad/New` (37) passent par la même chaîne : inventaire (`inventaire.py` vers `_travail/new/`), lignes `L8-xx` du catalogue
+(source en chemin absolu), écoute des cas douteux (`A-trancher/lot8/`), `appliquer.py 8`. Détection de doublons par l'audio décodé : un seul (calèche). Choix : le nouveau feu
+remplace Cheminée sur la grille (l'ancien reste en réserve) ; Western spaghetti est le Western de la colonne Ailleurs (Bang bang, Spaghetti, Tea for Two, Paris : la colonne n'a plus de case « jazz »
+ni « Afrique ») ; Billard 1 et 2 vont ensemble (une partie) ; Train à vapeur passe en colonne Action. Le spectacle est régénéré dans un **nouveau fichier** (`… Cabaret de Noel v2.lalabob`,
+107 pads, 229 Mo) pour ne pas écraser une version déjà ouverte dans l'app.
+
 ## Décisions encore ouvertes
 
 - Nom de la nouvelle banque (`Banque Sergent Bob` ?).
