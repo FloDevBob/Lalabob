@@ -554,6 +554,11 @@ ré-appui = pause / reprise ; fin = silence (`play … once`) ; extrait de 30 s 
   tests reproduisent le bug. (2) **Comportement** (décision du 27/11) : appui sur un morceau qui joue = **arrêt** en fondu de 1 s, appui suivant =
   départ au début ; en pause, un appui le **reprend** ; la pause est dans la barre du bas et sur Espace ; bouton du pad = lecture / stop.
 
+- **Dossiers de playlists sous macOS 27 (03/12/2026, PR le 05/12, branche `j11/dossiers-playlists`)** ✅ code, compilé, **pas essayé avec la vraie app Music**. Sous macOS 27, `every user playlist`
+  ne contient plus les dossiers : `AppleMusicLibrary` les lit par `every folder playlist` (nom et parent), avant les playlists, comme la barre latérale de Music. Panneau : chevron (dessiné) et dossier roses,
+  nom en gras, dossier ouvert teinté, filet rose par niveau, nombre de playlists du dossier (sous-dossiers compris, `MusicLibraryController.playlistCount(inFolder:)`), liste jusqu'à 260 pt. 1 test.
+  **À essayer** : ☐ dossiers et sous-dossiers de Music bien rangés (macOS 26 et 27) ☐ ouvrir / fermer un dossier ☐ compte affiché juste.
+
 ### J12 — Visite guidée 🟡 faite et essayée dans l'app, essai avec la troupe à faire (branche `j12/tutoriel`, empilée sur `j11/lecture-arret-synchro`)
 Dossier : `docs/tutoriel/` (voir son `README.md`). Décisions (27/11/2026) : public de tous niveaux ; sons d'ambiance et de bruitage **CC0**
 (Freesound) seulement, car redistribués ; **visite guidée sur le modèle d'Impro Match** (étapes à gauche, copie de l'app à droite, un geste par

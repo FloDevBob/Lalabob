@@ -155,37 +155,57 @@ struct MusicLibraryView: View {
                     }
                 }
             }
-            .frame(maxHeight: 190)
+            .frame(maxHeight: 260)
         }
     }
 
     private func playlistRow(_ row: MusicLibraryController.Row) -> some View {
         let playlist = row.playlist
         let isCurrent = playlist.id == library.selectedPlaylistID && query.isEmpty
+        let isOpen = library.expandedFolders.contains(playlist.id)
         return Button {
             Task { await library.selectPlaylist(playlist.id) }
         } label: {
             HStack(spacing: 6) {
                 if playlist.isFolder {
-                    Text(library.expandedFolders.contains(playlist.id) ? "▾" : "▸")
-                        .font(.system(size: 9)).foregroundStyle(Surface.textTertiary).frame(width: 10)
-                    Icon.folder.view(size: 14).foregroundStyle(Surface.textSecondary)
+                    // Chevron dessiné (pas de symbole système, ADR 0005) : vers le bas ouvert, vers la droite fermé.
+                    Chevron()
+                        .stroke(Surface.musicAccent, style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
+                        .frame(width: 7, height: 4)
+                        .rotationEffect(.degrees(isOpen ? 0 : -90))
+                        .frame(width: 10)
+                        .accessibilityHidden(true)
+                    Icon.folder.view(size: 15).foregroundStyle(Surface.musicAccent)
                 } else {
                     Spacer().frame(width: 10)
                     RoundedRectangle(cornerRadius: 3).fill(Surface.musicAccent.opacity(isCurrent ? 1 : 0.45)).frame(width: 12, height: 12)
                 }
                 Text(playlist.name).lineLimit(1).truncationMode(.middle)
+                    .fontWeight(playlist.isFolder ? .semibold : (isCurrent ? .semibold : .regular))
                 Spacer(minLength: 4)
-                if !playlist.isFolder, playlist.trackCount > 0 {
+                if playlist.isFolder {
+                    Text("\(library.playlistCount(inFolder: playlist.id))")
+                        .font(Typography.mono).foregroundStyle(Surface.musicAccent.opacity(0.8))
+                } else if playlist.trackCount > 0 {
                     Text("\(playlist.trackCount)").font(Typography.mono).foregroundStyle(Surface.textTertiary)
                 }
             }
-            .font(.system(size: 12.5, weight: isCurrent ? .semibold : .regular))
-            .foregroundStyle(isCurrent ? Surface.textPrimary : Surface.textSecondary)
-            .padding(.leading, CGFloat(row.depth) * 16)
-            .padding(.horizontal, 6)
+            .font(.system(size: 12.5))
+            .foregroundStyle(isCurrent || playlist.isFolder ? Surface.textPrimary : Surface.textSecondary)
+            .padding(.leading, 6)
+            .padding(.trailing, 6)
             .frame(height: 26)
-            .background(isCurrent ? Color.white.opacity(0.08) : .clear, in: .rect(cornerRadius: 7))
+            .background(
+                isCurrent ? Color.white.opacity(0.08) : (playlist.isFolder && isOpen ? Surface.musicAccent.opacity(0.10) : .clear),
+                in: .rect(cornerRadius: 7))
+            // Retrait par niveau : un filet rose par dossier ouvert parent, pour suivre l'arbre à l'œil.
+            .padding(.leading, CGFloat(row.depth) * 16)
+            .background(alignment: .leading) {
+                ForEach(0..<row.depth, id: \.self) { level in
+                    Rectangle().fill(Surface.musicAccent.opacity(0.22)).frame(width: 1)
+                        .padding(.leading, CGFloat(level) * 16 + 12)
+                }
+            }
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
