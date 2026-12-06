@@ -17,7 +17,10 @@ extension ShowController {
     /// `audioDirectory` : le dossier de travail des sons du document.
     public static func live(show: Show, audioDirectory: URL, isLocked: Bool = false) -> ShowController {
         try? FileManager.default.createDirectory(at: audioDirectory, withIntermediateDirectories: true)
-        return ShowController(show: show, audio: AVAudioEngineController(), audioDirectory: audioDirectory, isLocked: isLocked)
+        let controller = ShowController(show: show, audio: AVAudioEngineController(), audioDirectory: audioDirectory, isLocked: isLocked)
+        // Pendant un geste de fader, le spectacle (et donc toute la grille) n'est réécrit qu'au repos du fader.
+        controller.levelSettleDelay = .seconds(LiveSmoothing.levelSettle)
+        return controller
     }
 }
 

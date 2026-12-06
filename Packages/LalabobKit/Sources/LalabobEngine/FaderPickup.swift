@@ -24,14 +24,17 @@ struct FaderPickup: Equatable, Sendable {
 
     /// Mouvement d'un fader physique. Renvoie `true` si la valeur doit être appliquée à la colonne,
     /// `false` si le fader n'a pas encore rejoint la valeur de l'écran.
-    mutating func move(column: Int, to physical: Double, screen: Double) -> Bool {
+    /// `path` : les positions extrêmes du fader depuis le mouvement précédent (les valeurs reçues ne sont pas toutes
+    /// appliquées, `ControllerSession` n'en garde que la dernière) ; un fader passé par la valeur de l'écran s'accroche.
+    mutating func move(column: Int, to physical: Double, screen: Double, path: ClosedRange<Double>? = nil) -> Bool {
         let previous = positions[column]
         positions[column] = physical
         if hooked.contains(column) { return true }
         let close = Self.isClose(physical, to: screen)
         // Un mouvement rapide peut enjamber la valeur de l'écran entre deux messages.
         let crossed = previous.map { ($0 - screen) * (physical - screen) <= 0 } ?? false
-        guard close || crossed else { return false }
+        let passedBy = path.map { $0.lowerBound - Self.threshold - 1e-9 <= screen && screen <= $0.upperBound + Self.threshold + 1e-9 } ?? false
+        guard close || crossed || passedBy else { return false }
         hooked.insert(column)
         return true
     }

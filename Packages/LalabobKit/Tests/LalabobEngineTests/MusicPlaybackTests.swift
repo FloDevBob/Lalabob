@@ -46,7 +46,30 @@ actor FakeMusicPlayer: MusicPlayerControlling {
     }
     func pause() async throws { pauses += 1; snap.state = .paused }
     func resume() async throws { resumes += 1; snap.state = .playing }
-    func stop() async throws { stops += 1; snap = MusicPlayerSnapshot(state: .stopped) }
+    /// Pannes de Music relevées en scène (lot 3) : un stop ignoré (`ignoredStops` fois, ou toujours), un stop qui ne répond
+    /// pas (délai dépassé), un volume lent à répondre.
+    var ignoredStops = 0
+    var ignoresAllStops = false
+    var stopTimesOut = false
+    var volumeDelay: Duration?
+    private(set) var mutes = 0
+    func breakStop(ignored: Int = 0, always: Bool = false, timesOut: Bool = false) {
+        ignoredStops = ignored
+        ignoresAllStops = always
+        stopTimesOut = timesOut
+    }
+    func slowVolume(_ delay: Duration?) { volumeDelay = delay }
+    func stop() async throws {
+        stops += 1
+        if stopTimesOut { throw MediaVolumeError.failed("Music ne répond pas (-1712)") }
+        if ignoresAllStops { return }
+        if ignoredStops > 0 {
+            ignoredStops -= 1
+            return
+        }
+        snap = MusicPlayerSnapshot(state: .stopped)
+    }
+    func mute() async throws { mutes += 1; currentVolume = 0; volumes.append(0) }
     func seek(to seconds: TimeInterval) async throws { snap.position = seconds }
     func snapshot() async throws -> MusicPlayerSnapshot {
         if staleLeft > 0 {
@@ -57,8 +80,15 @@ actor FakeMusicPlayer: MusicPlayerControlling {
         if let snapshotDelay { try? await Task.sleep(for: snapshotDelay) }
         return taken
     }
-    func volume() async throws -> Int? { currentVolume }
-    func setVolume(_ percent: Int) async throws { currentVolume = percent; volumes.append(percent) }
+    func volume() async throws -> Int? {
+        if let volumeDelay { try? await Task.sleep(for: volumeDelay) }
+        return currentVolume
+    }
+    func setVolume(_ percent: Int) async throws {
+        if let volumeDelay { try? await Task.sleep(for: volumeDelay) }
+        currentVolume = percent
+        volumes.append(percent)
+    }
 }
 
 @MainActor
@@ -85,6 +115,10 @@ struct MusicPlaybackTests {
         music.rampStep = 0.01
         music.pollInterval = .milliseconds(20)
         music.startGrace = 0.2
+        music.stopRetryDelay = 0.01
+        music.rescueInterval = 0.05
+        music.rescueAttempts = 3
+        music.slowStepLimit = 0.1
         controller.musicPlayer = music
         return (controller, music, fake)
     }
@@ -244,5 +278,91 @@ struct MusicPlaybackTests {
         try? await Task.sleep(for: .milliseconds(400))
         #expect(music.currentPad == second.id)
         #expect(controller.playback[second.id] != nil)
+    }
+
+    // MARK: Stop vérifié et plan B (lot 3, retour du premier spectacle : « on stoppe, ça ne s'arrête pas »)
+
+    @Test("Music ignore le stop deux fois : il est renvoyé jusqu'à ce que Music s'arrête, sans plan B")
+    func stopIsRetried() async {
+        let (controller, music, fake) = await makeRig()
+        controller.audition(at: Self.a)
+        #expect(await waitUntil { await music.state == .playing })
+        await fake.breakStop(ignored: 2)
+        controller.stopAll()
+        #expect(await waitUntil { await fake.stops == 3 })
+        #expect(await waitUntil { await fake.currentVolume == 70 })  // volume rendu
+        #expect(await waitUntil { await controller.playback[self.first.id] == nil })
+        #expect(await fake.mutes == 0)
+        #expect(controller.lockNotice == nil)
+    }
+
+    @Test("Music ne s'arrête pas : le son est coupé tout de suite, un bandeau le dit, et l'arrêt est réessayé jusqu'à réussir")
+    func rescueMutesThenStops() async {
+        let (controller, music, fake) = await makeRig()
+        controller.audition(at: Self.a)
+        #expect(await waitUntil { await music.state == .playing })
+        await fake.breakStop(always: true)
+        controller.stopAll()
+        #expect(await waitUntil { await fake.mutes == 1 })
+        #expect(await fake.currentVolume == 0)
+        #expect(await waitUntil { await music.isRescuing })
+        #expect(controller.lockNotice?.contains("ne répond pas") == true)
+        #expect(controller.playback[first.id] == nil)  // le pad s'éteint : on a demandé l'arrêt
+        await fake.breakStop()  // Music se réveille
+        #expect(await waitUntil { await controller.lockNotice == "Apple Music est arrêté." })
+        #expect(await fake.currentVolume == 70)
+        #expect(!music.isRescuing)
+    }
+
+    @Test("Music ne s'arrête jamais : après les essais, le son reste coupé et le bandeau dit quoi faire")
+    func rescueGivesUpMuted() async {
+        let (controller, music, fake) = await makeRig()
+        controller.audition(at: Self.a)
+        #expect(await waitUntil { await music.state == .playing })
+        await fake.breakStop(always: true)
+        controller.stopAll()
+        #expect(await waitUntil { await controller.lockNotice?.contains("Arrêtez la lecture dans Music") == true })
+        #expect(await fake.currentVolume == 0)
+        #expect(!music.isRescuing)
+    }
+
+    @Test("Le stop ne répond pas (délai dépassé) : plan B tout de suite, sans attendre d'autres essais")
+    func stopTimeoutGoesStraightToRescue() async {
+        let (controller, music, fake) = await makeRig()
+        controller.audition(at: Self.a)
+        #expect(await waitUntil { await music.state == .playing })
+        await fake.breakStop(timesOut: true)
+        controller.stopAll()
+        #expect(await waitUntil { await fake.mutes == 1 })
+        #expect(await waitUntil { await fake.stops >= 1 })
+        #expect(controller.lockNotice?.contains("ne répond pas") == true)
+    }
+
+    @Test("Un nouveau morceau lancé pendant le plan B l'emporte : le volume revient, le plan B s'arrête")
+    func newTrackDuringRescue() async {
+        let (controller, music, fake) = await makeRig()
+        controller.audition(at: Self.a)
+        #expect(await waitUntil { await music.state == .playing })
+        await fake.breakStop(always: true)
+        controller.stopAll()
+        #expect(await waitUntil { await music.isRescuing })
+        await fake.breakStop()
+        controller.audition(at: Self.b)
+        #expect(await waitUntil { await music.currentPad == self.second.id })
+        #expect(await waitUntil { await !music.isRescuing })
+        #expect(await fake.currentVolume == 70)
+    }
+
+    @Test("Music lent à régler le volume : le fondu est abandonné et le stop part sans attendre la fin du fondu")
+    func slowMusicSkipsTheFade() async {
+        let (controller, music, fake) = await makeRig()
+        music.stopAllFadeDuration = 2  // un long fondu, qu'on ne doit pas attendre
+        controller.audition(at: Self.a)
+        #expect(await waitUntil { await music.state == .playing })
+        await fake.slowVolume(.milliseconds(300))
+        let started = ContinuousClock.now
+        controller.stopAll()
+        #expect(await waitUntil { await fake.stops == 1 })
+        #expect(ContinuousClock.now - started < .seconds(1.5))
     }
 }

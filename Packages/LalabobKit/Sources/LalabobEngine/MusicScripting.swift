@@ -9,28 +9,37 @@ enum MusicScripting {
     /// Music tourne-t-il ? Vérifié avant chaque commande : `tell application` seul le lancerait, ce qu'on ne fait jamais.
     static var isRunning: Bool { !NSRunningApplication.runningApplications(withBundleIdentifier: bundleIdentifier).isEmpty }
 
-    /// Une seule file pour tous les scripts : `NSAppleScript` n'est pas fait pour plusieurs fils à la fois, et une lecture de
-    /// la bibliothèque peut durer plus d'une seconde : jamais sur le fil principal (l'interface ne gèle pas).
-    private static let queue = DispatchQueue(label: "fr.lalabob.music-scripting", qos: .userInitiated)
+    /// Une seule file pour tous les scripts (`NSAppleScript` n'en exécute qu'un à la fois ; une lecture de la bibliothèque peut
+    /// durer plus d'une seconde : jamais sur le fil principal). Les ordres urgents passent devant, un volume remplace le volume
+    /// qui attend encore (`ScriptLane`).
+    private static let lane = ScriptLane(label: "fr.lalabob.music-scripting")
 
-    /// Exécute `body` dans Music sur la file des scripts et en tire une valeur (`parse`, sur la même file).
-    static func run<T: Sendable>(_ body: String, parse: @escaping @Sendable (NSAppleEventDescriptor) -> T) async throws -> T {
-        try await withCheckedThrowingContinuation { continuation in
-            queue.async {
-                do { continuation.resume(returning: parse(try execute(body))) } catch { continuation.resume(throwing: error) }
-            }
-        }
+    /// Exécute `body` dans Music, à son tour sur la file des scripts, et en tire une valeur (`parse`, sur la même file).
+    /// - `priority` : `.urgent` pour un geste de jeu (lecture, pause, stop), qui passe avant ce qui attend.
+    /// - `key` : un script de même clé qui attend encore est remplacé (il se termine par `CancellationError`).
+    /// - `timeout` : délai maximum (secondes) donné à Music pour répondre ; au-delà, erreur −1712 au lieu des 2 minutes
+    ///   d'AppleScript. `nil` pour les lectures longues de la bibliothèque.
+    static func run<T: Sendable>(
+        _ body: String, priority: ScriptLane.Priority = .normal, key: String? = nil, timeout: Int? = nil,
+        parse: @escaping @Sendable (NSAppleEventDescriptor) -> T
+    ) async throws -> T {
+        try await lane.run(priority: priority, key: key) { parse(try execute(body, timeout: timeout)) }
     }
+
+    /// Délai donné à Music pour répondre à un ordre de jeu (lecture, pause, stop, volume, état).
+    static let playerTimeout = 2
 
     /// Exécute `body` à l'intérieur de `tell application id "com.apple.Music"`. À n'appeler que depuis `run` (sa file).
     /// −1743 (refus de macOS) → `.notAuthorized` ; toute autre erreur → `.failed` avec le message et le numéro.
-    private static func execute(_ body: String) throws -> NSAppleEventDescriptor {
-        let source = "tell application id \"\(bundleIdentifier)\"\n\(body)\nend tell"
+    private static func execute(_ body: String, timeout: Int?) throws -> NSAppleEventDescriptor {
+        let inner = timeout.map { "with timeout of \(max(1, $0)) seconds\n\(body)\nend timeout" } ?? body
+        let source = "tell application id \"\(bundleIdentifier)\"\n\(inner)\nend tell"
         var info: NSDictionary?
         let result = NSAppleScript(source: source)?.executeAndReturnError(&info)
         if let info {
             let number = info[NSAppleScript.errorNumber] as? Int ?? 0
             let message = info[NSAppleScript.errorMessage] as? String ?? "erreur inconnue"
+            if number == -1712 { throw MediaVolumeError.failed("Music ne répond pas (\(number))") }
             throw number == -1743 ? MediaVolumeError.notAuthorized : MediaVolumeError.failed("\(message) (\(number))")
         }
         return result ?? NSAppleEventDescriptor.null()

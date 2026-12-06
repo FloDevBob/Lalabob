@@ -1,5 +1,6 @@
 import LalabobDesign
 import LalabobEngine
+import LalabobModel
 import SwiftUI
 
 /// Fader vertical d'une colonne : rail, remplissage, poignée blanche arrondie, valeur en dB (ou `valueText`).
@@ -20,6 +21,7 @@ struct VerticalFader<Accessory: View>: View {
     @ViewBuilder var accessory: () -> Accessory
     @Environment(\.gridDensity) private var density
     @State private var isDragging = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var trackHeight: CGFloat { density.faderTrackHeight }
 
     private var shownValue: String { valueText ?? Gain.formatDecibels(level: level) }
@@ -74,6 +76,9 @@ struct VerticalFader<Accessory: View>: View {
                 }
             }
             .frame(maxWidth: .infinity)
+            // Une valeur venue d'ailleurs (fader physique, double-clic) : la poignée glisse au lieu de sauter. Pendant un
+            // glisser à la souris, elle suit le pointeur sans délai.
+            .animation(isDragging || reduceMotion ? nil : .linear(duration: LiveSmoothing.screen), value: level)
             .contentShape(.rect)
             .gesture(
                 DragGesture(minimumDistance: 0)
