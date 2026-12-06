@@ -347,6 +347,21 @@ Plan détaillé : `docs/plan-appairage-lumiere.md` ; décision : **ADR 0006** (r
 - **À essayer** : ☐ un son lancé : le bouton de sa colonne clignote ☐ pause : fixe ☐ fin du son ou ■ : fixe ☐ changer de grille : les boutons suivent la grille affichée
   ☐ deux sons dans la même colonne, un s'arrête : clignote encore ☐ si la vélocité 2 ne clignote pas, revenir à la 1.5.0.
 
+### J25 — Ouverture rapide (lot du plan d'optimisation) 🟡 code terminé, essai sur un gros spectacle à faire (branche `j25/ouverture-rapide`)
+Constat du 06/12/2026 (spectacle de 350 Mo, plus de 200 pads, version Debug) : à l'ouverture, un appui sur le contrôleur sélectionnait le pad sans le jouer ;
+au bout d'environ 40 s, **tous les appuis partaient d'un coup**. Causes mesurées : (1) le **cache des tempos** avait le chemin du fichier dans sa clé ; chaque
+ouverture copie les sons dans un dossier de travail neuf, donc **tous les sons étaient réanalysés à chaque ouverture** (0,7 s par son en Debug, toutes les
+analyses lancées en même temps sur le réservoir de fils partagé avec le moteur audio ; 4 504 entrées de cache accumulées) ; (2) le moteur chargeait tous
+les sons courts d'un bloc (7,5 s en Debug sur le v7, ralenti par les analyses) et la file des commandes audio gardait les appuis derrière.
+- **Fait** : clé du cache des tempos = **nom**, taille, date (la copie de travail garde la date) ; analyses **une à la fois**, file `.background`, hors du réservoir
+  de fils (`TempoStore`, analyse injectable pour les tests) ; **chargement progressif** du moteur en temps réel (`AVAudioEngineController.loadsProgressively`,
+  `pendingLoadCount`) : `configure` rend la main tout de suite, les sons se chargent un par un dans l'ordre des grilles, l'acteur laisse passer les appuis
+  entre deux sons, et **un pad appuyé avant son tour est chargé à l'instant** puis joue. Hors ligne (tests), tout est chargé dans `configure` comme avant.
+  Tests : `TempoStoreTests` (3), `ProgressiveLoadingTests` (4).
+- **Pas fait** : indicateur « Chargement des sons… » (inutile si les pads jouent tout de suite ; à ajouter si l'essai le demande) ; purge des 4 504 anciennes
+  entrées du cache des tempos et des copies de travail (lot 2).
+- **À essayer** : ☐ ouvrir le gros spectacle et appuyer tout de suite sur des pads de plusieurs grilles : chaque son part à l'appui ☐ deuxième ouverture :
+  plus d'analyse de tempo (charge du processeur basse) ☐ l'alternance lumineuse au tempo du son marche toujours.
 ### J24 — Apple Music fiable (lot 3 du plan d'optimisation) 🟡 code terminé, essai avec Music à faire (branche `j24/apple-music-fiable`)
 Retour du premier spectacle (05/12/2026) : la commande de Music « hasardeuse », un stop qui ne s'arrêtait pas.
 **Causes relevées dans le code** : tous les scripts passaient par une seule file, dans l'ordre d'arrivée (un stop attendait derrière les 20 réglages de volume
