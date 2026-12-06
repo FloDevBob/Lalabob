@@ -51,21 +51,36 @@ public struct LightConsole: DMXFrameSource, Equatable {
     public var rig: DMXRig {
         didSet { if rig.profile.headCount != headFades.count { resetHeads() } }
     }
-    /// Fader **Général** (0…1) : le gradateur de toute la barre, en direct.
+    /// Fader **Général** (0…1) : le gradateur de toute la barre, en direct. Lire donne la position visée ; écrire la
+    /// place sans fondu (`setMaster(_:at:)` la fait glisser).
     public var master: Double {
-        get { masterLevel }
-        set { masterLevel = Self.fraction(newValue) }
+        get { masterGlide.target }
+        set { masterGlide.jump(to: Self.fraction(newValue)) }
     }
     /// Fader **Couleurs** (0…1), **relatif** (décision du 27/11/2026) : sa position au moment où un état part donne les
     /// couleurs du pad ; le bouger ensuite fait tourner toutes les teintes ensemble sur la roue (toute la course = un tour).
     public var colorFader: Double {
-        get { colorLevel }
-        set { colorLevel = Self.fraction(newValue) }
+        get { colorGlide.target }
+        set { colorGlide.jump(to: Self.fraction(newValue)) }
     }
     /// Position du fader Couleurs quand l'état en cours est parti (son « origine »).
     public private(set) var colorReference = 1.0
-    /// Rotation des teintes en cours, en tours (−1…1).
-    public var colorShift: Double { colorLevel - colorReference }
+    /// Rotation des teintes visée, en tours (−1…1).
+    public var colorShift: Double { colorGlide.target - colorReference }
+
+    /// Rotation des teintes à l'instant `time`, glissement du fader compris.
+    public func colorShift(at time: Double) -> Double { colorGlide.value(at: time) - colorReference }
+
+    /// Fader Général déplacé : l'intensité glisse vers la nouvelle valeur (`LiveSmoothing.lightIntensity`), sans saut.
+    public mutating func setMaster(_ level: Double, at time: Double) {
+        masterGlide.retarget(Self.fraction(level), at: time)
+    }
+
+    /// Fader Couleurs déplacé : la roue tourne en glissant vers la nouvelle position (`LiveSmoothing.lightColors`). Le
+    /// glissement suit la course du fader (toute la course = un tour), comme le fader lui-même.
+    public mutating func setColorFader(_ level: Double, at time: Double) {
+        colorGlide.retarget(Self.fraction(level), at: time)
+    }
     /// Strobo réglé en direct (0…1, 0 = arrêté) ; `nil` = celui de l'état joué. Sans effet sur un programme de la barre.
     public var strobeOverride: Double?
     /// Les temps du son qui donne le tempo (étape 3b) ; `nil` = tempo de repli de l'alternance, compté depuis son départ.
@@ -82,8 +97,8 @@ public struct LightConsole: DMXFrameSource, Equatable {
         }
     }
 
-    private var masterLevel = 1.0
-    private var colorLevel = 1.0
+    private var masterGlide = Glide(value: 1, duration: LiveSmoothing.lightIntensity)
+    private var colorGlide = Glide(value: 1, duration: LiveSmoothing.lightColors)
     private(set) var scene: Scene = .black
     private(set) var transition: Transition?
     private var headFades: [HeadFade] = []
@@ -132,7 +147,7 @@ public struct LightConsole: DMXFrameSource, Equatable {
     public mutating func play(_ look: LightLook, pad: UUID?, at time: Double) {
         startTransition(duration: look.fadeIn, at: time)
         scene = .look(look, pad: pad, start: time)
-        colorReference = colorLevel
+        colorReference = colorGlide.target  // la position du fader, même s'il glisse encore
     }
 
     /// Éteint tout en fondu de `duration` secondes.
@@ -207,7 +222,7 @@ public struct LightConsole: DMXFrameSource, Equatable {
             if mask < 1 { out.heads[index] = out.heads[index].map { $0 * mask } }
         }
         let isDirect = out.program == rig.profile.directValue
-        return (out, masterLevel * (isDirect ? 1 : out.level))
+        return (out, masterGlide.value(at: time) * (isDirect ? 1 : out.level))
     }
 
     /// La lumière à cet instant, fondu en cours compris (sans les projecteurs coupés à la main).
@@ -236,6 +251,7 @@ public struct LightConsole: DMXFrameSource, Equatable {
 
     private func render(at time: Double) -> Output {
         let profile = rig.profile
+        let shift = colorShift(at: time)
         let dark = [[Double]](repeating: [0, 0, 0], count: profile.headCount)
         switch scene {
         case .black:
@@ -245,20 +261,20 @@ public struct LightConsole: DMXFrameSource, Equatable {
             case .colors(let colors):
                 let heads = (0..<profile.headCount).map { index -> [Double] in
                     guard colors.heads.indices.contains(index), colors.heads[index].isOn else { return [0, 0, 0] }
-                    return rgb(colors.heads[index].color, intensity: colors.heads[index].intensity)
+                    return rgb(colors.heads[index].color, intensity: colors.heads[index].intensity, shift: shift)
                 }
                 return Output(program: profile.directValue, aux: strobe(colors.strobe), level: 1, heads: heads)
             case .alternate(let alternate):
                 return Output(
                     program: profile.directValue, aux: strobe(nil), level: 1,
-                    heads: alternateHeads(alternate, since: start, at: time, count: profile.headCount))
+                    heads: alternateHeads(alternate, since: start, at: time, count: profile.headCount, shift: shift))
             case .fixtureProgram(let number, let speed):
                 return Output(
                     program: profile.programValue(number: number) ?? profile.directValue, aux: Self.byte(255 * Self.fraction(speed)),
                     level: 1, heads: dark)
             case .ambiance(let ambiance):
                 // Recalculée à chaque trame : les projecteurs bougent tant que l'ambiance joue (rotation du fader Couleurs comprise).
-                let heads = ambiance.heads(at: max(time - start, 0), count: profile.headCount).map { rgb($0.color, intensity: $0.intensity) }
+                let heads = ambiance.heads(at: max(time - start, 0), count: profile.headCount).map { rgb($0.color, intensity: $0.intensity, shift: shift) }
                 return Output(program: profile.directValue, aux: strobe(nil), level: 1, heads: heads)
             case .soundActive(let sensitivity):
                 let range = Self.soundSensitivityRange
@@ -273,7 +289,7 @@ public struct LightConsole: DMXFrameSource, Equatable {
     /// Alternance : projecteurs impairs (1, 3…) en A et pairs en B, échangés à chaque intervalle, avec un fondu à la bascule.
     /// Avec un son qui donne le tempo, les bascules tombent sur **ses** temps (mesure comptée depuis le temps de référence),
     /// en avance de `DMXRig.lightLead` ; sinon au tempo de repli, comptées depuis le départ de l'état.
-    private func alternateHeads(_ look: AlternateLook, since start: Double, at time: Double, count: Int) -> [[Double]] {
+    private func alternateHeads(_ look: AlternateLook, since start: Double, at time: Double, count: Int, shift: Double) -> [[Double]] {
         let bpm = min(max(beatClock?.bpm ?? look.fallbackBPM, 20), 400)
         let beats: Double =
             switch look.every {
@@ -287,7 +303,7 @@ public struct LightConsole: DMXFrameSource, Equatable {
         let within = elapsed - step * period
         func arrangement(_ step: Double) -> [[Double]] {
             let even = step.truncatingRemainder(dividingBy: 2) == 0
-            return (0..<count).map { index in rgb((index % 2 == 0) == even ? look.a : look.b, intensity: 1) }
+            return (0..<count).map { index in rgb((index % 2 == 0) == even ? look.a : look.b, intensity: 1, shift: shift) }
         }
         let current = arrangement(step)
         guard beatClock != nil || step >= 1, look.switchFade > 0, within < look.switchFade else { return current }
@@ -297,8 +313,7 @@ public struct LightConsole: DMXFrameSource, Equatable {
     }
 
     /// Couleur d'un projecteur, rotation du fader Couleurs comprise (un blanc n'a pas de teinte : il reste blanc).
-    private func rgb(_ color: LightColor, intensity: Double) -> [Double] {
-        let shift = colorShift
+    private func rgb(_ color: LightColor, intensity: Double, shift: Double) -> [Double] {
         let turned = shift != 0 ? LightColor(hue: color.hue + shift * 360, saturation: color.saturation) : color
         let value = rig.profile.rgb(for: turned, intensity: intensity)
         return [Double(value.red), Double(value.green), Double(value.blue)]

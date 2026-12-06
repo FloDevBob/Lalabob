@@ -53,6 +53,13 @@ public final class ControllerSession {
     @ObservationIgnored private var lastLightFaderEvents: [Int: MIDIEvent] = [:]
     /// Dernière position connue de chaque fader physique, gardée d'une fenêtre à l'autre (prise en main progressive).
     @ObservationIgnored private var lastHardwareFaders: [Int: Double] = [:]
+    /// Faders physiques reçus et pas encore appliqués : seule la dernière valeur de chaque fader compte. Une course de fader
+    /// envoie des dizaines de messages par seconde ; les appliquer un par un faisait attendre les appuis derrière eux.
+    @ObservationIgnored private var pendingFaders: [Int: (last: Double, path: ClosedRange<Double>)] = [:]
+    /// 9e fader (Apple Music) reçu et pas encore appliqué.
+    @ObservationIgnored private var pendingAuxiliaryFader: Double?
+    @ObservationIgnored private var faderFlush: Task<Void, Never>?
+    @ObservationIgnored private var lastFaderFlush: ContinuousClock.Instant?
     @ObservationIgnored private let log = Logger(subsystem: "fr.lalabob.app", category: "midi")
     @ObservationIgnored private var active: Active?
     @ObservationIgnored private var lastLEDs: [GridPosition: LEDState] = [:]
@@ -172,6 +179,8 @@ public final class ControllerSession {
     /// Après cet appel, la session n'envoie plus rien au contrôleur.
     public func shutdown() async {
         guard !isShutDown else { return }
+        faderFlush?.cancel()
+        faderFlush = nil
         if let active {
             outbox.yield(Outgoing(destination: active.destination, events: active.driver.shutdownMessages))
         }
@@ -305,10 +314,13 @@ public final class ControllerSession {
     private func watchInput() async {
         for await message in transport.incoming {
             guard let active, message.source == active.source else { continue }
+            LivePerformance.controllerMessageWaited(since: message.receivedAt)
             bench.record(.fromController, message.events)
             for event in message.events {
                 switch active.driver.interpret(event) {
                 case .padPressed(let position, let velocity) where velocity > 0:
+                    let signpost = LivePerformance.signposter.beginInterval("Appui pad")
+                    defer { LivePerformance.signposter.endInterval("Appui pad", signpost) }
                     bench.setControllerPad(position, pressed: true)
                     // Une colonne lumière ne touche jamais au son ; une colonne mixte joue ce que son pad contient (son, cue,
                     // ou les deux) ; une colonne son ne touche jamais à la lumière. Sans spectacle rattaché : colonnes par défaut.
@@ -328,12 +340,8 @@ public final class ControllerSession {
                 case .columnStop(let column):
                     attachedController?.stopColumn(column)
                 case .auxiliaryFader(let value):
-                    // Le lecteur Apple Music suit la cible ; pendant un de ses fondus, c'est lui qui écrit le volume.
-                    if let music = attachedController?.musicPlayer {
-                        music.faderMoved(percent: MediaVolumeRelay.percent(forFader: value))
-                        if music.isFading { continue }
-                    }
-                    if let volumeRelay { Task { await volumeRelay.faderMoved(to: value) } }
+                    pendingAuxiliaryFader = value  // appliqué avec les autres faders (`flushFaders`)
+                    scheduleFaderFlush()
                 case .gridSelect(let index):
                     attachedController?.selectGrid(at: index + (shiftHeld ? 8 : 0))
                 case .gridStep(let delta):
@@ -343,16 +351,62 @@ public final class ControllerSession {
                     pushGridButtons()
                 case .columnFader(let column, let value):
                     lastHardwareFaders[column] = value
-                    // Un fader pas encore accroché (autre onglet) est ignoré : le volume ne saute pas.
-                    attachedController?.moveHardwareFader(column: column, value: value)
-                    // Sur une colonne lumière, LightKey reçoit la valeur physique (et la retient comme dernier envoi).
+                    // Sur une colonne lumière, LightKey reçoit la valeur physique (et la retient comme dernier envoi) : un
+                    // simple envoi, sans coût pour l'écran.
                     relayFader(column: column, value: value, driver: active.driver)
-                    if isLightColumn(column) { attachedController?.pairingFaderMoved(column: column) }
+                    // Le spectacle, le son et l'écran ne suivent que la dernière valeur, au plus 60 fois par seconde.
+                    // Les extrêmes du chemin parcouru servent à la prise en main (un fader passé par la valeur de l'écran).
+                    let path = pendingFaders[column].map { min($0.path.lowerBound, value)...max($0.path.upperBound, value) } ?? value...value
+                    pendingFaders[column] = (value, path)
+                    scheduleFaderFlush()
                 default:
                     break  // relâchement, messages inconnus
                 }
             }
         }
+    }
+
+    // MARK: - Faders physiques
+
+    /// Prévoit l'application des faders en attente : tout de suite après les messages déjà reçus (`Task.yield` laisse la
+    /// file se vider, donc les valeurs intermédiaires se remplacent), et pas plus de 60 fois par seconde.
+    private func scheduleFaderFlush() {
+        guard faderFlush == nil else { return }
+        let interval = Duration.seconds(LiveSmoothing.hardwareFaderInterval)
+        let wait = lastFaderFlush.map { interval - (ContinuousClock.now - $0) } ?? .zero
+        faderFlush = Task { [weak self] in
+            if wait > .zero { try? await Task.sleep(for: wait) } else { await Task.yield() }
+            guard !Task.isCancelled else { return }
+            self?.flushFaders()
+        }
+    }
+
+    /// Applique la dernière valeur de chaque fader physique reçue depuis la fois précédente.
+    func flushFaders() {
+        faderFlush = nil
+        lastFaderFlush = .now
+        let faders = pendingFaders
+        pendingFaders = [:]
+        let auxiliary = pendingAuxiliaryFader
+        pendingAuxiliaryFader = nil
+        guard !isShutDown, !faders.isEmpty || auxiliary != nil else { return }
+        let interval = LivePerformance.signposter.beginInterval("Faders appliqués")
+        defer { LivePerformance.signposter.endInterval("Faders appliqués", interval) }
+        for (column, fader) in faders.sorted(by: { $0.key < $1.key }) {
+            // Un fader pas encore accroché (autre onglet) est ignoré : le volume ne saute pas.
+            attachedController?.moveHardwareFader(column: column, value: fader.last, path: fader.path)
+            if isLightColumn(column) { attachedController?.pairingFaderMoved(column: column) }
+        }
+        if let auxiliary { applyAuxiliaryFader(auxiliary) }
+    }
+
+    private func applyAuxiliaryFader(_ value: Double) {
+        // Le lecteur Apple Music suit la cible ; pendant un de ses fondus, c'est lui qui écrit le volume.
+        if let music = attachedController?.musicPlayer {
+            music.faderMoved(percent: MediaVolumeRelay.percent(forFader: value))
+            if music.isFading { return }
+        }
+        if let volumeRelay { Task { await volumeRelay.faderMoved(to: value) } }
     }
 
     // MARK: - Lumière

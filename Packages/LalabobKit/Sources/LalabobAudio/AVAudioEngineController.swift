@@ -46,6 +46,10 @@ public actor AVAudioEngineController: AudioEngineControlling {
     }
     /// Position du filtre de chaque colonne de grille (−1 … +1), appliquée à chaque voix qui y joue.
     private var filterPositions: [FilterSlot: Double] = [:]
+    /// Volume de chaque colonne, qui glisse vers la position du fader (`LiveSmoothing.columnLevel`) : un fader qui saute
+    /// (valeurs regroupées, double-clic) ne fait ni saut ni clac. Le volume du mélangeur suit par pas de 4 ms.
+    private var levelGlides = (0..<PadGrid.size).map { _ in Glide(value: 1, duration: LiveSmoothing.columnLevel) }
+    private var levelTask: Task<Void, Never>?
     private let preloadLimit: TimeInterval
 
     private struct OfflineRendering {
@@ -280,7 +284,34 @@ public actor AVAudioEngineController: AudioEngineControlling {
 
     public func setColumnLevel(_ column: Int, level: Double) {
         guard columnMixers.indices.contains(column) else { return }
-        columnMixers[column].outputVolume = Float(Gain.faderLevel(level))
+        let level = Gain.faderLevel(level)
+        guard offline == nil else {
+            // Rendu hors ligne (tests) : pas d'horloge, le volume est appliqué tout de suite.
+            levelGlides[column].jump(to: level)
+            columnMixers[column].outputVolume = Float(level)
+            return
+        }
+        levelGlides[column].retarget(level, at: ProcessInfo.processInfo.systemUptime)
+        guard levelTask == nil else { return }
+        levelTask = Task { [weak self] in
+            while !Task.isCancelled {
+                guard let self, await self.stepColumnLevels() else { return }
+                try? await Task.sleep(for: .milliseconds(4))
+            }
+        }
+    }
+
+    /// Un pas du glissement des volumes de colonne ; `false` quand tous ont rejoint leur cible (la tâche s'arrête).
+    private func stepColumnLevels() -> Bool {
+        let now = ProcessInfo.processInfo.systemUptime
+        var moving = false
+        for (column, glide) in levelGlides.enumerated() {
+            let volume = Float(glide.value(at: now))
+            if columnMixers[column].outputVolume != volume { columnMixers[column].outputVolume = volume }
+            if !glide.isSettled(at: now) { moving = true }
+        }
+        if !moving { levelTask = nil }
+        return moving
     }
 
     /// Règle le filtre DJ d'une colonne d'une grille (−1 passe-bas … 0 neutre … +1 passe-haut), en direct, sons en cours
