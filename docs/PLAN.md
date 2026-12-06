@@ -363,6 +363,21 @@ ordonnées) ; deux courses trouvées, toutes deux dans des chemins Apple Music.
   activé l'option ☐ changer de sortie audio pendant un morceau avec le pont ☐ 9e fader : monter puis descendre vite jusqu'en bas : Music finit à 0 % ☐ couper / réactiver
   le 9e fader dans le Centre de contrôle.
 
+### J27 — Interface : filtre en direct et affichages à 30 images/s 🟡 code terminé, essai à faire (branche `j27/filtre-en-direct`)
+Audit de performance de l'interface (06/12/2026, lecture du code avec la skill `swiftui-performance-audit`, **sans mesure Instruments**) : quatre causes probables,
+les deux plus coûteuses traitées ici.
+- **Fait** : (1) **filtre de colonne en direct** (`ShowController.liveFilters`, `columnFilter(_:)`, `commitLiveFilters()`) : tourner le potard ou son retour au neutre
+  (33 pas/s pendant 1,5 s) réécrivait le spectacle à chaque pas, donc redessinait toute la fenêtre (64 pads, en-tête, barre du bas) et recopiait le spectacle pour le
+  document. Comme le volume (J23) : le son et le potard suivent tout de suite, le spectacle n'est écrit qu'au repos du potard (`levelSettleDelay`), à la fin du retour au
+  neutre, avant toute modification, ⌘Z ou changement de grille ; un retour au neutre continue sur la grille quittée. (2) **Barres de progression des pads et tête de
+  lecture de l'onde à 30 images/s** (`Motion.liveDisplayInterval`, aussi utilisé par les vumètres) au lieu de la fréquence de l'écran (jusqu'à 120 Hz par pad en lecture).
+  Tests : `LiveFilterTests` (8), `MotionTests` (1) ; 928 tests du paquet verts (cible audio non lancée, non touchée), app compilée.
+- **Reste de l'audit (non fait)** : (3) chaque pad lit tout `playback` et `selectedPositions` : lancer un son ou changer la sélection réévalue les 64 pads (objet observé par
+  pad, effort moyen) ; (4) `ColumnView` lit `columnLevel` dans son `body` : un fader qui bouge réévalue les 8 pads de sa colonne (sortir la carte du fader dans sa vue).
+- **À essayer** : ☐ tourner un potard pendant qu'un son joue : le son suit sans à-coup, l'aiguille et l'étiquette aussi ☐ double-clic : retour au neutre en 1,5 s, fluide
+  ☐ changer de grille pendant un retour au neutre ☐ ⌘S juste après un réglage, rouvrir : le filtre est enregistré ☐ barres de progression et tête de lecture fluides à l'œil
+  ☐ Instruments (modèle SwiftUI, Release) : 8 sons, potard, double-clic, fader de l'APC — comparer avec la 1.7.0.
+
 ### J26 — Mémoire et disque (lot 2 du plan d'optimisation) 🟡 code terminé, essai à faire (branche `j26/memoire-et-disque`)
 Relevés du 06/12/2026 dans le code et sur le Mac de développement : (1) chaque pad joué une fois gardait sa **voix** (lecteur + nœud de volume et de filtre)
 branchée au moteur toute la soirée, et le fil audio les calculait toutes à chaque cycle, même silencieuses : une charge qui grandit pendant le spectacle ;

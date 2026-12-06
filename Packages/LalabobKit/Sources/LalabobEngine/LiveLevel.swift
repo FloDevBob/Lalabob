@@ -1,11 +1,12 @@
 import Observation
 
-/// Volume d'une colonne pendant un geste (fader physique ou à l'écran), avant qu'il soit écrit dans le spectacle
-/// (`ShowController.liveLevels`). Un objet observable par colonne : bouger un fader ne redessine que sa carte.
+/// Volume ou filtre d'une colonne pendant un geste (fader, potard, retour au neutre), avant qu'il soit écrit dans le
+/// spectacle (`ShowController.liveLevels`, `liveFilters`). Un objet observable par colonne : seul le réglage qui bouge se
+/// redessine.
 @MainActor
 @Observable
 public final class LiveLevel {
-    /// `nil` hors geste : le volume est celui du spectacle.
+    /// `nil` hors geste : la valeur est celle du spectacle.
     public internal(set) var value: Double?
 
     init() {}

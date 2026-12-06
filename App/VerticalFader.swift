@@ -114,7 +114,7 @@ struct LevelMeter: View {
 
     var body: some View {
         let meters = source ?? controller.meters
-        TimelineView(.animation(minimumInterval: 1.0 / 30)) { timeline in
+        TimelineView(.animation(minimumInterval: Motion.liveDisplayInterval)) { timeline in
             let levels = smoothing.update(
                 at: timeline.date.timeIntervalSinceReferenceDate,
                 left: Gain.meterFraction(forPeak: meters.peak(column: column, channel: 0)),
