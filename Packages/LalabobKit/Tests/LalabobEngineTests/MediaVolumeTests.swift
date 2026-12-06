@@ -10,7 +10,13 @@ actor FakeMediaVolume: MediaVolumeControlling {
     private(set) var sent: [Int] = []
     func setState(_ new: MediaVolumeStatus) { state = new }
     func status() async -> MediaVolumeStatus { state }
-    func setVolume(percent: Int) async throws { sent.append(percent) }
+    /// Durée de réponse de Music pour certains volumes (AppleScript prend parfois plusieurs dizaines de ms).
+    private var slow: [Int: Duration] = [:]
+    func respondSlowly(to percent: Int, taking duration: Duration) { slow[percent] = duration }
+    func setVolume(percent: Int) async throws {
+        if let duration = slow[percent] { try? await Task.sleep(for: duration) }
+        sent.append(percent)
+    }
     var volume = 42
     func currentVolume() async throws -> Int? { state == .running ? volume : nil }
 }
@@ -30,15 +36,15 @@ struct MediaVolumeTests {
     func threshold() async {
         let fake = FakeMediaVolume()
         let relay = MediaVolumeRelay(target: fake, minimumInterval: .milliseconds(5))
-        await relay.faderMoved(to: 0.50)
+        relay.faderMoved(to: 0.50)
         try? await Task.sleep(for: .milliseconds(40))
-        await relay.faderMoved(to: 0.51)  // 51 : écart 1
+        relay.faderMoved(to: 0.51)  // 51 : écart 1
         try? await Task.sleep(for: .milliseconds(40))
-        await relay.faderMoved(to: 0.53)  // 53 : écart 3
+        relay.faderMoved(to: 0.53)  // 53 : écart 3
         try? await Task.sleep(for: .milliseconds(40))
-        await relay.faderMoved(to: 0.995)  // 99 puis…
+        relay.faderMoved(to: 0.995)  // 99 puis…
         try? await Task.sleep(for: .milliseconds(40))
-        await relay.faderMoved(to: 1)  // 100 : écart 1 mais extrême
+        relay.faderMoved(to: 1)  // 100 : écart 1 mais extrême
         try? await Task.sleep(for: .milliseconds(40))
         #expect(await fake.sent == [50, 53, 99, 100])
     }
@@ -48,7 +54,7 @@ struct MediaVolumeTests {
         let fake = FakeMediaVolume()
         let relay = MediaVolumeRelay(target: fake)
         for step in 1...20 {
-            await relay.faderMoved(to: Double(step) * 0.04)
+            relay.faderMoved(to: Double(step) * 0.04)
             try? await Task.sleep(for: .milliseconds(5))
         }
         try? await Task.sleep(for: .milliseconds(250))
@@ -57,21 +63,48 @@ struct MediaVolumeTests {
         #expect(sent.last == 80)
     }
 
+    @Test("Une position reçue pendant un envoi lent attend son tour : Music finit à la dernière position du fader")
+    func slowSendKeepsOrder() async {
+        let fake = FakeMediaVolume()
+        await fake.respondSlowly(to: 90, taking: .milliseconds(80))
+        let relay = MediaVolumeRelay(target: fake, minimumInterval: .milliseconds(5))
+        relay.faderMoved(to: 0.9)
+        try? await Task.sleep(for: .milliseconds(10))  // l'envoi de 90 est en cours
+        relay.faderMoved(to: 0.1)
+        relay.faderMoved(to: 0)
+        #expect(await waitUntil { await fake.sent.count == 2 })
+        try? await Task.sleep(for: .milliseconds(60))
+        #expect(await fake.sent == [90, 0])
+    }
+
+    @Test("Couper puis réactiver aussitôt : le relais finit actif, et un mouvement reçu entre les deux est ignoré")
+    func toggleKeepsOrder() async {
+        let fake = FakeMediaVolume()
+        let relay = MediaVolumeRelay(target: fake, minimumInterval: .milliseconds(5))
+        relay.setEnabled(false)
+        relay.faderMoved(to: 0.2)
+        relay.setEnabled(true)
+        relay.faderMoved(to: 0.6)
+        #expect(await waitUntil { await fake.sent == [60] })
+        try? await Task.sleep(for: .milliseconds(40))
+        #expect(await fake.sent == [60])
+    }
+
     @Test("Music fermé : aucun envoi (et on le dit) ; désactivé : aucun envoi")
     func closedOrDisabled() async {
         let fake = FakeMediaVolume()
         await fake.setState(.notRunning)
         let relay = MediaVolumeRelay(target: fake, minimumInterval: .milliseconds(5))
-        await relay.faderMoved(to: 0.8)
+        relay.faderMoved(to: 0.8)
         try? await Task.sleep(for: .milliseconds(40))
         #expect(await fake.sent.isEmpty)
         await fake.setState(.running)
-        await relay.setEnabled(false)
-        await relay.faderMoved(to: 0.3)
+        relay.setEnabled(false)
+        relay.faderMoved(to: 0.3)
         try? await Task.sleep(for: .milliseconds(40))
         #expect(await fake.sent.isEmpty)
-        await relay.setEnabled(true)
-        await relay.faderMoved(to: 0.3)
+        relay.setEnabled(true)
+        relay.faderMoved(to: 0.3)
         try? await Task.sleep(for: .milliseconds(40))
         #expect(await fake.sent == [30])
     }

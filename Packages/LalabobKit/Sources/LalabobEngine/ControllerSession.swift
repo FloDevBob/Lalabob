@@ -197,7 +197,7 @@ public final class ControllerSession {
     public func setMusicVolumeEnabled(_ enabled: Bool) {
         isMusicVolumeEnabled = enabled
         defaults.set(enabled, forKey: Self.musicVolumeKey)
-        if let volumeRelay { Task { await volumeRelay.setEnabled(enabled) } }
+        volumeRelay?.setEnabled(enabled)  // même file que les mouvements du fader : traité dans l'ordre
     }
 
     /// Vérifie la connexion à Apple Music en lisant son volume (sans rien changer) : met à jour l'état et le volume affichés.
@@ -406,7 +406,7 @@ public final class ControllerSession {
             music.faderMoved(percent: MediaVolumeRelay.percent(forFader: value))
             if music.isFading { return }
         }
-        if let volumeRelay { Task { await volumeRelay.faderMoved(to: value) } }
+        volumeRelay?.faderMoved(to: value)  // une seule file, dans l'ordre : la dernière position arrive en dernier
     }
 
     // MARK: - Lumière
