@@ -139,7 +139,13 @@ public final class ShowController {
     /// le spectacle. Un objet par colonne : seule la carte du fader qui bouge se redessine, pas toute la grille. Le spectacle
     /// est écrit quand le fader reste immobile `levelSettleDelay`, ou avant toute autre modification, un changement de grille.
     public let liveLevels: [LiveLevel] = (0..<PadGrid.size).map { _ in LiveLevel() }
-    /// Immobilité avant d'écrire le volume dans le spectacle ; `nil` = écrit à chaque mouvement (tests, aperçus). La fenêtre
+    /// Filtre de chaque colonne de la grille affichée **pendant un geste** (potard tourné, retour au neutre), pas encore écrit
+    /// dans le spectacle. Même principe que `liveLevels` : seul le potard qui bouge se redessine, pas toute la fenêtre.
+    public let liveFilters: [LiveLevel] = (0..<PadGrid.size).map { _ in LiveLevel() }
+    /// Filtres en cours de geste de **toutes** les grilles (un retour au neutre continue sur la grille qu'on a quittée).
+    @ObservationIgnored private var pendingFilters: [FilterGlideKey: Double] = [:]
+    @ObservationIgnored private var filterSettleTask: Task<Void, Never>?
+    /// Immobilité avant d'écrire le volume (et le filtre) dans le spectacle ; `nil` = écrit à chaque mouvement (tests, aperçus). La fenêtre
     /// d'un document règle `LiveSmoothing.levelSettle`.
     @ObservationIgnored public var levelSettleDelay: Duration?
     @ObservationIgnored private var levelSettleTask: Task<Void, Never>?
@@ -280,6 +286,7 @@ public final class ShowController {
     public func selectGrid(at index: Int) {
         guard show.grids.indices.contains(index) else { return }
         commitLiveLevels()  // le geste en cours appartient à la grille qu'on quitte
+        commitLiveFilters()
         selectedGridIndex = index
         syncColumnLevels()
         syncHardwareFaders()
@@ -773,9 +780,46 @@ public final class ShowController {
     public func setColumnFilter(_ column: Int, value: Double) {
         guard (0..<PadGrid.size).contains(column), currentGrid.columns[column].kind != .light else { return }
         // Rien ne change (un clic sans mouvement sur le potard) : le retour au neutre en cours continue.
-        guard FilterCurve.snapped(value) != currentGrid.columns[column].filter else { return }
+        guard FilterCurve.snapped(value) != columnFilter(column) else { return }
         filterGlides.removeValue(forKey: FilterGlideKey(grid: currentGrid.id, column: column))?.cancel()  // la main reprend
-        applyColumnFilter(column, value: value, inGrid: currentGrid.id)
+        let live = levelSettleDelay != nil
+        applyColumnFilter(column, value: value, inGrid: currentGrid.id, live: live)
+        guard live, let levelSettleDelay else { return }
+        filterSettleTask?.cancel()
+        filterSettleTask = Task { [weak self] in
+            try? await Task.sleep(for: levelSettleDelay)
+            guard !Task.isCancelled else { return }
+            self?.commitLiveFilters()
+        }
+    }
+
+    /// Filtre (−1…+1) d'une colonne de la grille affichée tel qu'on l'entend et qu'on le voit : celui du geste en cours,
+    /// sinon celui du spectacle.
+    public func columnFilter(_ column: Int) -> Double {
+        guard (0..<PadGrid.size).contains(column) else { return 0 }
+        return liveFilters[column].value ?? currentGrid.columns[column].filter
+    }
+
+    /// Écrit dans le spectacle les filtres des gestes en cours (potard immobile, fin d'un retour au neutre, autre
+    /// modification, changement de grille). Le son a déjà suivi : rien n'est renvoyé au moteur. Un retour au neutre encore
+    /// en cours continue après.
+    public func commitLiveFilters() {
+        filterSettleTask?.cancel()
+        filterSettleTask = nil
+        guard !pendingFilters.isEmpty else { return }
+        let pending = pendingFilters
+        pendingFilters = [:]
+        for live in liveFilters where live.value != nil { live.value = nil }
+        var changed = false
+        for (key, value) in pending {
+            guard let index = show.grids.firstIndex(where: { $0.id == key.grid }),
+                show.grids[index].columns[key.column].kind != .light,
+                show.grids[index].columns[key.column].filter != value
+            else { continue }
+            show.grids[index].columns[key.column].filter = value
+            changed = true
+        }
+        if changed { onShowChange?(show) }
     }
 
     /// Durée du retour au neutre d'un filtre (double-clic sur le potard). 0 = tout de suite.
@@ -789,13 +833,15 @@ public final class ShowController {
         let grid = currentGrid.id
         let key = FilterGlideKey(grid: grid, column: column)
         filterGlides.removeValue(forKey: key)?.cancel()
-        let start = currentGrid.columns[column].filter
+        let start = columnFilter(column)
         guard start != 0 else { return }
         guard filterResetDuration > 0 else {
-            applyColumnFilter(column, value: 0, inGrid: grid)
+            applyColumnFilter(column, value: 0, inGrid: grid, live: false)
             return
         }
         let duration = filterResetDuration
+        // Fenêtre de document : le glissé ne touche pas au spectacle (seuls le son et le potard suivent), écrit à l'arrivée.
+        let live = levelSettleDelay != nil
         filterGlides[key] = Task { [weak self] in
             let began = ContinuousClock.now
             while !Task.isCancelled {
@@ -805,7 +851,7 @@ public final class ShowController {
                 // Courbe en cosinus : départ et arrivée en douceur.
                 let value = start * (1 + cos(Double.pi * progress)) / 2
                 guard let self else { return }
-                self.applyColumnFilter(column, value: progress >= 1 ? 0 : value, inGrid: grid)
+                self.applyColumnFilter(column, value: progress >= 1 ? 0 : value, inGrid: grid, live: live && progress < 1)
                 if progress >= 1 { break }
                 try? await Task.sleep(for: .milliseconds(30))  // ~33 pas par seconde, comme un glisser à la souris
             }
@@ -821,16 +867,30 @@ public final class ShowController {
     /// Un retour au neutre en cours par colonne et par grille.
     @ObservationIgnored private var filterGlides: [FilterGlideKey: Task<Void, Never>] = [:]
 
-    /// Écrit le filtre d'une colonne de la grille `gridID` et l'envoie au moteur, qui garde un filtre par colonne de grille :
-    /// les sons de cette grille le suivent, même si une autre grille est affichée.
-    private func applyColumnFilter(_ column: Int, value: Double, inGrid gridID: PadGrid.ID) {
+    /// Règle le filtre d'une colonne de la grille `gridID` et l'envoie au moteur, qui garde un filtre par colonne de grille :
+    /// les sons de cette grille le suivent, même si une autre grille est affichée. `live` : geste en cours, gardé hors du
+    /// spectacle (`pendingFilters`, `liveFilters`) ; sinon écrit dans le spectacle.
+    private func applyColumnFilter(_ column: Int, value: Double, inGrid gridID: PadGrid.ID, live: Bool) {
         guard let index = show.grids.firstIndex(where: { $0.id == gridID }),
             show.grids[index].columns[column].kind != .light
         else { return }
         let value = FilterCurve.snapped(value)
-        guard show.grids[index].columns[column].filter != value else { return }
-        show.grids[index].columns[column].filter = value
-        onShowChange?(show)
+        let key = FilterGlideKey(grid: gridID, column: column)
+        let heard = pendingFilters[key] ?? show.grids[index].columns[column].filter
+        let isDisplayed = gridID == currentGrid.id
+        if live {
+            guard heard != value else { return }
+            pendingFilters[key] = value
+            if isDisplayed { liveFilters[column].value = value }
+        } else {
+            pendingFilters[key] = nil
+            if isDisplayed, liveFilters[column].value != nil { liveFilters[column].value = nil }
+            if show.grids[index].columns[column].filter != value {
+                show.grids[index].columns[column].filter = value
+                onShowChange?(show)
+            }
+            guard heard != value else { return }  // le moteur l'a déjà
+        }
         commands.yield(.filter(grid: gridID, column: column, value: value))
     }
 
@@ -874,6 +934,12 @@ public final class ShowController {
         levelSettleTask?.cancel()  // le geste en cours portait sur l'ancien spectacle
         levelSettleTask = nil
         for live in liveLevels where live.value != nil { live.value = nil }
+        for glide in filterGlides.values { glide.cancel() }
+        filterGlides = [:]
+        filterSettleTask?.cancel()
+        filterSettleTask = nil
+        pendingFilters = [:]
+        for live in liveFilters where live.value != nil { live.value = nil }
         var newShow = newShow
         newShow.shareColumnLevels(preferring: 0)
         show = newShow
@@ -939,6 +1005,7 @@ public final class ShowController {
     func commit(_ actionName: String, allowedWhenLocked: Bool = false, _ change: (inout Show, Int) -> Bool) -> Bool {
         guard allowedWhenLocked || !refuseWhileLocked() else { return false }
         commitLiveLevels()  // une modification part du spectacle à jour
+        commitLiveFilters()
         var updated = show
         guard change(&updated, selectedGridIndex) else { return false }
         // Colonnes lumière communes : la modification faite dans la grille affichée vaut pour toutes les grilles.
@@ -950,6 +1017,7 @@ public final class ShowController {
 
     private func apply(_ newShow: Show, actionName: String) {
         commitLiveLevels()  // ⌘Z / ⇧⌘Z arrivent ici sans passer par `commit`
+        commitLiveFilters()
         let previous = show
         // Le volume des colonnes est un réglage de jeu, hors annulation : ⌘Z ne le ramène pas en arrière, et une grille ou une
         // colonne son qui apparaît prend le volume commun.
