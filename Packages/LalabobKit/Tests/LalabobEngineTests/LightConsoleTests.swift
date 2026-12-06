@@ -250,6 +250,45 @@ struct LightConsoleTests {
         #expect(rgb(c.frame(at: 5.15), head: 1) == after)  // 100 ms d'avance : déjà basculé
     }
 
+    // MARK: - Faders en direct, sans saut
+
+    @Test("Fader Général déplacé : le gradateur glisse vers la nouvelle valeur en 150 ms, sans saut")
+    func masterGlides() {
+        var c = console()
+        c.play(uniform(Self.red), pad: padA, at: 0)
+        #expect(c.frame(at: 10)[2] == 255)
+        c.setMaster(0, at: 10)
+        #expect(c.frame(at: 10)[2] == 255)  // rien ne saute à l'instant du geste
+        let half = Int(c.frame(at: 10 + LiveSmoothing.lightIntensity / 2)[2])
+        #expect(abs(half - 128) <= 1)
+        #expect(c.frame(at: 10 + LiveSmoothing.lightIntensity)[2] == 0)
+        #expect(c.master == 0)  // la position visée se lit tout de suite
+        // Aucune trame ne descend de plus d'un dixième de la course d'un coup (30 trames par seconde).
+        var previous = 255
+        var largest = 0
+        for frame in 0...6 {
+            let value = Int(c.frame(at: 10 + Double(frame) / 30)[2])
+            largest = max(largest, abs(value - previous))
+            previous = value
+        }
+        #expect(largest <= 60)
+    }
+
+    @Test("Fader Couleurs déplacé : la roue tourne en glissant, et un nouvel état part de la position visée")
+    func colorFaderGlides() {
+        var c = console()
+        c.colorFader = 0.5
+        c.play(uniform(Self.red), pad: padA, at: 0)
+        c.setColorFader(0.5 + 1.0 / 3, at: 1)  // 120° : rouge → vert
+        #expect(rgb(c.frame(at: 1), head: 1) == [255, 0, 0])
+        let midway = rgb(c.frame(at: 1 + LiveSmoothing.lightColors / 2), head: 1)
+        #expect(midway[0] > 0 && midway[1] > 0)  // en route (jaune), ni rouge ni vert
+        #expect(rgb(c.frame(at: 1 + LiveSmoothing.lightColors), head: 1) == [0, 255, 0])
+        c.setColorFader(0.2, at: 2)
+        c.play(uniform(Self.blue), pad: padB, at: 2.01)  // le fader glisse encore : l'état part quand même à ses couleurs
+        #expect(rgb(c.frame(at: 3), head: 1) == [0, 0, 255])
+    }
+
     // MARK: - Couleurs et projecteurs en direct
 
     @Test("Fader Couleurs relatif : sa position au départ d'un état = couleurs du pad ; le bouger fait tourner la roue")

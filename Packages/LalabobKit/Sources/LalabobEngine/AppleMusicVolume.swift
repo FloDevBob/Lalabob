@@ -21,11 +21,12 @@ public actor AppleMusicVolume: MediaVolumeControlling {
     public func setVolume(percent: Int) async throws {
         guard MusicScripting.isRunning else { return }
         let value = max(0, min(percent, 100))
-        _ = try await MusicScripting.run("set sound volume to \(value)") { _ in 0 }
+        // Même clé que les fondus du lecteur : seul le dernier volume demandé part.
+        _ = try await MusicScripting.run("set sound volume to \(value)", key: "volume", timeout: MusicScripting.playerTimeout) { _ in 0 }
     }
 
     public func currentVolume() async throws -> Int? {
         guard MusicScripting.isRunning else { return nil }
-        return try await MusicScripting.run("get sound volume") { Int($0.int32Value) }
+        return try await MusicScripting.run("get sound volume", key: "getVolume", timeout: MusicScripting.playerTimeout) { Int($0.int32Value) }
     }
 }

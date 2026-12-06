@@ -9,7 +9,12 @@ public protocol TempoAnalyzing: Sendable {
 }
 
 /// Tempos détectés une fois puis gardés en mémoire et sur disque (caches de l'app), comme les formes d'onde.
-/// La clé tient compte du chemin, de la taille et de la date du fichier : un son remplacé est réanalysé.
+/// La clé tient compte du **nom**, de la taille et de la date du fichier : un son remplacé est réanalysé, mais le même son
+/// rouvert depuis un autre dossier de travail ne l'est pas (bug relevé le 06/12/2026 : la clé contenait le chemin, et chaque
+/// ouverture copie les sons dans un dossier neuf ; tous les sons étaient réanalysés à chaque ouverture).
+///
+/// L'analyse est lourde (0,1 à 0,7 s par son) : elle passe **un son à la fois**, sur une file de priorité basse, hors du
+/// réservoir de fils partagé par le moteur audio et l'interface.
 public actor TempoStore: TempoAnalyzing {
     public static let shared = TempoStore(
         cacheDirectory: URL.cachesDirectory.appending(path: "Tempos", directoryHint: .isDirectory))
@@ -20,9 +25,13 @@ public actor TempoStore: TempoAnalyzing {
 
     private let cacheDirectory: URL
     private var memory: [String: Cached] = [:]
+    private let analyze: @Sendable (URL) throws -> TempoEstimate?
+    /// Une seule analyse à la fois, en arrière-plan.
+    private let queue = DispatchQueue(label: "fr.lalabob.tempo", qos: .background)
 
-    public init(cacheDirectory: URL) {
+    public init(cacheDirectory: URL, analyze: @escaping @Sendable (URL) throws -> TempoEstimate? = TempoDetector.analyze) {
         self.cacheDirectory = cacheDirectory
+        self.analyze = analyze
     }
 
     public func tempo(for url: URL) async -> TempoEstimate? {
@@ -33,8 +42,11 @@ public actor TempoStore: TempoAnalyzing {
             memory[key] = cached
             return cached.estimate
         }
-        // L'analyse lit le fichier : hors de l'acteur, en tâche de fond peu prioritaire.
-        let estimate = await Task.detached(priority: .utility) { try? TempoDetector.analyze(url) }.value
+        // L'analyse lit le fichier : hors de l'acteur, sur la file des analyses (une à la fois).
+        let analyze = self.analyze
+        let estimate: TempoEstimate? = await withCheckedContinuation { continuation in
+            queue.async { continuation.resume(returning: try? analyze(url)) }
+        }
         let cached = Cached(estimate: estimate)
         memory[key] = cached
         try? FileManager.default.createDirectory(at: cacheDirectory, withIntermediateDirectories: true)
@@ -43,8 +55,10 @@ public actor TempoStore: TempoAnalyzing {
     }
 
     private func cacheKey(for url: URL) -> String? {
+        var url = url
+        url.removeAllCachedResourceValues()  // taille et date relues sur le disque : un son remplacé change de clé
         guard let values = try? url.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey]) else { return nil }
-        let stamp = "tempo-v1|\(url.standardizedFileURL.path)|\(values.fileSize ?? 0)|\(values.contentModificationDate?.timeIntervalSince1970 ?? 0)"
+        let stamp = "tempo-v2|\(url.lastPathComponent)|\(values.fileSize ?? 0)|\(values.contentModificationDate?.timeIntervalSince1970 ?? 0)"
         var hash: UInt64 = 0xcbf2_9ce4_8422_2325  // FNV-1a 64 bits, stable d'un lancement à l'autre
         for byte in stamp.utf8 {
             hash ^= UInt64(byte)

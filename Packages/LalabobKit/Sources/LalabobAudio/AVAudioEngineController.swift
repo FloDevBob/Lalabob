@@ -46,6 +46,10 @@ public actor AVAudioEngineController: AudioEngineControlling {
     }
     /// Position du filtre de chaque colonne de grille (−1 … +1), appliquée à chaque voix qui y joue.
     private var filterPositions: [FilterSlot: Double] = [:]
+    /// Volume de chaque colonne, qui glisse vers la position du fader (`LiveSmoothing.columnLevel`) : un fader qui saute
+    /// (valeurs regroupées, double-clic) ne fait ni saut ni clac. Le volume du mélangeur suit par pas de 4 ms.
+    private var levelGlides = (0..<PadGrid.size).map { _ in Glide(value: 1, duration: LiveSmoothing.columnLevel) }
+    private var levelTask: Task<Void, Never>?
     private let preloadLimit: TimeInterval
 
     private struct OfflineRendering {
@@ -56,6 +60,15 @@ public actor AVAudioEngineController: AudioEngineControlling {
     private var offline: OfflineRendering?
 
     private var entries: [Pad.ID: Entry] = [:]
+    /// Chargement progressif (06/12/2026 : à l'ouverture d'un gros spectacle, le moteur chargeait tous les sons d'un bloc et
+    /// les appuis attendaient derrière, puis partaient tous d'un coup). Les sons à charger, dans l'ordre des grilles ; un pad
+    /// appuyé avant son tour est chargé à l'instant (`entryLoadingIfNeeded`).
+    private var pendingLoads: [(id: Pad.ID, slot: FilterSlot, clip: AudioClip)] = []
+    private var loadDirectory: URL?
+    private var loader: Task<Void, Never>?
+    private let loadsProgressively: Bool
+    /// Sons pas encore chargés (le chargement continue en arrière-plan).
+    public var pendingLoadCount: Int { pendingLoads.count }
     private var voices: [Pad.ID: Voice] = [:]
     /// Une voix (lecteur + nœud de volume et de filtre) arrêtée depuis ce délai est débranchée du moteur (lot 2 du plan
     /// d'optimisation) : avant, chaque pad joué une fois gardait la sienne branchée toute la soirée, et le fil audio les
@@ -109,10 +122,21 @@ public actor AVAudioEngineController: AudioEngineControlling {
 
     // MARK: - Création
 
-    public init(output: Output = .system, preloadLimit: TimeInterval = 30, idleVoiceLifetime: TimeInterval? = 20) {
+    /// `loadsProgressively` : charge les sons petit à petit après `configure` (par défaut en temps réel) ; sinon tout est
+    /// chargé dans `configure` (par défaut hors ligne : les tests restent déterministes).
+    public init(
+        output: Output = .system, preloadLimit: TimeInterval = 30, loadsProgressively: Bool? = nil, idleVoiceLifetime: TimeInterval? = 20
+    ) {
         (events, continuation) = AsyncStream.makeStream(of: PlaybackEvent.self, bufferingPolicy: .unbounded)
         self.preloadLimit = preloadLimit
         self.idleVoiceLifetime = idleVoiceLifetime
+        if let loadsProgressively {
+            self.loadsProgressively = loadsProgressively
+        } else if case .offline = output {
+            self.loadsProgressively = false
+        } else {
+            self.loadsProgressively = true
+        }
         self.columnMixers = (0..<PadGrid.size).map { _ in AVAudioMixerNode() }
 
         let graphFormat: AVAudioFormat
@@ -201,10 +225,13 @@ public actor AVAudioEngineController: AudioEngineControlling {
         observeConfigurationChanges()
 
         var wanted: [Pad.ID: (slot: FilterSlot, clip: AudioClip)] = [:]
+        var order: [Pad.ID] = []  // ordre de chargement : grille par grille, colonne par colonne
         for grid in show.grids {
             for (c, column) in grid.columns.enumerated() where column.kind.hasAudio && c < columnMixers.count {
                 for case let pad? in column.slots {
-                    if let clip = pad.audio { wanted[pad.id] = (FilterSlot(grid: grid.id, column: c), clip) }
+                    guard let clip = pad.audio else { continue }
+                    if wanted[pad.id] == nil { order.append(pad.id) }
+                    wanted[pad.id] = (FilterSlot(grid: grid.id, column: c), clip)
                 }
             }
         }
@@ -243,22 +270,20 @@ public actor AVAudioEngineController: AudioEngineControlling {
             }
         }
         // Charge ce qui est nouveau. Un fichier illisible n'empêche pas les autres.
-        for (id, new) in wanted where entries[id] == nil {
-            guard AudioClip.isSafeFileName(new.clip.fileName) else {
-                log.error("Nom de fichier refusé : \(new.clip.fileName)")
-                continue
-            }
-            do {
-                entries[id] = try load(clip: new.clip, slot: new.slot, directory: audioDirectory)
-            } catch {
-                log.error("Son illisible \(new.clip.fileName) : \(error.localizedDescription)")
-            }
+        let toLoad = order.compactMap { id in wanted[id].map { (id: id, slot: $0.slot, clip: $0.clip) } }.filter { entries[$0.id] == nil }
+        loadDirectory = audioDirectory
+        if loadsProgressively {
+            pendingLoads = toLoad  // remplace la liste précédente : un pad retiré entre-temps n'est plus chargé
+            if loader == nil, !pendingLoads.isEmpty { loader = Task { await self.loadPending() } }
+        } else {
+            pendingLoads = []
+            for item in toLoad { loadEntry(item.id, slot: item.slot, clip: item.clip, directory: audioDirectory) }
         }
         try startEngineIfNeeded()
     }
 
     public func trigger(_ pad: Pad.ID) {
-        guard let entry = entries[pad] else { return }
+        guard let entry = entryLoadingIfNeeded(pad) else { return }
         let state = voices[pad]?.state ?? .idle
         switch RetriggerAction.resolve(state: state, behavior: entry.clip.retrigger) {
         case .start, .restart: startVoice(pad, entry: entry, offset: 0)
@@ -287,7 +312,34 @@ public actor AVAudioEngineController: AudioEngineControlling {
 
     public func setColumnLevel(_ column: Int, level: Double) {
         guard columnMixers.indices.contains(column) else { return }
-        columnMixers[column].outputVolume = Float(Gain.faderLevel(level))
+        let level = Gain.faderLevel(level)
+        guard offline == nil else {
+            // Rendu hors ligne (tests) : pas d'horloge, le volume est appliqué tout de suite.
+            levelGlides[column].jump(to: level)
+            columnMixers[column].outputVolume = Float(level)
+            return
+        }
+        levelGlides[column].retarget(level, at: ProcessInfo.processInfo.systemUptime)
+        guard levelTask == nil else { return }
+        levelTask = Task { [weak self] in
+            while !Task.isCancelled {
+                guard let self, await self.stepColumnLevels() else { return }
+                try? await Task.sleep(for: .milliseconds(4))
+            }
+        }
+    }
+
+    /// Un pas du glissement des volumes de colonne ; `false` quand tous ont rejoint leur cible (la tâche s'arrête).
+    private func stepColumnLevels() -> Bool {
+        let now = ProcessInfo.processInfo.systemUptime
+        var moving = false
+        for (column, glide) in levelGlides.enumerated() {
+            let volume = Float(glide.value(at: now))
+            if columnMixers[column].outputVolume != volume { columnMixers[column].outputVolume = volume }
+            if !glide.isSettled(at: now) { moving = true }
+        }
+        if !moving { levelTask = nil }
+        return moving
     }
 
     /// Règle le filtre DJ d'une colonne d'une grille (−1 passe-bas … 0 neutre … +1 passe-haut), en direct, sons en cours
@@ -305,6 +357,7 @@ public actor AVAudioEngineController: AudioEngineControlling {
     /// Règle en direct le volume d'un pad (dB), son en cours de lecture compris ; sans effet sur un pad inconnu.
     /// Retenu pour les déclenchements suivants. La valeur du spectacle (annulable) est envoyée au relâchement.
     public func setPadGain(_ pad: Pad.ID, gainDB: Double) {
+        if let index = pendingLoads.firstIndex(where: { $0.id == pad }) { pendingLoads[index].clip.gainDB = gainDB }
         guard entries[pad] != nil else { return }
         entries[pad]?.clip.gainDB = gainDB
         voices[pad]?.gainNode.globalGain = Gain.engineDecibels(forPadGainDB: gainDB)
@@ -313,7 +366,7 @@ public actor AVAudioEngineController: AudioEngineControlling {
     /// Déplace la tête de lecture : le son reprend à `elapsed` secondes de la partie jouée (borné à sa durée).
     /// En pause, le pad reste en pause à cette position ; arrêté, il démarre de là.
     public func seek(_ pad: Pad.ID, to elapsed: TimeInterval) {
-        guard let entry = entries[pad] else { return }
+        guard let entry = entryLoadingIfNeeded(pad) else { return }
         let latest = max(entry.timing.duration - AudioClip.minimumLength, 0)
         let target = min(max(elapsed.isFinite ? elapsed : 0, 0), latest)
         let wasPaused = voices[pad]?.state.isPausedForSeek ?? false
@@ -419,6 +472,41 @@ public actor AVAudioEngineController: AudioEngineControlling {
     }
 
     // MARK: - Chargement
+
+    /// Charge un son et le range ; une erreur est notée au journal sans bloquer les autres.
+    private func loadEntry(_ id: Pad.ID, slot: FilterSlot, clip: AudioClip, directory: URL) {
+        guard AudioClip.isSafeFileName(clip.fileName) else {
+            log.error("Nom de fichier refusé : \(clip.fileName)")
+            return
+        }
+        do {
+            entries[id] = try load(clip: clip, slot: slot, directory: directory)
+        } catch {
+            log.error("Son illisible \(clip.fileName) : \(error.localizedDescription)")
+        }
+    }
+
+    /// Charge les sons en attente un par un. Entre deux sons, l'acteur laisse passer les autres demandes (appuis, volumes) :
+    /// un appui n'attend jamais plus que le chargement d'un seul son.
+    private func loadPending() async {
+        while !pendingLoads.isEmpty {
+            let item = pendingLoads.removeFirst()
+            if entries[item.id] == nil, let loadDirectory {
+                loadEntry(item.id, slot: item.slot, clip: item.clip, directory: loadDirectory)
+            }
+            await Task.yield()
+        }
+        loader = nil
+    }
+
+    /// Le son d'un pad, chargé à l'instant s'il attendait encore son tour.
+    private func entryLoadingIfNeeded(_ pad: Pad.ID) -> Entry? {
+        if let entry = entries[pad] { return entry }
+        guard let index = pendingLoads.firstIndex(where: { $0.id == pad }), let loadDirectory else { return nil }
+        let item = pendingLoads.remove(at: index)
+        loadEntry(item.id, slot: item.slot, clip: item.clip, directory: loadDirectory)
+        return entries[pad]
+    }
 
     private func load(clip: AudioClip, slot: FilterSlot, directory: URL) throws -> Entry? {
         let file = try AVAudioFile(forReading: directory.appendingPathComponent(clip.fileName))
