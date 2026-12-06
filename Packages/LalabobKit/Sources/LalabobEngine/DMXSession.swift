@@ -226,10 +226,18 @@ public final class DMXSession {
         let grid = controller.currentGrid
         let roles = DMXFaderRole.roles(for: grid)
         func level(_ role: DMXFaderRole) -> Double? {
-            roles.first { $0.value == role }.map { grid.columns[$0.key].level }
+            roles.first { $0.value == role }.map { controller.columnLevel($0.key) }  // le geste en cours compris
         }
-        updated.master = level(.general) ?? 1
-        updated.colorFader = level(.colors) ?? updated.colorFader
+        // Intensité et couleurs glissent vers la position du fader (`LiveSmoothing`) : un fader qui saute ne fait pas sauter la barre.
+        // Une console toute neuve (passage en mode Projecteurs, ouverture) prend les positions des faders sans glisser.
+        let time = now()
+        if console == nil {
+            updated.master = level(.general) ?? 1
+            if let colors = level(.colors) { updated.colorFader = colors }
+        } else {
+            updated.setMaster(level(.general) ?? 1, at: time)
+            if let colors = level(.colors) { updated.setColorFader(colors, at: time) }
+        }
         updated.strobeOverride = level(.strobeSpeed).flatMap { $0 > 0 ? $0 : nil }
         // Le son qui donne le tempo : ses temps, ramenés de l'horloge des sons à celle de la lumière.
         let soundNow = uptime()

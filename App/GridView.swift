@@ -77,7 +77,7 @@ struct ColumnView: View {
     @State private var renameRequest = 0
     /// « Intensité 75 % » : l'intensité des projecteurs de la colonne (le CC MIDI n'est pas affiché, voir docs/LEXIQUE.md).
     private func lightValueText(_ column: Column) -> String {
-        let percent = Int((column.level * 100).rounded())
+        let percent = Int((controller.columnLevel(index) * 100).rounded())
         guard controller.isDMXLighting else { return "Intensité \(percent) %" }
         // Mode Projecteurs : le fader a un rôle (Intensité, Couleurs, Strobo), écrit sur la carte.
         let role = DMXFaderRole.role(ofColumn: index, in: controller.currentGrid)
@@ -150,7 +150,8 @@ struct ColumnView: View {
             FaderCardRow(faderWidth: 58, minCompanion: 44) {
                 VerticalFader(
                     name: column.name,
-                    level: Binding(get: { column.level }, set: { controller.setColumnLevel(index, level: $0) }),
+                    // Lu dans le fader lui-même (geste en cours compris) : seul lui se redessine quand il bouge.
+                    level: Binding(get: { controller.columnLevel(index) }, set: { controller.setColumnLevel(index, level: $0) }),
                     hardwareMarker: controller.waitingFaders[index]
                 ) {
                     LevelMeter(column: index).frame(width: 14)
@@ -173,7 +174,7 @@ struct ColumnView: View {
 
     @ViewBuilder
     private func lightContent(_ column: Column, role: DMXFaderRole?) -> some View {
-        let level = Binding(get: { column.level }, set: { controller.setLightFader(column: index, level: $0) })
+        let level = Binding(get: { controller.columnLevel(index) }, set: { controller.setLightFader(column: index, level: $0) })
         switch role {
         case .general?:
             // Intensité lumineuse : la barre des 4 projecteurs à la place du potard, le tempo dessous.
@@ -188,7 +189,7 @@ struct ColumnView: View {
             }
         case .colors?:
             // Couleurs : le rail est un arc-en-ciel recalé sur la couleur du pad ; la couleur en cours à droite.
-            let info = colorFaderInfo(level: column.level)
+            let info = colorFaderInfo(level: controller.columnLevel(index))
             FaderCardRow(faderWidth: 50, minCompanion: 50) {
                 VerticalFader(name: column.name, level: level, valueText: info.value, defaultLevel: 1,
                     hardwareMarker: controller.waitingFaders[index], trackStyle: AnyShapeStyle(info.track), handleColor: info.current) { EmptyView() }
@@ -213,7 +214,7 @@ struct ColumnView: View {
                 hardwareMarker: controller.waitingFaders[index]) {
                 (role == .strobeSpeed ? Icon.flash : Icon.sun).view(size: 16)
                     .foregroundStyle(Surface.lightAccent)
-                    .opacity(0.25 + 0.75 * column.level)
+                    .opacity(0.25 + 0.75 * controller.columnLevel(index))
                     .frame(width: 16, height: density.faderTrackHeight, alignment: .top)
             }
             .opacity(role == DMXFaderRole.none ? 0.5 : 1)

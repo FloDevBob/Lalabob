@@ -18,6 +18,17 @@ struct FaderPickupTests {
         #expect(pickup.waiting == [0: 0.3])
     }
 
+    @Test("Valeurs regroupées : un fader passé par la valeur de l'écran entre deux applications s'accroche")
+    func aFaderThatPassedTheScreenValueHooks() {
+        var pickup = FaderPickup()
+        // Seule la dernière valeur (1) est appliquée, mais le fader est passé par 0,8 en route.
+        let passed = pickup.move(column: 0, to: 1, screen: 0.8, path: 0.1...1)
+        #expect(passed)
+        var other = FaderPickup()
+        let stayedFar = other.move(column: 0, to: 0.4, screen: 0.8, path: 0.1...0.5)
+        #expect(!stayedFar)  // resté loin : ignoré
+    }
+
     @Test func aFaderHooksWhenItGetsCloseToTheScreenValue() {
         var pickup = FaderPickup()
         let hooked3 = pickup.move(column: 0, to: 0.7, screen: 0.8)
