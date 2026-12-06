@@ -3,7 +3,9 @@ import LalabobAudio
 import LalabobModel
 
 /// Formes d'onde calculées une fois puis gardées en mémoire et sur disque (caches de l'app).
-/// La clé tient compte du chemin, de la taille et de la date du fichier : un son remplacé est recalculé.
+/// La clé tient compte du **nom**, de la taille et de la date du fichier : un son remplacé est recalculé, mais le même son
+/// rouvert depuis un autre dossier de travail ne l'est pas (avant le 06/12/2026, la clé contenait le chemin : chaque ouverture
+/// recalculait tout dans un dossier neuf, et le cache grossissait sans fin).
 public actor WaveformStore {
     public static let shared = WaveformStore(
         cacheDirectory: URL.cachesDirectory.appending(path: "Formes d'onde", directoryHint: .isDirectory))
@@ -31,9 +33,12 @@ public actor WaveformStore {
     }
 
     /// « v2 » : l'analyse des MP3 a été corrigée (longueur annoncée peu fiable) ; les formes d'onde déjà en cache, tronquées, sont ignorées.
+    /// « v3 » : le nom du fichier remplace son chemin.
     private func cacheKey(for url: URL, buckets: Int) throws -> String {
+        var url = url
+        url.removeAllCachedResourceValues()  // taille et date relues sur le disque : un son remplacé change de clé
         let values = try url.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
-        let stamp = "v2|\(url.standardizedFileURL.path)|\(values.fileSize ?? 0)|\(values.contentModificationDate?.timeIntervalSince1970 ?? 0)|\(buckets)"
+        let stamp = "v3|\(url.lastPathComponent)|\(values.fileSize ?? 0)|\(values.contentModificationDate?.timeIntervalSince1970 ?? 0)|\(buckets)"
         // FNV-1a 64 bits : stable d'un lancement à l'autre (contrairement à `hashValue`).
         var hash: UInt64 = 0xcbf2_9ce4_8422_2325
         for byte in stamp.utf8 {

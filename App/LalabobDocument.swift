@@ -85,6 +85,7 @@ nonisolated final class LalabobDocument: ReferenceFileDocument {
     private static func makeWorkingDirectory() -> URL {
         let url = URL.cachesDirectory.appending(path: "Spectacles ouverts/\(UUID().uuidString)/Audio", directoryHint: .isDirectory)
         try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        WorkingFolders.shared.register(url.deletingLastPathComponent())  // la purge du lancement n'y touche pas
         return url
     }
 
