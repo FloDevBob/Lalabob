@@ -161,7 +161,7 @@ struct ColumnView: View {
                 RotaryKnob(
                     name: column.name,
                     accent: accentColor(of: column),
-                    value: Binding(get: { column.filter }, set: { controller.setColumnFilter(index, value: $0) }),
+                    value: Binding(get: { controller.columnFilter(index) }, set: { controller.setColumnFilter(index, value: $0) }),
                     onReset: { controller.resetColumnFilter(index) },
                     size: clampSize(min(space.width - 6, space.height - 44), 28, 56)
                 )
@@ -1045,7 +1045,7 @@ struct PadView: View {
     @ViewBuilder
     private func progressBar(_ event: PlaybackEvent?, color: Color) -> some View {
         if let event, event.duration > 0 {
-            TimelineView(.animation(paused: event.state.isPaused)) { _ in
+            TimelineView(.animation(minimumInterval: Motion.liveDisplayInterval, paused: event.state.isPaused)) { _ in
                 GeometryReader { geometry in
                     let elapsed = event.state.elapsed(now: ProcessInfo.processInfo.systemUptime)
                     let fraction = min(max(elapsed.truncatingRemainder(dividingBy: event.duration) / event.duration, 0), 1)

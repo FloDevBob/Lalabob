@@ -130,6 +130,10 @@ public enum Motion {
     public static let value = Animation.smooth(duration: 0.3)
     /// Lueur d'un pad qui s'éteint à l'arrêt du son (jamais à l'allumage : l'attaque reste immédiate).
     public static let glowOut = Animation.easeOut(duration: 0.7)
+    /// Rafraîchissement des affichages qui suivent le son en continu (barres de progression des pads, tête de lecture de
+    /// l'onde, vumètres) : 30 images par seconde suffisent à l'œil et évitent de redessiner à 120 Hz (écran ProMotion)
+    /// chaque pad en lecture (audit de performance du 06/12/2026).
+    public static let liveDisplayInterval: TimeInterval = 1.0 / 30
     /// Entrée dans un sous-niveau d'un panneau (Centre de contrôle › Couleurs des LED) et retour, comme dans Réglages Système.
     public static let pagePush = Animation.smooth(duration: 0.3)
 }

@@ -285,7 +285,7 @@ struct WaveformEditor: View {
             Rectangle().fill(.white).frame(width: 2, height: height).offset(x: x(scrubTime, width) - 1)
                 .allowsHitTesting(false)
         } else if let event, event.state.isActive {
-            TimelineView(.animation(paused: event.state.isPausedState)) { _ in
+            TimelineView(.animation(minimumInterval: Motion.liveDisplayInterval, paused: event.state.isPausedState)) { _ in
                 let elapsed = event.state.elapsedTime(now: ProcessInfo.processInfo.systemUptime)
                 let span = max(end - start, 0.001)
                 let time = start + (clip.loops ? elapsed.truncatingRemainder(dividingBy: span) : min(elapsed, span))
