@@ -116,6 +116,8 @@ public actor MediaVolumeRelay {
             try await target.setVolume(percent: percent)
             lastSent = percent
             onUpdate(.running, percent)
+        } catch is CancellationError {
+            // Remplacé par un volume plus récent (`ScriptLane`) : rien à signaler, le suivant part.
         } catch MediaVolumeError.notAuthorized {
             onUpdate(.notAuthorized, nil)
         } catch MediaVolumeError.failed(let message) {

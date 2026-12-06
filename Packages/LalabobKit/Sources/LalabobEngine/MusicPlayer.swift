@@ -34,6 +34,12 @@ public protocol MusicPlayerControlling: Sendable {
     func snapshot() async throws -> MusicPlayerSnapshot
     func volume() async throws -> Int?
     func setVolume(_ percent: Int) async throws
+    /// Coupe le son de Music (volume à 0) **en urgence** : plan B d'un stop qui n'a pas pris.
+    func mute() async throws
+}
+
+extension MusicPlayerControlling {
+    public func mute() async throws { try await setVolume(0) }
 }
 
 /// Le lecteur réel : AppleScript vers l'app Music, sur la file des scripts (jamais sur le fil principal).
@@ -51,16 +57,17 @@ public actor AppleMusicPlayer: MusicPlayerControlling {
             play (item 1 of lbTracks) with once
             return true
             """
-        return try await MusicScripting.run(script) { $0.booleanValue }
+        return try await MusicScripting.run(script, priority: .urgent, timeout: 3) { $0.booleanValue }
     }
 
-    public func pause() async throws { try await simple("pause") }
-    public func resume() async throws { try await simple("play") }
-    public func stop() async throws { try await simple("stop") }
+    // Gestes de jeu : ils passent avant les volumes et les lectures d'état en attente (`ScriptLane`).
+    public func pause() async throws { try await simple("pause", priority: .urgent) }
+    public func resume() async throws { try await simple("play", priority: .urgent) }
+    public func stop() async throws { try await simple("stop", priority: .urgent) }
 
     public func seek(to seconds: TimeInterval) async throws {
         guard seconds.isFinite else { return }
-        try await simple("set player position to \(max(0, seconds))")
+        try await simple("set player position to \(max(0, seconds))", key: "seek")
     }
 
     public func snapshot() async throws -> MusicPlayerSnapshot {
@@ -75,7 +82,8 @@ public actor AppleMusicPlayer: MusicPlayerControlling {
             end try
             return {lbState, lbID, lbPosition}
             """
-        return try await MusicScripting.run(script) { result in
+        // Une lecture d'état qui attend encore est remplacée par la nouvelle : seule la plus récente compte.
+        return try await MusicScripting.run(script, key: "snapshot", timeout: MusicScripting.playerTimeout) { result in
             let items = result.listItems
             guard items.count == 3 else { return MusicPlayerSnapshot(state: .stopped) }
             let state: MusicPlayerState =
@@ -91,16 +99,18 @@ public actor AppleMusicPlayer: MusicPlayerControlling {
 
     public func volume() async throws -> Int? {
         guard MusicScripting.isRunning else { return nil }
-        return try await MusicScripting.run("get sound volume") { Int($0.int32Value) }
+        return try await MusicScripting.run("get sound volume", key: "getVolume", timeout: MusicScripting.playerTimeout) { Int($0.int32Value) }
     }
 
     public func setVolume(_ percent: Int) async throws {
-        try await simple("set sound volume to \(max(0, min(percent, 100)))")
+        try await simple("set sound volume to \(max(0, min(percent, 100)))", key: "volume")
     }
 
-    private func simple(_ command: String) async throws {
+    public func mute() async throws { try await simple("set sound volume to 0", priority: .urgent) }
+
+    private func simple(_ command: String, priority: ScriptLane.Priority = .normal, key: String? = nil) async throws {
         guard MusicScripting.isRunning else { return }
-        _ = try await MusicScripting.run(command) { _ in 0 }
+        _ = try await MusicScripting.run(command, priority: priority, key: key, timeout: MusicScripting.playerTimeout) { _ in 0 }
     }
 }
 
