@@ -347,6 +347,22 @@ Plan détaillé : `docs/plan-appairage-lumiere.md` ; décision : **ADR 0006** (r
 - **À essayer** : ☐ un son lancé : le bouton de sa colonne clignote ☐ pause : fixe ☐ fin du son ou ■ : fixe ☐ changer de grille : les boutons suivent la grille affichée
   ☐ deux sons dans la même colonne, un s'arrête : clignote encore ☐ si la vélocité 2 ne clignote pas, revenir à la 1.5.0.
 
+### J28 — Apple Music : deux courses entre tâches 🟡 code terminé, essai à faire (branche `j28/concurrence-apple-music`)
+Relecture de la concurrence (06/12/2026, skill `swift-concurrency`) : socle sain (fils temps réel sans allocation ni verrou, acteurs, files d'envoi
+ordonnées) ; deux courses trouvées, toutes deux dans des chemins Apple Music.
+- **Fait** : (1) **pont audio** (`MusicPlaybackCoordinator`) : démarrer, arrêter et relancer la capture passent par une **file** (`onBridgeLane`), chaque
+  opération attend la précédente et relit l'état quand elle s'exécute. Avant, couper « Son de Music par Lalabob » pendant que la capture s'installait passait
+  avant elle : la capture démarrait quand même et **Music restait muet, option coupée** ; un pad lancé pendant l'activation pouvait démarrer **deux** captures.
+  Une relance (changement de sortie) qui échoue débranche maintenant le son de la colonne. (2) **9e fader** (`MediaVolumeRelay`) : les mouvements et
+  l'activation entrent par une seule file (`faderMoved` / `setEnabled` ne lancent plus chacun leur tâche) et **un seul envoyeur** envoie la dernière position,
+  au plus toutes les 66 ms. Avant, deux envois pouvaient partir en même temps et Music finir sur une ancienne position (ex. 90 % fader en bas).
+  Tests écrits d'abord : `MusicBridgeTests` (+3, dont deux qui échouaient avant la correction), `MediaVolumeTests` (+2) ; 924 tests du paquet verts (cible audio
+  non lancée, non touchée) ; app compilée.
+- **Non fait** : scripts AppleScript recompilés à chaque envoi (`MusicScripting.execute`) : à mesurer avec Instruments avant d'y toucher.
+- **À essayer** : ☐ activer puis couper aussitôt « Son de Music par Lalabob » pendant un morceau : Music reste audible ☐ lancer un pad Music juste après avoir
+  activé l'option ☐ changer de sortie audio pendant un morceau avec le pont ☐ 9e fader : monter puis descendre vite jusqu'en bas : Music finit à 0 % ☐ couper / réactiver
+  le 9e fader dans le Centre de contrôle.
+
 ### J26 — Mémoire et disque (lot 2 du plan d'optimisation) 🟡 code terminé, essai à faire (branche `j26/memoire-et-disque`)
 Relevés du 06/12/2026 dans le code et sur le Mac de développement : (1) chaque pad joué une fois gardait sa **voix** (lecteur + nœud de volume et de filtre)
 branchée au moteur toute la soirée, et le fil audio les calculait toutes à chaque cycle, même silencieuses : une charge qui grandit pendant le spectacle ;

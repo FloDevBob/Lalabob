@@ -33,16 +33,26 @@ public protocol MediaVolumeControlling: Sendable {
 public actor MediaVolumeRelay {
     public typealias Update = @Sendable (MediaVolumeStatus, Int?) -> Void
 
+    /// Ce que la session transmet au relais, **dans l'ordre d'arrivée** (une seule file : `faderMoved` et `setEnabled` ne
+    /// lancent pas chacun leur tâche, dont l'ordre d'exécution ne serait pas garanti).
+    private enum Input: Sendable {
+        case moved(Double)
+        case enabled(Bool)
+    }
+
     private let target: any MediaVolumeControlling
     private let minimumInterval: Duration
     private let threshold: Int
     private let onUpdate: Update
     private let clock = ContinuousClock()
+    private nonisolated let inbox: AsyncStream<Input>.Continuation
     private var isEnabled: Bool
     private var lastSent: Int?
     private var lastSendTime: ContinuousClock.Instant?
+    /// Dernière position du fader pas encore envoyée : la dernière gagne.
     private var pending: Int?
-    private var flushTask: Task<Void, Never>?
+    /// Le seul envoyeur : les volumes partent un par un, jamais deux à la fois.
+    private var sender: Task<Void, Never>?
 
     public init(
         target: any MediaVolumeControlling, isEnabled: Bool = true, minimumInterval: Duration = .milliseconds(66), threshold: Int = 2,
@@ -53,7 +63,14 @@ public actor MediaVolumeRelay {
         self.minimumInterval = minimumInterval
         self.threshold = threshold
         self.onUpdate = onUpdate
+        let (stream, continuation) = AsyncStream.makeStream(of: Input.self, bufferingPolicy: .unbounded)
+        self.inbox = continuation
+        Task { [weak self] in
+            for await input in stream { await self?.handle(input) }
+        }
     }
+
+    deinit { inbox.finish() }
 
     /// Conversion du script : 0…1 → 0…100 (partie entière, comme `int(valeur / 127 × 100)`).
     public static func percent(forFader value: Double) -> Int {
@@ -61,47 +78,48 @@ public actor MediaVolumeRelay {
         return Int((clamped * 100).rounded(.down))
     }
 
-    public func setEnabled(_ enabled: Bool) {
-        isEnabled = enabled
-        if !enabled {
-            pending = nil
-            flushTask?.cancel()
-            flushTask = nil
+    /// Active ou coupe le relais. Traité après les mouvements déjà reçus.
+    public nonisolated func setEnabled(_ enabled: Bool) {
+        inbox.yield(.enabled(enabled))
+    }
+
+    /// Le fader a bougé (valeur de 0 à 1). Traité dans l'ordre d'arrivée.
+    public nonisolated func faderMoved(to value: Double) {
+        inbox.yield(.moved(value))
+    }
+
+    private func handle(_ input: Input) {
+        switch input {
+        case .enabled(let enabled):
+            isEnabled = enabled
+            if !enabled { pending = nil }
+        case .moved(let value):
+            guard isEnabled else { return }
+            pending = Self.percent(forFader: value)
+            if sender == nil { sender = Task { await self.drain() } }
         }
     }
 
-    /// Le fader a bougé (valeur de 0 à 1).
-    public func faderMoved(to value: Double) {
-        guard isEnabled else { return }
-        let percent = Self.percent(forFader: value)
-        guard isWorthSending(percent) else { return }
-        let now = clock.now
-        if let last = lastSendTime, now - last < minimumInterval {
-            pending = percent  // la dernière valeur gagne ; elle partira à la fin de l'intervalle
-            if flushTask == nil {
-                let wait = minimumInterval - (now - last)
-                flushTask = Task { [weak self] in
-                    try? await Task.sleep(for: wait)
-                    await self?.flush()
-                }
+    /// Envoie la dernière position, au plus une fois par `minimumInterval`, jusqu'à ce qu'il n'y ait plus rien à envoyer.
+    /// Une position arrivée pendant un envoi (AppleScript prend quelques dizaines de ms) attend son tour : elle ne double pas
+    /// l'envoi en cours et ne peut pas arriver à Music avant lui.
+    private func drain() async {
+        while pending != nil {
+            if let last = lastSendTime {
+                let wait = minimumInterval - (clock.now - last)
+                if wait > .zero { try? await Task.sleep(for: wait) }
             }
-        } else {
+            guard isEnabled, let percent = pending else { break }
             pending = nil
-            Task { await send(percent) }
+            if isWorthSending(percent) { await send(percent) }
         }
+        sender = nil
     }
 
     private func isWorthSending(_ percent: Int) -> Bool {
         guard let lastSent else { return true }
         if percent == lastSent { return false }
         return abs(percent - lastSent) >= threshold || percent == 0 || percent == 100
-    }
-
-    private func flush() async {
-        flushTask = nil
-        guard isEnabled, let percent = pending else { return }
-        pending = nil
-        if isWorthSending(percent) { await send(percent) }
     }
 
     private func send(_ percent: Int) async {

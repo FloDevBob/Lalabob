@@ -63,6 +63,9 @@ public final class MusicPlaybackCoordinator {
     public private(set) var bridgeInfo: ProcessAudioBridge.Info?
     /// La sortie du spectacle qui va jouer (avant que `owner` soit posé, au premier appui).
     @ObservationIgnored private var pendingOwnerOutput: String?
+    /// Dernière opération sur la capture (démarrer, arrêter, relancer). Chacune attend la précédente : sans cela, couper l'option
+    /// pendant qu'une capture s'installe passait avant elle, et la capture démarrait quand même (Music muet, option coupée).
+    @ObservationIgnored private var bridgeChain: Task<Bool, Never>?
     /// Coupures et sauts du tampon depuis le démarrage du pont : chacun s'entend (diagnostic).
     public var bridgeGlitches: (underruns: Int, skips: Int) { (ring.underruns, ring.skips) }
     static let bridgeDefaultsKey = "musicBridgeEnabled"
@@ -126,19 +129,50 @@ public final class MusicPlaybackCoordinator {
         bridgeProblem = nil
         refreshCaptureConflicts()
         Task {
-            if enabled {
-                if await startBridge(), let pad = currentPad {
+            await onBridgeLane { [self] in
+                guard enabled else {
+                    await stopBridgeNow()
+                    return false
+                }
+                guard await startBridgeNow() else { return false }
+                if let pad = currentPad {
                     ring.setGain(1, overFrames: 0)
                     owner?.attachMusicBridge(ring, sampleRate: bridgeRate, pad: pad)
                 }
-            } else {
-                await stopBridge()
+                return true
             }
         }
     }
 
-    /// Démarre la capture si l'option est active ; `true` si le son passe par Lalabob. Refusée : Music joue directement.
+    /// Exécute `operation` quand les opérations précédentes sur la capture sont finies (une file, dans l'ordre des demandes).
+    /// Chacune relit l'état au moment où elle s'exécute (option active ? capture en marche ?), pas au moment de la demande.
+    @discardableResult
+    private func onBridgeLane(_ operation: @escaping @MainActor () async -> Bool) async -> Bool {
+        let previous = bridgeChain
+        let task = Task { @MainActor in
+            _ = await previous?.value
+            return await operation()
+        }
+        bridgeChain = task
+        return await task.value
+    }
+
+    /// Démarre la capture si l'option est active, à son tour dans la file ; `true` si le son passe par Lalabob.
     private func startBridge() async -> Bool {
+        await onBridgeLane { [self] in await startBridgeNow() }
+    }
+
+    /// Défait la capture, à son tour dans la file.
+    private func stopBridge(reason: String? = nil) async {
+        await onBridgeLane { [self] in
+            await stopBridgeNow(reason: reason)
+            return false
+        }
+    }
+
+    /// Démarre la capture si l'option est active ; `true` si le son passe par Lalabob. Refusée : Music joue directement.
+    /// À n'appeler que dans la file (`onBridgeLane`).
+    private func startBridgeNow() async -> Bool {
         guard isBridgeEnabled else { return false }
         if isBridging { return true }
         refreshCaptureConflicts()
@@ -157,8 +191,8 @@ public final class MusicPlaybackCoordinator {
         }
     }
 
-    /// Défait la capture : Music redevient audible tout seul (sa sortie n'est plus coupée).
-    private func stopBridge(reason: String? = nil) async {
+    /// Défait la capture : Music redevient audible tout seul (sa sortie n'est plus coupée). À n'appeler que dans la file.
+    private func stopBridgeNow(reason: String? = nil) async {
         guard isBridging else { return }
         isBridging = false
         await capture.stop()
@@ -171,10 +205,18 @@ public final class MusicPlaybackCoordinator {
         guard isBridging, owner === changed else { return }
         pendingOwnerOutput = uid
         Task {
-            isBridging = false
-            await capture.stop()
-            ring.setGain(1, overFrames: 0)
-            if await startBridge(), let pad = currentPad { owner?.attachMusicBridge(ring, sampleRate: bridgeRate, pad: pad) }
+            await onBridgeLane { [self] in
+                guard isBridging else { return false }  // l'option a été coupée entre-temps
+                isBridging = false
+                await capture.stop()
+                ring.setGain(1, overFrames: 0)
+                guard await startBridgeNow() else {
+                    owner?.detachMusicBridge()  // relance impossible (ou option coupée) : Music joue directement
+                    return false
+                }
+                if let pad = currentPad { owner?.attachMusicBridge(ring, sampleRate: bridgeRate, pad: pad) }
+                return true
+            }
         }
     }
 
@@ -289,7 +331,8 @@ public final class MusicPlaybackCoordinator {
             position = 0
             state = .playing
             self.owner = owner
-            if bridged { owner.attachMusicBridge(ring, sampleRate: bridgeRate, pad: padID) }  // le son va dans la colonne de ce pad
+            // Le son va dans la colonne de ce pad, si la capture tourne encore (l'option a pu être coupée pendant le fondu).
+            if bridged, isBridging { owner.attachMusicBridge(ring, sampleRate: bridgeRate, pad: padID) }
             publish()
             startPolling()
             if wasPlaying {

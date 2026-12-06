@@ -10,13 +10,25 @@ actor FakeCapture: MusicAudioCapturing {
     var refuses = false
     private(set) var starts = 0
     private(set) var stops = 0
+    /// Captures en marche en ce moment (démarrées, pas encore arrêtées) : jamais plus d'une.
+    private(set) var running = 0
+    private(set) var maxRunning = 0
+    /// Temps que met macOS à installer la capture (autorisation, agrégat).
+    private var startDelay: Duration?
     func refuse() { refuses = true }
+    func startSlowly(_ delay: Duration) { startDelay = delay }
     func start(pid: pid_t, outputUID: String?, into ring: AudioRingBuffer) async throws -> ProcessAudioBridge.Info {
+        if let startDelay { try? await Task.sleep(for: startDelay) }
         if refuses { throw ProcessAudioBridge.Failure.tapRefused(-1) }
         starts += 1
+        running += 1
+        maxRunning = max(maxRunning, running)
         return ProcessAudioBridge.Info(sampleRate: 48_000, tapSampleRate: 48_000, skippedBuffers: 0)
     }
-    func stop() async { stops += 1 }
+    func stop() async {
+        stops += 1
+        running = max(0, running - 1)
+    }
 }
 
 @MainActor
@@ -140,6 +152,51 @@ struct MusicBridgeTests {
         rig.music.setBridgeEnabled(false)
         #expect(await waitUntil { await rig.capture.stops == 1 })
         #expect(!rig.music.isBridging)
+    }
+
+    @Test("Activer puis couper pendant que la capture s'installe : le pont finit coupé et Music audible")
+    func disableWhileStarting() async {
+        let rig = await makeRig(bridge: false)
+        await rig.capture.startSlowly(.milliseconds(120))
+        rig.controller.audition(at: GridPosition(column: 0, row: 0))
+        #expect(await waitUntil { await rig.player.plays == ["0A"] })
+        rig.music.setBridgeEnabled(true)
+        try? await Task.sleep(for: .milliseconds(20))  // la capture est en train de s'installer
+        rig.music.setBridgeEnabled(false)
+        try? await Task.sleep(for: .milliseconds(300))
+        #expect(!rig.music.isBridging)
+        #expect(await rig.capture.running == 0, "aucune capture ne reste en marche : Music n'est pas muet")
+        #expect(await self.attached(rig).count <= 1)
+        let commands = await rig.audio.commands
+        if let lastAttach = commands.lastIndex(where: { if case .attachExternal = $0 { true } else { false } }) {
+            #expect(commands[lastAttach...].contains(.detachExternal), "branché puis débranché, pas l'inverse")
+        }
+    }
+
+    @Test("Un pad lancé pendant l'activation du pont : une seule capture, jamais deux en même temps")
+    func startOnceWhileEnabling() async {
+        let rig = await makeRig(bridge: false)
+        await rig.capture.startSlowly(.milliseconds(80))
+        rig.music.setBridgeEnabled(true)
+        rig.controller.audition(at: GridPosition(column: 0, row: 0))
+        #expect(await waitUntil { await self.attached(rig) == [0] })
+        try? await Task.sleep(for: .milliseconds(150))
+        #expect(await rig.capture.starts == 1)
+        #expect(await rig.capture.maxRunning == 1)
+        #expect(rig.music.isBridging)
+    }
+
+    @Test("Changer de sortie puis couper l'option aussitôt : la capture relancée est arrêtée")
+    func outputChangeThenDisable() async {
+        let rig = await makeRig()
+        rig.controller.audition(at: GridPosition(column: 0, row: 0))
+        #expect(await waitUntil { await self.attached(rig) == [0] })
+        await rig.capture.startSlowly(.milliseconds(100))
+        rig.music.outputChanged(to: "autre-sortie", owner: rig.controller)
+        rig.music.setBridgeEnabled(false)
+        try? await Task.sleep(for: .milliseconds(300))
+        #expect(!rig.music.isBridging)
+        #expect(await rig.capture.running == 0)
     }
 
     @Test("Audio Hijack ouvert : avertissement dès l'activation, le pont démarre quand même")
