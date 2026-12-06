@@ -26,10 +26,13 @@ public struct MIDIPort: Identifiable, Hashable, Sendable {
 public struct IncomingMIDI: Sendable {
     public let source: MIDIPortID
     public let events: [MIDIEvent]
+    /// Instant de réception (fil CoreMIDI) : sert à mesurer combien de temps le message a attendu avant d'être traité.
+    public let receivedAt: ContinuousClock.Instant
 
-    public init(source: MIDIPortID, events: [MIDIEvent]) {
+    public init(source: MIDIPortID, events: [MIDIEvent], receivedAt: ContinuousClock.Instant = .now) {
         self.source = source
         self.events = events
+        self.receivedAt = receivedAt
     }
 }
 

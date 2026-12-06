@@ -368,6 +368,25 @@ Music ; l'échec du stop était ignoré (`try?`) et le pad s'éteignait quand m�
 - **À essayer avec Music** : ☐ lancer un morceau, ré-appui : arrêt en fondu, rien ne traîne ☐ Échap pendant un morceau ☐ bouger le 9e fader pendant un fondu
   puis stopper ☐ enchaîner vite plusieurs pads Music puis stopper ☐ Music occupé (télécharger une playlist en même temps) puis stopper ☐ pont audio actif : stop
   ☐ bandeau du plan B (difficile à provoquer : forcer Music à ramer)
+### J23 — Réactivité du contrôleur (lot 1 du plan d'optimisation) 🟡 code terminé, essai sur l'APC à faire (branche `j23/reactivite-controleur`)
+Retour du premier spectacle (05/12/2026, Cabaret de Noël v7, APC mini mk2 + barre DMX) : faders lents à agir, un pad qui ne répondait plus.
+**Cause relevée dans le code** : chaque message de fader passait seul par le fil principal (spectacle réécrit, grille entière redessinée, LED recalculées,
+console DMX reconstruite) ; la file des messages étant sans limite, le retard s'accumulait et un appui attendait derrière tous les mouvements de fader.
+- **Fait (06/12/2026)** : (1) **faders regroupés** (`ControllerSession`) : seule la dernière valeur de chaque fader est appliquée, au plus 60 fois par seconde ;
+  les appuis, stops et changements de grille sont traités sans attendre ; les extrêmes du chemin parcouru servent à la prise en main (`FaderPickup.move(path:)`),
+  le relais vers LightKey garde chaque valeur. (2) **Volume en cours de geste** (`ShowController.liveLevels`, `columnLevel(_:)`, `commitLiveLevels()`) :
+  le son, la lumière et la carte du fader suivent tout de suite ; le spectacle n'est écrit qu'au repos du fader (150 ms), avant toute modification, ⌘Z
+  ou changement de grille (`levelSettleDelay`, réglé par `ShowController.live`). (3) **Fondus sans saut** (`Glide`, durées dans `LiveSmoothing`) :
+  volume de colonne 60 ms (moteur audio, pas de 4 ms), Général 150 ms et Couleurs 200 ms (console DMX, évalués à chaque trame), poignée du fader à l'écran
+  60 ms quand la valeur vient du contrôleur (un glisser à la souris suit sans délai). (4) **Mesure** (`LivePerformance`) : heure de réception de chaque message
+  (`IncomingMIDI.receivedAt`), repères Instruments « Attente contrôleur », « Appui pad », « Faders appliqués » ; journal `performance` au-delà de 30 ms d'attente.
+  Tests : `GlideTests` (6), `ControllerResponsivenessTests` (4, dont « 130 valeurs de fader puis un appui »), `LiveLevelTests` (6), `LightConsoleTests` (+2), `FaderPickupTests` (+1).
+- **Pas fait (lots suivants)** : 9e fader et Apple Music (lot 3) ; voix qui restent branchées après l'arrêt, copies de travail jamais effacées
+  (15 Go dans les caches sur le Mac de développement) (lot 2) ; volume du pad (jauge du panneau du bas) sans glissement.
+- **À essayer sur l'APC** : ☐ monter / descendre vite un fader en jouant : le son suit sans retard ni clac ☐ bouger deux faders et appuyer sur des pads en même
+  temps : chaque appui part tout de suite ☐ fader 7 / 8 en mode Projecteurs : intensité et couleurs glissent sans à-coup ☐ changer de grille puis reprendre un fader
+  (prise en main) ☐ ⌘Z après un geste de fader ☐ ⌘S juste après un geste : le volume est enregistré ☐ journal : `log stream --predicate 'subsystem == "fr.lalabob.app" AND category == "performance"'`
+  ne dit rien en jeu normal ☐ les durées (60 / 150 / 200 ms) conviennent.
 
 ## Risques suivis
 

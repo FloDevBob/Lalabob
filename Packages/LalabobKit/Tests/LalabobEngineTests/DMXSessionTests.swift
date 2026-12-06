@@ -231,7 +231,8 @@ struct DMXSessionTests {
         rig.controller.moveHardwareFader(column: 6, value: 0.5)  // rejoint la valeur de l'écran : il prend la main
         rig.controller.moveHardwareFader(column: 6, value: 0.2)
         #expect(abs((rig.session.console?.master ?? 0) - Gain.faderLevel(0.2)) < 0.001)
-        #expect(rig.frame()[2] == UInt8((255 * Gain.faderLevel(0.2)).rounded()))
+        // Le gradateur glisse vers la nouvelle valeur (`LiveSmoothing.lightIntensity`) : on lit la trame une fois arrivé.
+        #expect(rig.frame(after: LiveSmoothing.lightIntensity)[2] == UInt8((255 * Gain.faderLevel(0.2)).rounded()))
     }
 
     @Test("Un seul Général pour le spectacle : changer de grille ne change pas la lumière")

@@ -135,6 +135,14 @@ public final class ShowController {
     /// (prise en main progressive, `FaderPickup`) ; l'interface en fait un repère sur la carte de la colonne.
     public private(set) var waitingFaders: [Int: Double] = [:]
     @ObservationIgnored private var faderPickup = FaderPickup()
+    /// Volume de chaque colonne de la grille affichée **pendant un geste** (fader physique ou à l'écran), pas encore écrit dans
+    /// le spectacle. Un objet par colonne : seule la carte du fader qui bouge se redessine, pas toute la grille. Le spectacle
+    /// est écrit quand le fader reste immobile `levelSettleDelay`, ou avant toute autre modification, un changement de grille.
+    public let liveLevels: [LiveLevel] = (0..<PadGrid.size).map { _ in LiveLevel() }
+    /// Immobilité avant d'écrire le volume dans le spectacle ; `nil` = écrit à chaque mouvement (tests, aperçus). La fenêtre
+    /// d'un document règle `LiveSmoothing.levelSettle`.
+    @ObservationIgnored public var levelSettleDelay: Duration?
+    @ObservationIgnored private var levelSettleTask: Task<Void, Never>?
     @ObservationIgnored var lightFaderHandler: (@MainActor (_ column: Int, _ level: Double) -> Void)?
     /// Appelé après chaque changement du spectacle (le document en garde une copie pour l'enregistrer).
     @ObservationIgnored public var onShowChange: (@MainActor (Show) -> Void)?
@@ -271,6 +279,7 @@ public final class ShowController {
 
     public func selectGrid(at index: Int) {
         guard show.grids.indices.contains(index) else { return }
+        commitLiveLevels()  // le geste en cours appartient à la grille qu'on quitte
         selectedGridIndex = index
         syncColumnLevels()
         syncHardwareFaders()
@@ -689,12 +698,13 @@ public final class ShowController {
     /// Fader **physique** déplacé (0…1). Tant qu'il n'a pas rejoint la valeur affichée (après un changement d'onglet, par
     /// exemple), il est ignoré : le volume ne saute pas. Renvoie `true` si la colonne a suivi.
     @discardableResult
-    public func moveHardwareFader(column: Int, value: Double) -> Bool {
+    public func moveHardwareFader(column: Int, value: Double, path: ClosedRange<Double>? = nil) -> Bool {
         guard (0..<PadGrid.size).contains(column), value.isFinite else { return false }
         // Colonne Music : un fader seulement quand le son de Music passe par Lalabob (pont audio) ; sinon le mouvement est ignoré.
         guard currentGrid.columns[column].kind != .music || musicPlayer?.isBridgeEnabled == true else { return false }
         let value = Gain.faderLevel(value)
-        let applied = faderPickup.move(column: column, to: value, screen: currentGrid.columns[column].level)
+        let path = path.map { Gain.faderLevel($0.lowerBound)...Gain.faderLevel($0.upperBound) }
+        let applied = faderPickup.move(column: column, to: value, screen: columnLevel(column), path: path)
         if applied { applyColumnLevel(column, level: value) }
         publishWaitingFaders()
         return applied
@@ -706,9 +716,47 @@ public final class ShowController {
         syncHardwareFaders()
     }
 
+    /// Volume (0…1) d'une colonne de la grille affichée tel qu'on l'entend et qu'on le voit : celui du geste en cours, sinon
+    /// celui du spectacle.
+    public func columnLevel(_ column: Int) -> Double {
+        guard (0..<PadGrid.size).contains(column) else { return 0 }
+        return liveLevels[column].value ?? currentGrid.columns[column].level
+    }
+
     private func applyColumnLevel(_ column: Int, level: Double) {
         guard (0..<PadGrid.size).contains(column) else { return }
         let level = Gain.faderLevel(level)
+        if let levelSettleDelay {
+            // Pendant le geste : le son, la lumière et la carte du fader suivent ; le spectacle attend que le fader s'arrête.
+            if liveLevels[column].value != level { liveLevels[column].value = level }
+            levelSettleTask?.cancel()
+            levelSettleTask = Task { [weak self] in
+                try? await Task.sleep(for: levelSettleDelay)
+                guard !Task.isCancelled else { return }
+                self?.commitLiveLevels()
+            }
+        } else {
+            storeColumnLevel(column, level: level)
+        }
+        if currentGrid.columns[column].kind != .light {  // son, mixte, ou Music (pont audio)
+            commands.yield(.level(column: column, level: level))
+        } else {
+            lightingChangeHandler?()  // mode DMX : le fader d'une colonne lumière règle la console (rôle de la colonne)
+        }
+    }
+
+    /// Écrit dans le spectacle le volume des gestes en cours (fader immobile, autre modification, changement de grille).
+    /// Le son et la lumière ont déjà suivi : rien n'est renvoyé au moteur.
+    public func commitLiveLevels() {
+        levelSettleTask?.cancel()
+        levelSettleTask = nil
+        let pending = liveLevels.enumerated().compactMap { index, live in live.value.map { (index, $0) } }
+        guard !pending.isEmpty else { return }
+        for live in liveLevels where live.value != nil { live.value = nil }
+        for (column, level) in pending { storeColumnLevel(column, level: level) }
+    }
+
+    private func storeColumnLevel(_ column: Int, level: Double) {
         if Show.hasSharedLevel(show.grids[selectedGridIndex].columns[column].kind) {
             show.setSharedColumnLevel(level, column: column)  // le volume d'une colonne son vaut pour toutes les grilles
         } else {
@@ -717,11 +765,6 @@ public final class ShowController {
         if show.isSharedLightColumn(column) { show.propagateSharedLight(from: selectedGridIndex) }
         if isDMXLighting { show.alignDMXFaders(from: selectedGridIndex, column: column) }
         onShowChange?(show)
-        if show.grids[selectedGridIndex].columns[column].kind != .light {  // son, mixte, ou Music (pont audio)
-            commands.yield(.level(column: column, level: level))
-        } else {
-            lightingChangeHandler?()  // mode DMX : le fader d'une colonne lumière règle la console (rôle de la colonne)
-        }
     }
 
     /// Filtre DJ d'une colonne son de la grille affichée (potard de la carte de volume) : −1 passe-bas, 0 neutre, +1
@@ -793,7 +836,7 @@ public final class ShowController {
 
     /// Les niveaux affichés ont pu changer : un fader physique n'est accroché que s'il y est encore.
     private func syncHardwareFaders() {
-        faderPickup.sync(screenLevels: currentGrid.columns.map(\.level))
+        faderPickup.sync(screenLevels: (0..<PadGrid.size).map(columnLevel))
         publishWaitingFaders()
     }
 
@@ -828,6 +871,9 @@ public final class ShowController {
 
     /// Remplace le spectacle ouvert (relecture d'un document).
     public func replaceShow(_ newShow: Show) {
+        levelSettleTask?.cancel()  // le geste en cours portait sur l'ancien spectacle
+        levelSettleTask = nil
+        for live in liveLevels where live.value != nil { live.value = nil }
         var newShow = newShow
         newShow.shareColumnLevels(preferring: 0)
         show = newShow
@@ -892,6 +938,7 @@ public final class ShowController {
     @discardableResult
     func commit(_ actionName: String, allowedWhenLocked: Bool = false, _ change: (inout Show, Int) -> Bool) -> Bool {
         guard allowedWhenLocked || !refuseWhileLocked() else { return false }
+        commitLiveLevels()  // une modification part du spectacle à jour
         var updated = show
         guard change(&updated, selectedGridIndex) else { return false }
         // Colonnes lumière communes : la modification faite dans la grille affichée vaut pour toutes les grilles.
@@ -902,6 +949,7 @@ public final class ShowController {
     }
 
     private func apply(_ newShow: Show, actionName: String) {
+        commitLiveLevels()  // ⌘Z / ⇧⌘Z arrivent ici sans passer par `commit`
         let previous = show
         // Le volume des colonnes est un réglage de jeu, hors annulation : ⌘Z ne le ramène pas en arrière, et une grille ou une
         // colonne son qui apparaît prend le volume commun.
