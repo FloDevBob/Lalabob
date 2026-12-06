@@ -28,6 +28,15 @@ final class AppLifecycle: NSObject, NSApplicationDelegate {
     /// rend le comportement habituel de macOS.
     func applicationWillFinishLaunching(_ notification: Notification) {
         UserDefaults.standard.register(defaults: ["NSShowAppCentricOpenPanelInsteadOfUntitledFile": !Welcome.showsAtLaunch])
+        // Dossiers de travail laissés par les lancements précédents (rien ne les efface quand on quitte) : en arrière-plan.
+        Task.detached(priority: .background) {
+            for parent in [WorkingFolders.openShowsParent, WorkingFolders.trainingParent] {
+                WorkingFolders.shared.purge(parent)
+            }
+            // Caches dont la clé a changé (lot 2 du plan d'optimisation) : vidés une fois.
+            CacheVersions.resetIfOutdated(URL.cachesDirectory.appending(path: "Tempos"), version: CacheVersions.tempos)
+            CacheVersions.resetIfOutdated(URL.cachesDirectory.appending(path: "Formes d'onde"), version: CacheVersions.waveforms)
+        }
     }
 
     func applicationShouldOpenUntitledFile(_ sender: NSApplication) -> Bool {

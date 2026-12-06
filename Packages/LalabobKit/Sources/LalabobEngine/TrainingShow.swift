@@ -12,6 +12,7 @@ public enum TrainingShow {
     public static func freshCopy(of source: URL, in parent: URL, fileManager: FileManager = .default) throws -> URL {
         let folder = parent.appending(path: UUID().uuidString, directoryHint: .isDirectory)
         try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
+        WorkingFolders.shared.register(folder)  // ouverte dans ce lancement : la purge n'y touche pas
         let copy = folder.appending(path: documentName, directoryHint: .isDirectory)
         try fileManager.copyItem(at: source, to: copy)
         return copy

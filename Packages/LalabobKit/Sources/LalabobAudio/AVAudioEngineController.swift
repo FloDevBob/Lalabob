@@ -70,6 +70,12 @@ public actor AVAudioEngineController: AudioEngineControlling {
     /// Sons pas encore chargés (le chargement continue en arrière-plan).
     public var pendingLoadCount: Int { pendingLoads.count }
     private var voices: [Pad.ID: Voice] = [:]
+    /// Une voix (lecteur + nœud de volume et de filtre) arrêtée depuis ce délai est débranchée du moteur (lot 2 du plan
+    /// d'optimisation) : avant, chaque pad joué une fois gardait la sienne branchée toute la soirée, et le fil audio les
+    /// calculait toutes à chaque cycle, même silencieuses. `nil` = jamais. Un pad relancé entre-temps garde la sienne.
+    private let idleVoiceLifetime: TimeInterval?
+    /// Voix branchées en ce moment (diagnostic, tests).
+    public var voiceCount: Int { voices.count }
     private var nextGeneration = 0
     private var selectedOutputUID: String?
     private var configurationObserver: NSObjectProtocol?
@@ -118,9 +124,12 @@ public actor AVAudioEngineController: AudioEngineControlling {
 
     /// `loadsProgressively` : charge les sons petit à petit après `configure` (par défaut en temps réel) ; sinon tout est
     /// chargé dans `configure` (par défaut hors ligne : les tests restent déterministes).
-    public init(output: Output = .system, preloadLimit: TimeInterval = 30, loadsProgressively: Bool? = nil) {
+    public init(
+        output: Output = .system, preloadLimit: TimeInterval = 30, loadsProgressively: Bool? = nil, idleVoiceLifetime: TimeInterval? = 20
+    ) {
         (events, continuation) = AsyncStream.makeStream(of: PlaybackEvent.self, bufferingPolicy: .unbounded)
         self.preloadLimit = preloadLimit
+        self.idleVoiceLifetime = idleVoiceLifetime
         if let loadsProgressively {
             self.loadsProgressively = loadsProgressively
         } else if case .offline = output {
@@ -639,6 +648,22 @@ public actor AVAudioEngineController: AudioEngineControlling {
     private func emit(_ pad: Pad.ID) {
         guard let voice = voices[pad] else { return }
         continuation.yield(PlaybackEvent(pad: pad, state: voice.state, duration: entries[pad]?.timing.duration ?? 0))
+        if case .idle = voice.state { scheduleRelease(pad, generation: voice.generation) }
+    }
+
+    /// Le son de ce pad vient de s'arrêter : sa voix sera débranchée dans `idleVoiceLifetime`, s'il n'est pas relancé d'ici là.
+    private func scheduleRelease(_ pad: Pad.ID, generation: Int) {
+        guard let idleVoiceLifetime else { return }
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(idleVoiceLifetime))
+            await self?.releaseIdleVoice(pad, generation: generation)
+        }
+    }
+
+    private func releaseIdleVoice(_ pad: Pad.ID, generation: Int) {
+        // Relancée (autre génération), en lecture, en pause ou encore dans son fondu d'arrêt : on n'y touche pas.
+        guard let voice = voices[pad], voice.generation == generation, !voice.state.isActive, voice.offlineFade == nil else { return }
+        dropVoice(pad)  // arrêtée : aucun événement de plus
     }
 
     // MARK: - Planification

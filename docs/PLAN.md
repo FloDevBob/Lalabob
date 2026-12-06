@@ -347,6 +347,22 @@ Plan détaillé : `docs/plan-appairage-lumiere.md` ; décision : **ADR 0006** (r
 - **À essayer** : ☐ un son lancé : le bouton de sa colonne clignote ☐ pause : fixe ☐ fin du son ou ■ : fixe ☐ changer de grille : les boutons suivent la grille affichée
   ☐ deux sons dans la même colonne, un s'arrête : clignote encore ☐ si la vélocité 2 ne clignote pas, revenir à la 1.5.0.
 
+### J26 — Mémoire et disque (lot 2 du plan d'optimisation) 🟡 code terminé, essai à faire (branche `j26/memoire-et-disque`)
+Relevés du 06/12/2026 dans le code et sur le Mac de développement : (1) chaque pad joué une fois gardait sa **voix** (lecteur + nœud de volume et de filtre)
+branchée au moteur toute la soirée, et le fil audio les calculait toutes à chaque cycle, même silencieuses : une charge qui grandit pendant le spectacle ;
+(2) **197 dossiers de travail** (15 Go) dans `Caches/Spectacles ouverts` et 755 Mo de copies du spectacle d'entraînement : chaque spectacle efface le sien
+en se fermant, mais rien ne le fait quand on quitte l'app ; (3) le cache des **formes d'onde** avait, comme celui des tempos (J25), le chemin du dossier de
+travail dans sa clé : tout était recalculé à chaque ouverture et le cache grossissait (1 192 entrées).
+- **Fait** : (1) une voix arrêtée depuis **20 s** est débranchée (`AVAudioEngineController.idleVoiceLifetime`, `voiceCount`) ; un son en lecture ou en pause n'est
+  jamais touché, un pad relancé entre-temps garde la sienne, un pad débranché rejoue normalement (voix recréée à l'appui, comme au premier appui).
+  (2) **`WorkingFolders`** : chaque spectacle ouvert et chaque copie d'entraînement déclarent leur dossier ; au lancement, en arrière-plan, les dossiers
+  non déclarés et inchangés depuis 5 minutes sont effacés. (3) Clé des formes d'onde = **nom**, taille, date (« v3 ») ; **`CacheVersions`** vide une fois les
+  caches dont la clé a changé (tempos → 2, formes d'onde → 3). Tests : `IdleVoiceTests` (3), `WorkingFoldersTests` (2), `CacheVersionsTests` (1).
+- **À savoir** : le vidage du cache des tempos suppose la nouvelle clé du J25 : **fusionner #47 avant cette PR** (sinon le cache des tempos recommence à grossir
+  jusqu'à la fusion de #47). Le premier lancement recalcule les formes d'onde affichées et, avec #47, les tempos.
+- **À essayer** : ☐ premier lancement : `Caches/Spectacles ouverts` ne garde que le spectacle ouvert (≈ 15 Go libérés sur ce Mac) ☐ un spectacle ouvert depuis
+  le Finder pendant la purge s'ouvre normalement ☐ jouer un pad, attendre 30 s, le rejouer : il part sans délai audible ☐ longue session (1 h) : charge du
+  processeur stable ☐ visite guidée : « Essayer maintenant » ouvre toujours le spectacle d'entraînement.
 ### J25 — Ouverture rapide (lot du plan d'optimisation) 🟡 code terminé, essai sur un gros spectacle à faire (branche `j25/ouverture-rapide`)
 Constat du 06/12/2026 (spectacle de 350 Mo, plus de 200 pads, version Debug) : à l'ouverture, un appui sur le contrôleur sélectionnait le pad sans le jouer ;
 au bout d'environ 40 s, **tous les appuis partaient d'un coup**. Causes mesurées : (1) le **cache des tempos** avait le chemin du fichier dans sa clé ; chaque
