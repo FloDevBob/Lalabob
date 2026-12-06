@@ -28,8 +28,19 @@ public final class MusicPlaybackCoordinator {
     public var stopAllFadeDuration: TimeInterval = 0.3
     /// Fréquence de lecture de l'état de Music (position, fin du morceau).
     public var pollInterval: Duration = .milliseconds(250)
-    /// Intervalle entre deux pas de volume pendant un fondu.
-    public var rampStep: TimeInterval = 0.05
+    /// Intervalle entre deux pas de volume pendant un fondu (10 par seconde : Music n'en suit pas davantage).
+    public var rampStep: TimeInterval = 0.1
+    /// Un pas de volume plus lent que ceci : Music traîne, le fondu est abandonné (le stop part tout de suite).
+    public var slowStepLimit: TimeInterval = 0.5
+    /// Stop vérifié : essais d'arrêt (chacun suivi d'une lecture de l'état) avant de passer au plan B.
+    public var stopAttempts = 3
+    public var stopRetryDelay: TimeInterval = 0.3
+    /// Plan B : Music n'a pas voulu s'arrêter. Le son est coupé, puis l'arrêt est réessayé toutes les `rescueInterval`
+    /// secondes, `rescueAttempts` fois.
+    public var rescueInterval: TimeInterval = 1
+    public var rescueAttempts = 10
+    /// Plan B en cours : Music ne s'est pas encore arrêté (son coupé). Le panneau peut l'afficher.
+    public private(set) var isRescuing = false
 
     /// **Pont audio** (ADR 0011) : le son de Music est capté (Music devient muet) et joué par Lalabob dans la colonne du morceau
     /// (fader, filtre, vumètre, sortie de Lalabob ; fondus lissés). Désactivé par défaut ; mémorisé sur ce Mac.
@@ -81,6 +92,7 @@ public final class MusicPlaybackCoordinator {
     @ObservationIgnored private var polling: Task<Void, Never>?
     /// Chaque geste invalide les gestes précédents encore en cours (un appui rapide après un autre gagne).
     @ObservationIgnored private var generation = 0
+    @ObservationIgnored private var rescueToken = 0
 
     public init(
         player: any MusicPlayerControlling, capture: any MusicAudioCapturing = ProcessAudioBridge(), defaults: UserDefaults = .standard,
@@ -257,7 +269,7 @@ public final class MusicPlaybackCoordinator {
             if let previousPad { previousOwner?.applyMusicPlayback(PlaybackEvent(pad: previousPad, state: .idle, duration: 0)) }
             clear(publishing: false)
             do {
-                if !wasPlaying { try await player.setVolume(full) }
+                if !wasPlaying { try? await player.setVolume(full) }  // remet aussi le son coupé par un plan B
                 guard try await player.play(trackID: track.persistentID) else {
                     try? await player.setVolume(full)
                     owner.showMusicNotice("« \(track.title) » n'est plus dans la bibliothèque de Music : remplacez le morceau.")
@@ -310,21 +322,71 @@ public final class MusicPlaybackCoordinator {
         }
     }
 
+    /// Stop (pad, colonne, Échap) : fondu de sortie, arrêt **vérifié** (Music relu après l'ordre), et plan B si Music ne
+    /// s'arrête pas : le son est coupé tout de suite, l'arrêt est réessayé en arrière-plan, un bandeau le dit.
     private func stopCurrent(fade: TimeInterval) {
         generation += 1
         let gen = generation
         transition?.cancel()
         let wasPlaying = state == .playing
+        let owner = self.owner
+        // Le volume à rendre après l'arrêt vient de ce que Lalabob sait déjà : on ne redemande rien à Music avant le stop.
+        let full = faderTarget ?? lastFullVolume
         transition = Task {
-            let full = await fullVolume()
             if wasPlaying, fade > 0 {
                 if isBridging { await bridgeFade(to: 0, over: fade) } else { await ramp(to: { 0 }, over: fade, gen) }
             }
             guard gen == generation else { return }
-            try? await player.stop()
-            try? await player.setVolume(faderTarget ?? full)  // Music garde son volume pour la suite
-            clear(publishing: true)
+            let stopped = await stopVerified()
+            guard gen == generation else { return }
+            clear(publishing: true)  // on a demandé l'arrêt : le pad s'éteint, quoi que fasse Music
+            if stopped {
+                try? await player.setVolume(faderTarget ?? full)  // Music garde son volume pour la suite
+            } else {
+                await rescue(full: full, gen: gen, owner: owner)
+            }
         }
+    }
+
+    /// Envoie le stop et relit l'état de Music ; recommence `stopAttempts` fois. `true` si Music ne joue plus.
+    private func stopVerified() async -> Bool {
+        for attempt in 0..<max(1, stopAttempts) {
+            if attempt > 0 { try? await Task.sleep(for: .seconds(stopRetryDelay)) }
+            do {
+                try await player.stop()
+            } catch {
+                // Music ne répond pas (délai dépassé) ou refuse : plan B tout de suite, sans relire son état.
+                return !(await player.isRunning())
+            }
+            if let snapshot = try? await player.snapshot(), snapshot.state != .playing { return true }
+            if !(await player.isRunning()) { return true }  // Music fermé (ou quitté de force) : plus rien ne joue
+        }
+        return false
+    }
+
+    /// Plan B : Music joue encore malgré le stop. Le son est coupé (pont audio : dans Lalabob, sans attendre Music ;
+    /// sinon volume de Music à 0), puis l'arrêt est réessayé ; un nouveau morceau lancé entre-temps l'emporte.
+    private func rescue(full: Int, gen: Int, owner: ShowController?) async {
+        rescueToken += 1
+        let token = rescueToken
+        isRescuing = true
+        defer { if rescueToken == token { isRescuing = false } }
+        if isBridging { ring.setGain(0, overFrames: 0) }  // le son passe par Lalabob : coupé sans attendre Music
+        try? await player.mute()
+        owner?.showMusicNotice("Apple Music ne répond pas : son coupé, l'arrêt est réessayé…")
+        for _ in 0..<max(1, rescueAttempts) {
+            try? await Task.sleep(for: .seconds(rescueInterval))
+            guard gen == generation else { return }  // un autre geste a pris la main (il remet le volume)
+            if await stopVerified() {
+                guard gen == generation else { return }
+                try? await player.setVolume(faderTarget ?? full)
+                owner?.showMusicNotice("Apple Music est arrêté.")
+                return
+            }
+        }
+        guard gen == generation else { return }
+        owner?.showMusicNotice(
+            "Apple Music ne s'arrête pas : son coupé (volume de Music à 0). Arrêtez la lecture dans Music, ou quittez Music.")
     }
 
     /// Le volume « plein » d'où partent et où reviennent les fondus : celui du 9e fader, sinon celui de Music (jamais 0).
@@ -335,19 +397,25 @@ public final class MusicPlaybackCoordinator {
     }
 
     /// Fait glisser le volume de Music vers `target` (relu à chaque pas : le 9e fader peut la changer) en `duration` secondes.
+    /// Calé sur l'horloge : si Music répond lentement, le fondu fait moins de pas mais dure toujours `duration` ; un pas
+    /// plus lent que `slowStepLimit` l'abandonne (la suite, un stop par exemple, part sans attendre).
     private func ramp(to target: @escaping () -> Int, over duration: TimeInterval, _ gen: Int) async {
+        let readStart = ProcessInfo.processInfo.systemUptime
         let start = (try? await player.volume()) ?? target()
-        let steps = max(1, Int((duration / rampStep).rounded()))
+        guard ProcessInfo.processInfo.systemUptime - readStart <= slowStepLimit else { return }  // Music traîne : pas de fondu
         isFading = true
         defer { if gen == generation { isFading = false } }
-        for step in 1...steps {
-            guard gen == generation, !Task.isCancelled else { return }
-            let fraction = Double(step) / Double(steps)
+        let began = ProcessInfo.processInfo.systemUptime
+        while gen == generation, !Task.isCancelled {
+            let elapsed = ProcessInfo.processInfo.systemUptime - began
+            let fraction = duration > 0 ? min(elapsed / duration, 1) : 1
             let value = Int((Double(start) + Double(target() - start) * fraction).rounded())
+            let stepStart = ProcessInfo.processInfo.systemUptime
             try? await player.setVolume(value)
+            if fraction >= 1 { break }
+            if ProcessInfo.processInfo.systemUptime - stepStart > slowStepLimit { break }  // Music traîne : on n'attend plus
             try? await Task.sleep(for: .seconds(rampStep))
         }
-        isFading = false
     }
 
     // MARK: Suivi de Music
