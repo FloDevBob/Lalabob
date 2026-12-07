@@ -20,8 +20,9 @@ et on agit sans chercher. On lâche Shift : la vraie grille revient, rien n'a bo
 
 ## Écran
 
-- La grille est remplacée par la vue, avec une **notification orangée** en haut de la fenêtre (rond ▶, « Pads en cours de lecture »,
-  le compte, « Relâchez Shift pour revenir à la grille »). Pas d'animation de glissement des pads :
+- **Barre verte à la place des en-têtes de colonnes** (piste A de la maquette https://claude.ai/artifact/GoPWqA8kz9E3yimNo7hK6z, choisie le 08/12/2026) :
+  même hauteur (30 pt), rien ne bouge ; rond ▶, vumètre de 4 barres, « Pads en cours de lecture », le compte, « Relâchez ⇧ Shift pour revenir ».
+  Entrée et sortie en fondu (0,25 s), comme les pads.
   un changement net, pour qu'on voie tout de suite qu'on est dans un autre mode.
 - Un pad garde sa couleur, son titre, sa barre de progression et son état (lecture ou pause), plus une petite pastille avec le
   **numéro de sa grille** quand ce n'est pas la grille affichée.

@@ -305,7 +305,7 @@ Plan détaillé : `docs/plan-appairage-lumiere.md` ; décision : **ADR 0006** (r
   Shift tenu 0,3 s sans autre appui → `ShowController.openNowPlaying()` : les sons en cours (lecture ou pause) **de toutes les grilles**, en haut
   de leur colonne (grille affichée d'abord), figés jusqu'au relâchement (un son arrêté garde sa place) ; pads lumière exclus ; plus de 8 : « +N ».
   Appui sur un pad = vrai pad (son ou morceau, pas la lumière) ; bouton rouge = arrête la colonne de la vue, toutes grilles ; LED et boutons stop
-  suivent la vue. Écran : notification orangée et pastilles « G2 » (`NowPlayingBanner`, `PadsPager.nowPlayingPage`). Débrancher, changer de fenêtre :
+  suivent la vue. Écran : **barre verte à la place des en-têtes de colonnes** (piste A de la maquette, `NowPlayingHeaderBar`), pastilles « G2 », fondu de 0,25 s (`PadsPager.nowPlayingPage`). Débrancher, changer de fenêtre :
   la vue se ferme. 10 tests (`NowPlayingTests`). **À essayer** : ☐ Shift tenu avec des sons sur 2 grilles ☐ relancer / arrêter depuis la vue
   ☐ bouton rouge ☐ Shift + bouton de scène : pas de vue ☐ lisibilité de la notification à 1320 pt.
 - **Canal LightKey par grille (25/11/2026, branche `j9/canal-par-grille`, fiche 01)** ✅ code, essai réel à faire.

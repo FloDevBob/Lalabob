@@ -12,6 +12,7 @@ import os
 /// verrouillée, ces commandes sont refusées par `ShowController` avec un message.
 struct GridView: View {
     @Environment(ShowController.self) private var controller
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -21,6 +22,13 @@ struct GridView: View {
                     .frame(maxWidth: .infinity)
             }
         }
+        // Vue « Pads en cours » (Shift tenu sur l'APC) : la barre verte prend la place exacte des en-têtes de colonnes.
+        .overlay(alignment: .top) {
+            if controller.nowPlaying != nil {
+                NowPlayingHeaderBar().transition(.opacity)
+            }
+        }
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: controller.nowPlaying == nil)
         .focusable()
         .focusEffectDisabled()
         .focused($focused)
@@ -363,6 +371,7 @@ struct ColumnView: View {
                     .foregroundStyle(Surface.textTertiary)
             }
             .frame(height: 30)
+            .opacity(controller.nowPlaying == nil ? 1 : 0)  // vue « Pads en cours » : la barre verte est à sa place
             // Liseré de type sous l'en-tête (dans la hauteur de l'en-tête : les pads ne bougent pas) : discret pour un son,
             // ambre plein pour la lumière, ambre pointillé pour son et lumière.
             .overlay(alignment: .bottom) { ColumnKindRule(kind: column.kind) }
@@ -431,11 +440,14 @@ struct PadsPager: View {
     }
 
     var body: some View {
+        // Fondu entre la vraie grille et la vue « Pads en cours » (animation posée par `GridView`).
         if let view = controller.nowPlaying {
             nowPlayingPage(view)
                 .frame(height: height)
+                .transition(.opacity)
         } else {
             pager
+                .transition(.opacity)
         }
     }
 
@@ -451,7 +463,7 @@ struct PadsPager: View {
                             if entry.gridIndex != controller.selectedGridIndex {
                                 Text("G\(entry.gridIndex + 1)")
                                     .font(.system(size: 10, weight: .bold).monospacedDigit())
-                                    .foregroundStyle(Color.black.opacity(0.85))
+                                    .foregroundStyle(Surface.nowPlayingInk)
                                     .padding(.horizontal, 5)
                                     .padding(.vertical, 1.5)
                                     .background(Surface.nowPlayingAccent, in: .capsule)
@@ -472,7 +484,7 @@ struct PadsPager: View {
             if let hidden = view.overflow[column] {
                 Text("+\(hidden) en cours")
                     .font(.system(size: 10.5, weight: .bold))
-                    .foregroundStyle(Color.black.opacity(0.85))
+                    .foregroundStyle(Surface.nowPlayingInk)
                     .padding(.horizontal, 7)
                     .padding(.vertical, 2)
                     .background(Surface.nowPlayingAccent, in: .capsule)

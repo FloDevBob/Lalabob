@@ -142,11 +142,12 @@ Choisi par spectacle (Spectacle › Réglages lumière…, ou capsule d'état �
 À droite, carte ambre **Découvrir Lalabob** (Commencer la visite, Spectacle d'entraînement), puis une liste des 3 **spectacles récents** (vignette 40 pt = aperçu 8 × 8 de la 1re grille). Tous les boutons font 32 pt de haut.
 
 ### Vue « En cours » (Shift tenu sur l'APC, 08/12/2026, `docs/plan-vue-en-cours.md`)
-Après 0,3 s de Shift tenu sans autre appui : une **notification orangée** (`Surface.nowPlayingAccent`, #FF8A3D) descend en haut de la fenêtre —
-rond orange avec ▶ plein, « Pads en cours de lecture », le compte (« 3 en lecture, 1 en pause · sur 2 grilles »), puis l'aide (« Pad : relancer
-ou arrêter · Bouton rouge : arrêter la colonne / Relâchez Shift pour revenir à la grille »). Les pads de la grille sont remplacés par les sons en cours
-de toutes les grilles, en haut de leur colonne, avec lueur et progression ; pastille orange « G2 » sur un son d'une autre grille ; « +N en cours »
-sous une colonne pleine. Pas de glissement des pads : un changement net. Les en-têtes et les faders ne bougent pas.
+Après 0,3 s de Shift tenu sans autre appui, une **barre verte** (`Surface.nowPlayingAccent`, #3DDC6E, le vert de la lecture ; texte
+`nowPlayingInk` #06210F) prend **la place exacte des 8 en-têtes de colonnes** (30 pt, coins 8) : rien ne bouge à l'écran. Dedans : rond foncé avec ▶ plein,
+vumètre décoratif de 4 barres (figé si rien ne joue ou avec « Réduire les animations »), « Pads en cours de lecture », le compte (« 3 en lecture · 1 en pause ·
+sur 2 grilles »), et « Relâchez ⇧ Shift pour revenir ». Les pads de la grille sont remplacés par les sons en cours de toutes les grilles, en haut de leur
+colonne, avec lueur et progression ; pastille verte « G2 » sur un son d'une autre grille ; « +N en cours » sous une colonne pleine. Barre et pads entrent et
+sortent en fondu (0,25 s). Piste A de la maquette https://claude.ai/artifact/GoPWqA8kz9E3yimNo7hK6z (choisie le 08/12/2026).
 
 ## Interactions
 
