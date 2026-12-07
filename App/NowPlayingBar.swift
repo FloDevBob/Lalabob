@@ -13,7 +13,9 @@ struct NowPlayingHeaderBar: View {
     static let height: CGFloat = 30
 
     var body: some View {
-        let counts = controller.nowPlaying.map { Self.counts($0, playback: controller.playback) } ?? Counts()
+        let counts = controller.nowPlaying.map {
+            Self.counts($0, playback: controller.playback, lights: controller.nowPlayingLightStates)
+        } ?? Counts()
         HStack(spacing: 10) {
             // Rond ▶ : même règle que les boutons ronds des pads (icône = moitié du diamètre, correction optique de `Icon`).
             Circle()
@@ -48,11 +50,17 @@ struct NowPlayingHeaderBar: View {
         .accessibilityLabel("Pads en cours de lecture : \(Self.detail(counts)). Relâchez Shift pour revenir à la grille.")
     }
 
-    struct Counts: Equatable { var playing = 0, paused = 0, stopped = 0, grids = 0 }
+    struct Counts: Equatable { var playing = 0, paused = 0, stopped = 0, lights = 0, grids = 0 }
 
-    static func counts(_ view: NowPlayingView, playback: [Pad.ID: PlaybackEvent]) -> Counts {
+    static func counts(
+        _ view: NowPlayingView, playback: [Pad.ID: PlaybackEvent], lights: [GridPosition: LightState]
+    ) -> Counts {
         var counts = Counts()
-        for entry in view.entries.values {
+        for (position, entry) in view.entries {
+            if ShowController.isLightOnly(entry.pad) {
+                if lights[position] == .on { counts.lights += 1 }
+                continue
+            }
             switch playback[entry.pad.id]?.state {
             case .playing: counts.playing += 1
             case .paused: counts.paused += 1
@@ -64,11 +72,12 @@ struct NowPlayingHeaderBar: View {
     }
 
     static func detail(_ counts: Counts) -> String {
-        guard counts.playing + counts.paused + counts.stopped > 0 else { return "Aucun son en cours" }
+        guard counts.playing + counts.paused + counts.stopped + counts.lights > 0 else { return "Aucun son en cours" }
         var parts: [String] = []
         if counts.playing > 0 { parts.append("\(counts.playing) en lecture") }
         if counts.paused > 0 { parts.append("\(counts.paused) en pause") }
         if counts.stopped > 0 { parts.append("\(counts.stopped) arrêté\(counts.stopped > 1 ? "s" : "")") }
+        if counts.lights > 0 { parts.append("\(counts.lights) lumière\(counts.lights > 1 ? "s" : "") allumée\(counts.lights > 1 ? "s" : "")") }
         let grids = counts.grids > 1 ? " · sur \(counts.grids) grilles" : ""
         return parts.joined(separator: " · ") + grids
     }

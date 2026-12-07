@@ -458,7 +458,9 @@ struct PadsPager: View {
             ForEach(0..<PadGrid.size, id: \.self) { row in
                 let position = GridPosition(column: column, row: row)
                 if let entry = view.entries[position] {
-                    PadView(position: position, kind: .audio, grid: view.grid, isInteractive: false, showsPlayback: true, onPress: onPress)
+                    PadView(
+                        position: position, kind: .audio, grid: view.grid, isInteractive: false, showsPlayback: true,
+                        viewLightState: controller.nowPlayingLightStates[position], onPress: onPress)
                         .overlay(alignment: .topTrailing) {
                             if entry.gridIndex != controller.selectedGridIndex {
                                 Text("G\(entry.gridIndex + 1)")
@@ -662,6 +664,8 @@ struct PadView: View {
     var isInteractive = true
     /// Image non interactive qui montre quand même la lecture (lueur, progression) : vue « En cours ».
     var showsPlayback = false
+    /// Vue « En cours » : état de la lumière de la vraie case (la case affichée n'est pas celle de la grille).
+    var viewLightState: LightState? = nil
     let onPress: () -> Void
     @State private var dropHighlight: DropHighlight?
     /// Le titre ou le sous-titre est en cours de modification (le curseur de la case reste une flèche pendant la saisie).
@@ -885,7 +889,7 @@ struct PadView: View {
 
     private func filled(_ pad: Pad, event: PlaybackEvent?) -> some View {
         let vivid = pad.tint.vividColor
-        let lightState: LightState = pad.light != nil ? controller.lightState(at: position) : .unknown
+        let lightState: LightState = pad.light != nil ? (viewLightState ?? controller.lightState(at: position)) : .unknown
         let outline: Double = event.map { $0.state.isPaused ? 0.45 : 1 } ?? (lightState == .on ? 1 : 0)
         let halo: Double = event.map { $0.state.isPaused ? 0 : 0.45 } ?? (lightState == .on ? 0.45 : 0)
         // Texte (titre + sous-titre serrés) à gauche, état et bouton à droite : tout est centré sur le même axe horizontal.

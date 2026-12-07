@@ -132,6 +132,8 @@ public final class ShowController {
     @ObservationIgnored private let log = Logger(subsystem: "fr.lalabob.app", category: "engine")
     /// Clics à l'écran sur un pad lumière : `ControllerSession` les transmet à LightKey quand cette fenêtre est active.
     @ObservationIgnored var lightPressHandler: (@MainActor (GridPosition) -> Void)?
+    /// Vue « Pads en cours » : la note d'une case lumière part sur un canal donné (celui de sa grille, pas forcément l'affichée).
+    @ObservationIgnored var lightNoteHandler: (@MainActor (GridPosition, Int) -> Void)?
     /// Fader d'une colonne lumière déplacé à l'écran : `ControllerSession` le répète vers LightKey quand cette fenêtre est active.
     /// Faders physiques décrochés : colonne → position réelle du fader (0…1). Ils n'agissent pas encore sur leur colonne
     /// (prise en main progressive, `FaderPickup`) ; l'interface en fait un repère sur la carte de la colonne.
@@ -592,7 +594,7 @@ public final class ShowController {
 
     /// Ce que les LED du contrôleur doivent montrer : le reflet de la grille affichée.
     var ledStates: [GridPosition: LEDState] {
-        if let view = nowPlaying { return LEDPlanner.states(for: view.grid, playback: playback) }
+        if let view = nowPlaying { return LEDPlanner.states(for: view.grid, playback: playback, lightStates: nowPlayingLightStates) }
         return LEDPlanner.states(for: currentGrid, playback: playback, lightStates: lightStates)
     }
 
@@ -669,7 +671,11 @@ public final class ShowController {
     /// lumière, dont le bouton fait le Noir (avec LightKey, elles n'en ont pas).
     /// Le bouton de l'interface et la LED rouge du contrôleur suivent cet ensemble.
     public var stopButtonColumns: Set<Int> {
-        if let view = nowPlaying { return Set(view.entries.keys.map(\.column)) }
+        if let view = nowPlaying {
+            // Colonnes qui montrent un son, ou (mode DMX) une lumière : son bouton fait le Noir. Avec LightKey, rien à arrêter.
+            let dmx = isDMXLighting
+            return Set(view.entries.filter { !Self.isLightOnly($0.value.pad) || dmx }.keys.map(\.column))
+        }
         let dmx = isDMXLighting
         return Set(
             currentGrid.columns.indices.filter {

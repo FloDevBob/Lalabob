@@ -30,7 +30,10 @@ et on agit sans chercher. On lâche Shift : la vraie grille revient, rien n'a bo
   grilles dans l'ordre des onglets ; dans une même grille, de haut en bas.
 - Plus de 8 sons en cours dans une colonne (rare) : les 8 premiers sont montrés, un « +N » dans l'en-tête dit combien manquent.
 - Une colonne sans son en cours est vide (cases pointillées), son en-tête reste.
-- Pads lumière : non montrés (Lalabob ne sait pas toujours s'ils sont allumés).
+- **Lumières allumées** (ajout du 08/12/2026) : celles dont l'état est **connu** — en mode Projecteurs, celle que joue la console ; avec LightKey,
+  celles que son retour dit allumées (canal de leur grille, ou canal commun). Un appui agit comme sur la vraie case (note sur le canal de sa
+  grille, ou état lumineux rejoué en DMX). Bouton rouge : en DMX, le Noir si la colonne montre la lumière allumée ; avec LightKey, rien.
+  Une lumière jamais confirmée par LightKey n'apparaît pas (on ne déduit jamais « allumé » d'un envoi, ADR 0006).
 
 ## LED de l'APC
 

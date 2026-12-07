@@ -215,4 +215,84 @@ struct NowPlayingTests {
         await press(transport, note: 100)
         #expect(await waitUntil { await audio.commands.contains(.stop(self.b1.id)) })
     }
+
+    // MARK: Lumières
+
+    /// Grille 1 : une cue (col 6, rang 0) et une autre (col 6, rang 1) ; grille 2 : une cue (col 7, rang 2) et un son (col 0).
+    private func lightRig(dmx: Bool) -> (ShowController, RecordingAudioEngine, Task<Void, Never>, Pad, Pad, Pad) {
+        let warm = Pad(title: "Plein feu", tint: .ambre, light: LightCue(output: MIDIMessageSpec(kind: .note, channel: 0, number: 0)))
+        let night = Pad(title: "Nuit", tint: .azur, light: LightCue(output: MIDIMessageSpec(kind: .note, channel: 0, number: 1)))
+        let fire = Pad(title: "Coin du feu", tint: .orange, light: LightCue(output: MIDIMessageSpec(kind: .note, channel: 0, number: 2)))
+        var first = PadGrid.empty(name: "G1")
+        first.columns[6].slots[0] = warm
+        first.columns[6].slots[1] = night
+        var second = PadGrid.empty(name: "G2")
+        second.columns[0].slots[0] = b1
+        second.columns[7].slots[2] = fire
+        var show = Show(name: "S", grids: [first, second])
+        if dmx { show.lighting = LightingSettings(mode: .dmx, rig: DMXRig(address: 1)) }
+        let audio = RecordingAudioEngine()
+        let controller = ShowController(
+            show: show, audio: audio, audioDirectory: URL(filePath: "/tmp/lalabob-audio"),
+            defaults: UserDefaults(suiteName: "lalabob-tests-\(UUID().uuidString)")!)
+        return (controller, audio, Task { await controller.observePlayback() }, warm, night, fire)
+    }
+
+    @Test("Mode DMX : la lumière que joue la console entre dans la vue, d'une autre grille aussi ; les autres non")
+    func dmxLightIsShown() async {
+        let (controller, audio, observer, warm, night, fire) = lightRig(dmx: true)
+        defer { observer.cancel() }
+        var requests: [ShowController.DMXRequest] = []
+        controller.dmxHandler = { requests.append($0) }
+        controller.setDMXActivePad(fire.id)
+        await send(audio, controller, b1, Self.playing)
+
+        controller.openNowPlaying()
+        let view = try! #require(controller.nowPlaying)
+        #expect(view.grid.columns[7].slots[0]?.id == fire.id)
+        #expect(!view.entries.values.contains { $0.pad.id == warm.id || $0.pad.id == night.id })
+        #expect(controller.nowPlayingLightStates[GridPosition(column: 7, row: 0)] == .on)
+        #expect(controller.ledStates[GridPosition(column: 7, row: 0)] == .pulsing(fire.tint))
+        #expect(controller.stopButtonColumns == [0, 7])  // en DMX, le bouton de la colonne de la lumière fait le Noir
+
+        // Appui sur la lumière : comme un appui sur sa vraie case.
+        controller.pressInNowPlaying(at: GridPosition(column: 7, row: 0))
+        #expect(requests == [.press(fire, force: false)])
+        // Bouton rouge de sa colonne : le Noir ; aucun son touché.
+        controller.stopNowPlayingColumn(7)
+        #expect(requests.last == .blackout)
+        try? await Task.sleep(for: .milliseconds(50))
+        #expect(!(await audio.commands.contains { if case .stop = $0 { true } else { false } }))
+
+        // Éteinte pendant la vue : elle garde sa place, éteinte.
+        controller.setDMXActivePad(nil)
+        #expect(controller.nowPlayingLightStates[GridPosition(column: 7, row: 0)] == .off)
+        #expect(controller.nowPlaying?.grid.columns[7].slots[0]?.id == fire.id)
+    }
+
+    @Test("LightKey : les cues que LightKey dit allumées entrent dans la vue ; l'appui part sur le canal de leur grille")
+    func lightKeyLightsAreShown() {
+        let (controller, _, observer, warm, night, fire) = lightRig(dmx: false)
+        defer { observer.cancel() }
+        var notes: [(GridPosition, Int)] = []
+        controller.lightNoteHandler = { notes.append(($0, $1)) }
+        let ch1 = controller.show.lightChannel(grid: 0, column: 6)!
+        let ch2 = controller.show.lightChannel(grid: 1, column: 7)!
+        controller.setLightStates([
+            ch1: [GridPosition(column: 6, row: 0): .on, GridPosition(column: 6, row: 1): .off],
+            ch2: [GridPosition(column: 7, row: 2): .on],
+        ])
+
+        controller.openNowPlaying()
+        let view = try! #require(controller.nowPlaying)
+        #expect(view.grid.columns[6].slots[0]?.id == warm.id)
+        #expect(view.grid.columns[7].slots[0]?.id == fire.id)
+        #expect(!view.entries.values.contains { $0.pad.id == night.id })
+        #expect(controller.stopButtonColumns.isEmpty)  // avec LightKey, rien à arrêter pour une lumière
+
+        controller.pressInNowPlaying(at: GridPosition(column: 7, row: 0))
+        #expect(notes.count == 1)
+        #expect(notes.first?.0 == GridPosition(column: 7, row: 2))  // la note de sa vraie case
+        #expect(notes.first?.1 == ch2)
+    }
 }

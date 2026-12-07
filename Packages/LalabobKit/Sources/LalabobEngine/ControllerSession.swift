@@ -230,9 +230,11 @@ public final class ControllerSession {
         guard attachedController !== controller else { return }
         closeNowPlaying()
         attachedController?.lightPressHandler = nil
+        attachedController?.lightNoteHandler = nil
         attachedController?.lightFaderHandler = nil
         attachedController = controller
         controller.lightPressHandler = { [weak self] position in self?.sendLightPress(at: position) }
+        controller.lightNoteHandler = { [weak self] position, channel in self?.sendLightPress(at: position, channel: channel) }
         controller.lightFaderHandler = { [weak self] column, level in self?.sendLightFader(column: column, level: level) }
         controller.setConnectedController(active?.model)
         controller.seedHardwareFaders(lastHardwareFaders)
@@ -250,6 +252,7 @@ public final class ControllerSession {
         guard attachedController === controller else { return }
         closeNowPlaying()
         controller.lightPressHandler = nil
+        controller.lightNoteHandler = nil
         controller.lightFaderHandler = nil
         controller.setConnectedController(nil)
         attachedController = nil
@@ -527,12 +530,13 @@ public final class ControllerSession {
 
     /// Clic à l'écran sur un pad lumière : la note que le contrôleur aurait envoyée part sur
     /// « Lalabob Lumière », où LightKey a le même mapping que sur le contrôleur.
-    private func sendLightPress(at position: GridPosition) {
+    /// `channel` (1 à 16) : imposé par la vue « Pads en cours » (canal de la grille de la lumière) ; sinon celui de la grille affichée.
+    private func sendLightPress(at position: GridPosition, channel requested: Int? = nil) {
         guard let model = active?.model ?? attachedController?.lastControllerModel, position.isValid else {
             log.notice("Clic lumière ignoré : aucun contrôleur connu pour choisir la note")
             return
         }
-        guard let channel = lightMIDIChannel(column: position.column) else {
+        guard let channel = requested.map({ UInt8($0 - 1) }) ?? lightMIDIChannel(column: position.column) else {
             log.notice("Clic lumière ignoré : la grille affichée est « Sans canal »")
             return
         }
