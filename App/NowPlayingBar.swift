@@ -15,11 +15,12 @@ struct NowPlayingHeaderBar: View {
     var body: some View {
         let counts = controller.nowPlaying.map { Self.counts($0, playback: controller.playback) } ?? Counts()
         HStack(spacing: 10) {
-            ZStack {
-                Circle().fill(Surface.nowPlayingInk)
-                Icon.playFill.view(size: 11).foregroundStyle(Surface.nowPlayingAccent).offset(x: 0.8)
-            }
-            .frame(width: 20, height: 20)
+            // Rond ▶ : même règle que les boutons ronds des pads (icône = moitié du diamètre, correction optique de `Icon`).
+            Circle()
+                .fill(Surface.nowPlayingInk)
+                .frame(width: 20, height: 20)
+                .overlay { Icon.playFill.view(size: 10).foregroundStyle(Surface.nowPlayingAccent) }
+                .fixedSize()
             MiniMeter(isAnimated: counts.playing > 0 && !reduceMotion)
             Text("Pads en cours de lecture")
                 .font(.system(size: 12.5, weight: .bold))
