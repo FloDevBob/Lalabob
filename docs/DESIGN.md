@@ -141,6 +141,13 @@ Choisi par spectacle (Spectacle › Réglages lumière…, ou capsule d'état �
 « À brancher », « À préparer ») et une phrase qui suit l'état (lien « ouvrez LightKey », pas de bouton) ; case « Afficher cette fenêtre au lancement ».
 À droite, carte ambre **Découvrir Lalabob** (Commencer la visite, Spectacle d'entraînement), puis une liste des 3 **spectacles récents** (vignette 40 pt = aperçu 8 × 8 de la 1re grille). Tous les boutons font 32 pt de haut.
 
+### Vue « En cours » (Shift tenu sur l'APC, 08/12/2026, `docs/plan-vue-en-cours.md`)
+Après 0,3 s de Shift tenu sans autre appui : une **notification orangée** (`Surface.nowPlayingAccent`, #FF8A3D) descend en haut de la fenêtre —
+rond orange avec ▶ plein, « Pads en cours de lecture », le compte (« 3 en lecture, 1 en pause · sur 2 grilles »), puis l'aide (« Pad : relancer
+ou arrêter · Bouton rouge : arrêter la colonne / Relâchez Shift pour revenir à la grille »). Les pads de la grille sont remplacés par les sons en cours
+de toutes les grilles, en haut de leur colonne, avec lueur et progression ; pastille orange « G2 » sur un son d'une autre grille ; « +N en cours »
+sous une colonne pleine. Pas de glissement des pads : un changement net. Les en-têtes et les faders ne bougent pas.
+
 ## Interactions
 
 - **Clic et double-clic (01/11/2026, verrouillé ou non)** : un **clic** sélectionne le pad (verrouillé : le panneau de jeu s'ouvre pour un son), un **double-clic** le joue ; seul le contrôleur physique joue d'un appui. Évite un départ de son sur un clic accidentel.

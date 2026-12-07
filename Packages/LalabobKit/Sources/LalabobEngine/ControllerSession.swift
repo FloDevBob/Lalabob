@@ -68,6 +68,10 @@ public final class ControllerSession {
     @ObservationIgnored private var lastBlinkingColumns: Set<Int> = []
     /// Shift tenu (APC) : les boutons de scène visent les grilles 9 à 16.
     @ObservationIgnored private var shiftHeld = false
+    /// Ouverture différée de la vue « En cours » : Shift tenu `nowPlayingDelay` sans autre appui (Shift + bouton de scène
+    /// pour les grilles 9 à 16 ne doit pas faire clignoter l'écran).
+    @ObservationIgnored private var nowPlayingTimer: Task<Void, Never>?
+    nonisolated static let nowPlayingDelay: Duration = .milliseconds(300)
     @ObservationIgnored private var lastGridButtons: [MIDIEvent]?
     /// La tâche qui vide la file d'envoi vers le contrôleur (on l'attend à la fermeture, voir `shutdown`).
     @ObservationIgnored private var outboxTask: Task<Void, Never>?
@@ -224,6 +228,7 @@ public final class ControllerSession {
     /// Rattache la session au spectacle d'une fenêtre (devenue active). Les LED sont toutes renvoyées.
     public func attach(_ controller: ShowController) {
         guard attachedController !== controller else { return }
+        closeNowPlaying()
         attachedController?.lightPressHandler = nil
         attachedController?.lightFaderHandler = nil
         attachedController = controller
@@ -243,6 +248,7 @@ public final class ControllerSession {
     /// Détache le spectacle d'une fenêtre qui se ferme (sans effet si ce n'est pas le spectacle rattaché).
     public func detach(_ controller: ShowController) {
         guard attachedController === controller else { return }
+        closeNowPlaying()
         controller.lightPressHandler = nil
         controller.lightFaderHandler = nil
         controller.setConnectedController(nil)
@@ -262,6 +268,8 @@ public final class ControllerSession {
 
         if let old = active {
             await transport.stopListening(to: old.source)
+            closeNowPlaying()
+            shiftHeld = false
             active = nil
             connectedModel = nil
             lastLEDs = [:]
@@ -317,7 +325,13 @@ public final class ControllerSession {
             LivePerformance.controllerMessageWaited(since: message.receivedAt)
             bench.record(.fromController, message.events)
             for event in message.events {
-                switch active.driver.interpret(event) {
+                let input = active.driver.interpret(event)
+                if let input, input.cancelsNowPlayingDelay { nowPlayingTimer?.cancel() }
+                switch input {
+                case .padPressed(let position, let velocity) where velocity > 0 && attachedController?.nowPlaying != nil:
+                    // Vue « En cours » : l'appui va au vrai pad (son ou morceau), rien vers LightKey.
+                    bench.setControllerPad(position, pressed: true)
+                    attachedController?.pressInNowPlaying(at: position)
                 case .padPressed(let position, let velocity) where velocity > 0:
                     let signpost = LivePerformance.signposter.beginInterval("Appui pad")
                     defer { LivePerformance.signposter.endInterval("Appui pad", signpost) }
@@ -338,7 +352,11 @@ public final class ControllerSession {
                     // Le Note Off ne part que si le Note On a été relayé (`relayedPresses`) : on peut l'appeler pour toute case.
                     relayPad(position, pressed: false, driver: active.driver)
                 case .columnStop(let column):
-                    attachedController?.stopColumn(column)
+                    if attachedController?.nowPlaying != nil {
+                        attachedController?.stopNowPlayingColumn(column)
+                    } else {
+                        attachedController?.stopColumn(column)
+                    }
                 case .auxiliaryFader(let value):
                     pendingAuxiliaryFader = value  // appliqué avec les autres faders (`flushFaders`)
                     scheduleFaderFlush()
@@ -349,6 +367,7 @@ public final class ControllerSession {
                 case .shift(let pressed):
                     shiftHeld = pressed
                     pushGridButtons()
+                    if pressed { scheduleNowPlaying() } else { closeNowPlaying() }
                 case .columnFader(let column, let value):
                     lastHardwareFaders[column] = value
                     // Sur une colonne lumière, LightKey reçoit la valeur physique (et la retient comme dernier envoi) : un
@@ -545,6 +564,23 @@ public final class ControllerSession {
         sendToLightKey([event])
     }
 
+    // MARK: - Vue « En cours »
+
+    private func scheduleNowPlaying() {
+        nowPlayingTimer?.cancel()
+        nowPlayingTimer = Task { [weak self] in
+            try? await Task.sleep(for: Self.nowPlayingDelay)
+            guard !Task.isCancelled, let self, self.shiftHeld, !self.isShutDown else { return }
+            self.attachedController?.openNowPlaying()
+        }
+    }
+
+    private func closeNowPlaying() {
+        nowPlayingTimer?.cancel()
+        nowPlayingTimer = nil
+        attachedController?.closeNowPlaying()
+    }
+
     // MARK: - LED
 
     private func watchStopButtons() async {
@@ -602,5 +638,15 @@ public final class ControllerSession {
     private func send(_ events: [MIDIEvent]) {
         guard let active, !events.isEmpty, !isShutDown else { return }
         outbox.yield(Outgoing(destination: active.destination, events: events))
+    }
+}
+
+extension ControllerInput {
+    /// Un appui qui empêche la vue « En cours » de s'ouvrir s'il arrive pendant le délai de Shift (bouton, pas un fader).
+    var cancelsNowPlayingDelay: Bool {
+        switch self {
+        case .padPressed, .columnStop, .gridSelect, .gridStep: true
+        default: false
+        }
     }
 }

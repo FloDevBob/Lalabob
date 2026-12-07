@@ -36,7 +36,9 @@ struct ContentView: View {
         .ignoresSafeArea(.container, edges: .top)
         .background(Surface.window)
         .overlay(alignment: .top) { lockBanner }
+        .overlay(alignment: .top) { NowPlayingBanner() }
         .animation(reduceMotion ? nil : .snappy(duration: 0.25), value: controller.lockNotice)
+        .animation(reduceMotion ? nil : .snappy(duration: 0.22), value: controller.nowPlaying == nil)
         .focusedSceneValue(\.showController, controller)
         .environment(controlCenter)
         .focusedSceneValue(
@@ -159,6 +161,77 @@ extension ContentView {
             .transition(.move(edge: .top).combined(with: .opacity))
             .accessibilityAddTraits(.isStaticText)
         }
+    }
+}
+
+/// Notification de la vue « En cours » (Shift tenu sur l'APC) : elle descend en haut de la fenêtre, orangée, pour dire
+/// qu'on regarde une vue temporaire et comment en sortir.
+struct NowPlayingBanner: View {
+    @Environment(ShowController.self) private var controller
+
+    var body: some View {
+        if let view = controller.nowPlaying {
+            let counts = Self.counts(view, playback: controller.playback)
+            HStack(spacing: 12) {
+                ZStack {
+                    Circle().fill(Surface.nowPlayingAccent)
+                    Icon.playFill.view(size: 14).foregroundStyle(Color.black.opacity(0.85)).offset(x: 1)
+                }
+                .frame(width: 30, height: 30)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Pads en cours de lecture")
+                        .font(.system(size: 13.5, weight: .semibold))
+                        .foregroundStyle(Surface.textPrimary)
+                    Text(Self.detail(counts))
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(Surface.textSecondary)
+                }
+                Rectangle().fill(Color.white.opacity(0.12)).frame(width: 1, height: 28)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Pad : relancer ou arrêter · Bouton rouge : arrêter la colonne")
+                    Text("Relâchez Shift pour revenir à la grille")
+                }
+                .font(.system(size: 11.5))
+                .foregroundStyle(Surface.textSecondary)
+            }
+            .padding(.leading, 10)
+            .padding(.trailing, 16)
+            .padding(.vertical, 9)
+            .background(Surface.panel, in: .capsule)
+            .background(Surface.nowPlayingAccent.opacity(0.16), in: .capsule)
+            .overlay(Capsule().strokeBorder(Surface.nowPlayingAccent.opacity(0.85), lineWidth: 1.5))
+            .shadow(color: .black.opacity(0.4), radius: 12, y: 4)
+            .padding(.top, 64)
+            .transition(.move(edge: .top).combined(with: .opacity))
+            .allowsHitTesting(false)
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isStaticText)
+        }
+    }
+
+    struct Counts: Equatable { var playing = 0, paused = 0, stopped = 0, grids = 0 }
+
+    static func counts(_ view: NowPlayingView, playback: [Pad.ID: PlaybackEvent]) -> Counts {
+        var counts = Counts()
+        for entry in view.entries.values {
+            switch playback[entry.pad.id]?.state {
+            case .playing: counts.playing += 1
+            case .paused: counts.paused += 1
+            default: counts.stopped += 1
+            }
+        }
+        counts.grids = Set(view.entries.values.map(\.gridIndex)).count
+        return counts
+    }
+
+    static func detail(_ counts: Counts) -> String {
+        guard counts.playing + counts.paused + counts.stopped > 0 else { return "Aucun son en cours" }
+        var parts: [String] = []
+        if counts.playing > 0 { parts.append("\(counts.playing) en lecture") }
+        if counts.paused > 0 { parts.append("\(counts.paused) en pause") }
+        if counts.stopped > 0 { parts.append("\(counts.stopped) arrêté\(counts.stopped > 1 ? "s" : "")") }
+        let grids = counts.grids > 1 ? " · sur \(counts.grids) grilles" : ""
+        return parts.joined(separator: ", ") + grids
     }
 }
 

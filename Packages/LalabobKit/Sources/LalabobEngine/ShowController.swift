@@ -63,6 +63,8 @@ public final class ShowController {
 
     /// État de lecture des pads qui jouent ou sont en pause (les autres sont absents).
     public private(set) var playback: [Pad.ID: PlaybackEvent] = [:]
+    /// Vue « En cours » (Shift tenu sur l'APC) : `nil` quand elle est fermée. Voir `NowPlayingView`.
+    public internal(set) var nowPlaying: NowPlayingView?
     /// État des cues lumière d'après le retour de LightKey, par canal (1 à 16) puis par case. Chaque grille a son canal.
     private(set) var lightStatesByChannel: [Int: [GridPosition: LightState]] = [:]
     /// État des cues de la grille affichée : celles de son canal LightKey, et celles du canal commun pour les colonnes
@@ -126,7 +128,7 @@ public final class ShowController {
     @ObservationIgnored public private(set) var audioDirectory: URL?
     @ObservationIgnored private let audio: any AudioEngineControlling
     @ObservationIgnored private let defaults: UserDefaults
-    @ObservationIgnored private let commands: AsyncStream<AudioCommand>.Continuation
+    @ObservationIgnored let commands: AsyncStream<AudioCommand>.Continuation
     @ObservationIgnored private let log = Logger(subsystem: "fr.lalabob.app", category: "engine")
     /// Clics à l'écran sur un pad lumière : `ControllerSession` les transmet à LightKey quand cette fenêtre est active.
     @ObservationIgnored var lightPressHandler: (@MainActor (GridPosition) -> Void)?
@@ -185,7 +187,7 @@ public final class ShowController {
         case blackout
     }
 
-    private enum AudioCommand: Sendable {
+    enum AudioCommand: Sendable {
         case configure(Show)
         case trigger(Pad.ID)
         case togglePause(Pad.ID)
@@ -590,7 +592,8 @@ public final class ShowController {
 
     /// Ce que les LED du contrôleur doivent montrer : le reflet de la grille affichée.
     var ledStates: [GridPosition: LEDState] {
-        LEDPlanner.states(for: currentGrid, playback: playback, lightStates: lightStates)
+        if let view = nowPlaying { return LEDPlanner.states(for: view.grid, playback: playback) }
+        return LEDPlanner.states(for: currentGrid, playback: playback, lightStates: lightStates)
     }
 
     public func togglePause(at position: GridPosition) {
@@ -666,6 +669,7 @@ public final class ShowController {
     /// lumière, dont le bouton fait le Noir (avec LightKey, elles n'en ont pas).
     /// Le bouton de l'interface et la LED rouge du contrôleur suivent cet ensemble.
     public var stopButtonColumns: Set<Int> {
+        if let view = nowPlaying { return Set(view.entries.keys.map(\.column)) }
         let dmx = isDMXLighting
         return Set(
             currentGrid.columns.indices.filter {
@@ -678,7 +682,10 @@ public final class ShowController {
     /// Un son en pause ne compte pas (rien ne sonne) ; un son d'une autre grille non plus (ce bouton ne l'arrêterait pas).
     /// Les colonnes lumière ne clignotent jamais.
     public var blinkingStopColumns: Set<Int> {
-        Set(
+        if let view = nowPlaying {
+            return Set(view.entries.filter { if case .playing? = playback[$0.value.pad.id]?.state { true } else { false } }.keys.map(\.column))
+        }
+        return Set(
             currentGrid.columns.indices.filter { index in
                 let column = currentGrid.columns[index]
                 guard column.kind.hasAudio || column.kind == .music else { return false }

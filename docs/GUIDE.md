@@ -26,6 +26,7 @@ spectacles (clic = ouvrir). On la rouvre par **Fenêtre ▸ Bienvenue dans Lalab
 | Potard à côté du fader (colonnes sons) | **Filtre** : centre = son intact ; vers la gauche, il reste les basses ; vers la droite, il reste les aigus. Double-clic = retour au neutre en douceur (1,5 s). **Propre à chaque grille** : un son garde le filtre de sa grille, même si on en affiche une autre |
 | ⌘1 … ⌘9 | Changer de grille |
 | Boutons ronds à droite de l'APC | Changer de grille (Shift tenu : grilles 9 à 16). **Fixe** = grille affichée ; **clignotant** = une autre grille où un son joue encore |
+| **Shift tenu** (APC) | **Pads en cours** : l'écran et les LED ne montrent plus que les sons en cours (lecture ou pause) **de toutes les grilles**, en haut de leur colonne. Un pad agit sur le vrai son (relance ou arrêt) ; le bouton rouge arrête la colonne ; relâcher Shift ramène la grille |
 
 Un son ne s'arrête jamais tout seul. Débrancher le contrôleur ne coupe rien : les clics à l'écran continuent de marcher.
 

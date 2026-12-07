@@ -36,6 +36,8 @@ public enum Surface {
     public static let musicAccent = Color(hex: 0xFF5A8C)
     /// Sortie audio : bleu vif de l'icône dans la capsule d'état (la bleue d'action est trop sombre sur la capsule).
     public static let outputAccent = Color(hex: 0x6FA8FF)
+    /// Vue « En cours » (Shift tenu sur l'APC) : notification orangée et pastilles de grille. Distincte de l'ambre de la lumière.
+    public static let nowPlayingAccent = Color(hex: 0xFF8A3D)
     /// Boucle activée (bouton de transport).
     public static let loopAccent = Color(hex: 0x3DDC6E)
     /// Bouton principal (« Nouveau spectacle » de la fenêtre d'accueil) : la couleur d'accent de l'app (#5D80B5) assombrie

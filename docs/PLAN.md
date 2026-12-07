@@ -301,6 +301,13 @@ Plan détaillé : `docs/plan-appairage-lumiere.md` ; décision : **ADR 0006** (r
   (pas en pause) **clignotant**, éteint sinon ; avec Shift, mêmes règles pour les grilles 9 à 16. `ShowController.gridsWithPlayingSounds`,
   `gridButtonMessages(…, playingGrids:)`. 4 tests (2 pilotes, 2 moteur). **À essayer** : ☐ lancer un son, changer de grille : l'ancien
   bouton clignote ☐ arrêter le son : il s'éteint ☐ Shift tenu avec un son sur la grille 9+ ☐ Launchpad inchangé.
+- **Vue « Pads en cours » : Shift tenu (08/12/2026, même branche, plan `docs/plan-vue-en-cours.md`)** ✅ code, **pas regardé à l'œil**.
+  Shift tenu 0,3 s sans autre appui → `ShowController.openNowPlaying()` : les sons en cours (lecture ou pause) **de toutes les grilles**, en haut
+  de leur colonne (grille affichée d'abord), figés jusqu'au relâchement (un son arrêté garde sa place) ; pads lumière exclus ; plus de 8 : « +N ».
+  Appui sur un pad = vrai pad (son ou morceau, pas la lumière) ; bouton rouge = arrête la colonne de la vue, toutes grilles ; LED et boutons stop
+  suivent la vue. Écran : notification orangée et pastilles « G2 » (`NowPlayingBanner`, `PadsPager.nowPlayingPage`). Débrancher, changer de fenêtre :
+  la vue se ferme. 10 tests (`NowPlayingTests`). **À essayer** : ☐ Shift tenu avec des sons sur 2 grilles ☐ relancer / arrêter depuis la vue
+  ☐ bouton rouge ☐ Shift + bouton de scène : pas de vue ☐ lisibilité de la notification à 1320 pt.
 - **Canal LightKey par grille (25/11/2026, branche `j9/canal-par-grille`, fiche 01)** ✅ code, essai réel à faire.
   `PadGrid.lightChannel` (1…16, `null` = « Sans canal », toujours écrit) ; nouvelle grille = premier canal libre, réordonner ne change rien,
   supprimer libère. Migration à la lecture (`ShowPackage.decodeMigrating`) : grille N → canal N, appairages des grilles 2+ remis à faux,
