@@ -282,6 +282,27 @@ struct GridButtonTests {
         #expect(apc.interpret(.noteOn(channel: 0, note: 122, velocity: 0)) == .shift(pressed: false))
     }
 
+    @Test("APC : une autre grille où un son joue clignote (vélocité 2) ; la grille affichée reste fixe même si elle joue")
+    func apcBlinksGridsWithPlayingSounds() {
+        let messages = apc.gridButtonMessages(current: 1, count: 4, shiftHeld: false, playingGrids: [1, 3])
+        #expect(messages[0] == .noteOn(channel: 0, note: 112, velocity: 0))
+        #expect(messages[1] == .noteOn(channel: 0, note: 113, velocity: 1))  // affichée et qui joue : fixe
+        #expect(messages[2] == .noteOn(channel: 0, note: 114, velocity: 0))
+        #expect(messages[3] == .noteOn(channel: 0, note: 115, velocity: 2))
+        // Avec Shift, les boutons montrent les grilles 9 à 16.
+        let shifted = apc.gridButtonMessages(current: 0, count: 12, shiftHeld: true, playingGrids: [3, 9])
+        #expect(shifted[1] == .noteOn(channel: 0, note: 113, velocity: 2))
+        #expect(shifted.filter { if case .noteOn(_, _, let v) = $0 { v == 2 } else { false } }.count == 1)
+        // Relevé du 08/12/2026 : les boutons de scène n'écoutent que le canal 1.
+        #expect(messages.allSatisfy { if case .noteOn(let channel, _, _) = $0 { channel == 0 } else { false } })
+    }
+
+    @Test("Launchpad : les sons qui jouent ailleurs ne changent pas ses flèches")
+    func launchpadIgnoresPlayingGrids() {
+        #expect(launchpad.gridButtonMessages(current: 1, count: 3, shiftHeld: false, playingGrids: [0, 2])
+            == launchpad.gridButtonMessages(current: 1, count: 3, shiftHeld: false))
+    }
+
     @Test("APC : un seul bouton allumé, celui de la grille affichée (grilles 9 à 16 avec Shift)")
     func apcLEDs() {
         let plain = apc.gridButtonMessages(current: 1, count: 3, shiftHeld: false)

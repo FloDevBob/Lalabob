@@ -45,15 +45,19 @@ public struct APCMiniMK2Driver: ControllerDriver {
         }
     }
 
-    /// Boutons de scène (à droite de la grille) : notes 112 à 119 = grilles 1 à 8 ; Shift = note 122. ⚠︎ à confirmer sur le matériel.
+    /// Boutons de scène (à droite de la grille) : notes 112 (en haut) à 119 = grilles 1 à 8 ; Shift = note 122 (sans LED).
+    /// Relevé du 08/12/2026 : LED turquoise unique, canal 1 seulement ; vélocité 0 = éteinte, 1 = fixe, 2 = clignotante.
     static let firstSceneNote: UInt8 = 112
     static let shiftNote: UInt8 = 122
 
-    /// Un bouton de scène par grille : allumé (vélocité 1) pour la grille affichée, éteint sinon. Avec Shift, on montre les grilles 9 à 16.
-    public func gridButtonMessages(current: Int?, count: Int, shiftHeld: Bool) -> [MIDIEvent] {
+    /// Un bouton de scène par grille : fixe (vélocité 1) pour la grille affichée, clignotant (2) pour une autre grille où un
+    /// son joue, éteint sinon. La grille affichée reste fixe même si elle joue (l'écran le montre déjà). Avec Shift, on
+    /// montre les grilles 9 à 16.
+    public func gridButtonMessages(current: Int?, count: Int, shiftHeld: Bool, playingGrids: Set<Int>) -> [MIDIEvent] {
         (0..<8).map { slot in
             let grid = slot + (shiftHeld ? 8 : 0)
-            return .noteOn(channel: 0, note: Self.firstSceneNote + UInt8(slot), velocity: grid == current ? 1 : 0)
+            let velocity: UInt8 = grid == current ? 1 : playingGrids.contains(grid) ? 2 : 0
+            return .noteOn(channel: 0, note: Self.firstSceneNote + UInt8(slot), velocity: velocity)
         }
     }
 

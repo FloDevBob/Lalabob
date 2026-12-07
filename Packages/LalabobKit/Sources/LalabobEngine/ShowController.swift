@@ -689,6 +689,20 @@ public final class ShowController {
             })
     }
 
+    /// Les grilles (toutes, pas seulement l'affichée) où au moins un son ou un morceau joue (pas en pause). Sert aux boutons
+    /// de scène de l'APC, qui clignotent pour les grilles qui jouent hors de l'écran.
+    public var gridsWithPlayingSounds: Set<Int> {
+        let playing = Set(playback.compactMap { id, event -> Pad.ID? in
+            if case .playing = event.state { id } else { nil }
+        })
+        guard !playing.isEmpty else { return [] }
+        return Set(show.grids.indices.filter { index in
+            show.grids[index].columns.contains { column in
+                (column.kind.hasAudio || column.kind == .music) && column.slots.contains { $0.map { playing.contains($0.id) } ?? false }
+            }
+        })
+    }
+
     /// « Tout arrêter » (Échap).
     public func stopAll() {
         commands.yield(.stopAll)

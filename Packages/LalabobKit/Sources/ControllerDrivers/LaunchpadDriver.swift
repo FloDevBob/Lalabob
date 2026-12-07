@@ -78,7 +78,8 @@ public struct LaunchpadDriver: ControllerDriver {
     /// Vert de la palette Novation (21) ; ⚠︎ à regarder à l'œil.
     static let gridButtonGreen: UInt8 = 21
 
-    public func gridButtonMessages(current: Int?, count: Int, shiftHeld: Bool) -> [MIDIEvent] {
+    /// Les sons qui jouent sur d'autres grilles ne changent pas les flèches.
+    public func gridButtonMessages(current: Int?, count: Int, shiftHeld: Bool, playingGrids: Set<Int>) -> [MIDIEvent] {
         let hasPrevious = (current ?? 0) > 0
         let hasNext = current.map { $0 < count - 1 } ?? false
         return [

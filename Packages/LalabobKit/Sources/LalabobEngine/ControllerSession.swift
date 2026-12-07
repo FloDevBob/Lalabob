@@ -566,16 +566,21 @@ public final class ControllerSession {
     }
 
     private func watchGridButtons() async {
-        for await _ in Observations({ [weak self] in (self?.attachedController?.selectedGridIndex, self?.attachedController?.show.grids.count) }) {
+        for await _ in Observations({ [weak self] in
+            (self?.attachedController?.selectedGridIndex, self?.attachedController?.show.grids.count,
+             self?.attachedController?.gridsWithPlayingSounds)
+        }) {
             pushGridButtons()
         }
     }
 
-    /// Allume le bouton de la grille affichée (APC) ou les flèches possibles (Launchpad) ; ne renvoie que si ça change.
+    /// Allume le bouton de la grille affichée et fait clignoter ceux des grilles qui jouent (APC), ou les flèches possibles
+    /// (Launchpad) ; ne renvoie que si ça change.
     private func pushGridButtons() {
         guard let active, !isShutDown, let controller = attachedController else { return }
         let messages = active.driver.gridButtonMessages(
-            current: controller.selectedGridIndex, count: controller.show.grids.count, shiftHeld: shiftHeld)
+            current: controller.selectedGridIndex, count: controller.show.grids.count, shiftHeld: shiftHeld,
+            playingGrids: controller.gridsWithPlayingSounds)
         guard messages != lastGridButtons else { return }
         lastGridButtons = messages
         send(messages)

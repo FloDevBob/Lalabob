@@ -100,9 +100,10 @@ public protocol ControllerDriver: Sendable {
     /// Une exigence du protocole (et non une simple extension) pour que chaque pilote fournisse la sienne.
     func stopButtonMessages(litColumns: Set<Int>, blinkingColumns: Set<Int>) -> [MIDIEvent]
 
-    /// Les boutons de changement de grille : `current` = grille affichée, `count` = nombre de grilles, `shiftHeld` = Shift tenu.
-    /// Vide si le contrôleur n'en a pas. Exigence du protocole, comme `stopButtonMessages`.
-    func gridButtonMessages(current: Int?, count: Int, shiftHeld: Bool) -> [MIDIEvent]
+    /// Les boutons de changement de grille : `current` = grille affichée, `count` = nombre de grilles, `shiftHeld` = Shift tenu,
+    /// `playingGrids` = grilles où un son joue (l'APC fait clignoter leur bouton). Vide si le contrôleur n'en a pas.
+    /// Exigence du protocole, comme `stopButtonMessages`.
+    func gridButtonMessages(current: Int?, count: Int, shiftHeld: Bool, playingGrids: Set<Int>) -> [MIDIEvent]
 }
 
 extension ControllerDriver {
@@ -117,7 +118,12 @@ extension ControllerDriver {
     }
 
     /// Aucun bouton de grille par défaut.
-    public func gridButtonMessages(current: Int?, count: Int, shiftHeld: Bool) -> [MIDIEvent] { [] }
+    public func gridButtonMessages(current: Int?, count: Int, shiftHeld: Bool, playingGrids: Set<Int>) -> [MIDIEvent] { [] }
+
+    /// Boutons de grille sans aucun son en lecture.
+    public func gridButtonMessages(current: Int?, count: Int, shiftHeld: Bool) -> [MIDIEvent] {
+        gridButtonMessages(current: current, count: count, shiftHeld: shiftHeld, playingGrids: [])
+    }
 
     /// Ce qu'on envoie en quittant l'app : toutes les LED éteintes, puis le retour au mode d'origine du contrôleur.
     public var shutdownMessages: [MIDIEvent] {
