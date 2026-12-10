@@ -581,8 +581,6 @@ struct TitleFields: View {
     let pad: Pad
 
     @State private var editing: Field?
-    @State private var draft = ""
-    @FocusState private var focused: Bool
 
     private var isEditable: Bool { !controller.isLocked }
 
@@ -602,9 +600,6 @@ struct TitleFields: View {
         .help(controller.positionLabel(for: position))
         .onChange(of: position) { editing = nil }
         .onChange(of: controller.isLocked) { editing = nil }
-        .onChange(of: focused) { wasFocused, isFocused in
-            if wasFocused, !isFocused { commit() }
-        }
     }
 
     @ViewBuilder
@@ -612,14 +607,18 @@ struct TitleFields: View {
         _ text: String, field: Field, font: Font, color: Color, hint: String, placeholder: String = ""
     ) -> some View {
         if editing == field {
-            TextField(placeholder, text: $draft)
-                .textFieldStyle(.plain)
-                .font(font)
-                .foregroundStyle(color)
-                .focused($focused)
-                .frame(minWidth: 60, maxWidth: 200)
-                .onSubmit { focused = false }
-                .onExitCommand { editing = nil; focused = false }
+            InlineTextField(
+                placeholder, text: field == .title ? pad.title : pad.subtitle, font: font, color: color,
+                allowsEmpty: field == .subtitle
+            ) { outcome in
+                editing = nil
+                guard case .commit(let newText) = outcome else { return }
+                switch field {
+                case .title: controller.updatePad(at: position, title: newText)
+                case .subtitle: controller.updatePad(at: position, subtitle: newText)
+                }
+            }
+            .frame(minWidth: 60, maxWidth: 200)
         } else {
             Text(text.isEmpty ? placeholder : text)
                 .font(font)
@@ -633,21 +632,7 @@ struct TitleFields: View {
     }
 
     private func start(_ field: Field) {
-        draft = field == .title ? pad.title : pad.subtitle
         editing = field
-        DispatchQueue.main.async { focused = true }
-    }
-
-    private func commit() {
-        guard let field = editing else { return }
-        switch field {
-        case .title:
-            let trimmed = draft.trimmingCharacters(in: .whitespaces)
-            if !trimmed.isEmpty { controller.updatePad(at: position, title: trimmed) }
-        case .subtitle:
-            controller.updatePad(at: position, subtitle: draft.trimmingCharacters(in: .whitespaces))
-        }
-        editing = nil
     }
 }
 

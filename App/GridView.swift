@@ -557,27 +557,16 @@ struct ColumnTitle: View {
     var renameTrigger = 0
 
     @State private var isEditing = false
-    @State private var draft = ""
-    @FocusState private var focused: Bool
 
     private let font = Font.system(size: 12.5, weight: .semibold)
 
     var body: some View {
         Group {
             if isEditing {
-                TextField("Nom de la colonne", text: $draft)
-                    .textFieldStyle(.plain)
-                    .font(font)
-                    .foregroundStyle(Surface.textPrimary)
-                    .focused($focused)
-                    .onSubmit { focused = false }
-                    .onExitCommand {
-                        isEditing = false
-                        focused = false
-                    }
-                    .onChange(of: focused) { wasFocused, isFocused in
-                        if wasFocused, !isFocused { commit() }
-                    }
+                InlineTextField("Nom de la colonne", text: name, font: font, color: Surface.textPrimary) { outcome in
+                    isEditing = false
+                    if case .commit(let newName) = outcome { controller.renameColumn(at: index, to: newName) }
+                }
             } else {
                 Text(name)
                     .font(font)
@@ -598,15 +587,7 @@ struct ColumnTitle: View {
 
     private func start() {
         guard !controller.isLocked else { return }
-        draft = name
         isEditing = true
-        DispatchQueue.main.async { focused = true }
-    }
-
-    private func commit() {
-        guard isEditing else { return }
-        isEditing = false
-        controller.renameColumn(at: index, to: draft)
     }
 }
 
@@ -1200,25 +1181,23 @@ struct InlinePadText: View {
     @Binding var editing: Field?
     private var isEditing: Bool { editing == field }
 
-    @State private var draft = ""
-    /// Position du curseur : à la fin du texte à l'ouverture (sinon macOS sélectionne tout).
-    @State private var selection: TextSelection?
-    @FocusState private var focused: Bool
 
     var body: some View {
         Group {
             if isEditing {
-                TextField(field == .title ? "Titre" : "Sous-titre", text: $draft, selection: $selection)
-                    .textFieldStyle(.plain)
-                    .font(font)
-                    .focused($focused)
-                    .padding(.horizontal, 3)
-                    .background(Color.white.opacity(0.14), in: .rect(cornerRadius: 4))
-                    .onSubmit { focused = false }
-                    .onExitCommand { cancel() }
-                    .onChange(of: focused) { wasFocused, isFocused in
-                        if wasFocused, !isFocused { commit() }
+                InlineTextField(
+                    field == .title ? "Titre" : "Sous-titre", text: text, font: font,
+                    allowsEmpty: field == .subtitle
+                ) { outcome in
+                    editing = nil
+                    guard case .commit(let newText) = outcome else { return }
+                    switch field {
+                    case .title: controller.updatePad(at: position, title: newText)
+                    case .subtitle: controller.updatePad(at: position, subtitle: newText)
                     }
+                }
+                .padding(.horizontal, 3)
+                .background(Color.white.opacity(0.14), in: .rect(cornerRadius: 4))
             } else if controller.isLocked {
                 label
             } else {
@@ -1254,39 +1233,17 @@ struct InlinePadText: View {
 
     private func startForPairingIfNeeded() {
         guard field == .title, controller.pairingNaming == position, !isEditing else { return }
-        start(selectingAll: true)
+        start()
     }
 
-    /// `selectingAll` : tout le texte est sélectionné (le nom proposé se remplace d'une frappe).
-    private func start(selectingAll: Bool = false) {
+    /// Le texte est entièrement sélectionné à l'ouverture (règle commune, `InlineTextEdit`) : le nom proposé se remplace d'une frappe.
+    private func start() {
         guard !controller.isLocked else { return }
-        draft = text
-        selection = nil
         editing = field
-        Task { @MainActor in
-            focused = true
-            // macOS sélectionne tout le texte quand le champ prend le focus : le curseur passe à la fin juste après.
-            try? await Task.sleep(for: .milliseconds(40))
-            guard editing == field else { return }
-            selection =
-                selectingAll
-                ? TextSelection(range: draft.startIndex..<draft.endIndex) : TextSelection(insertionPoint: draft.endIndex)
-        }
     }
 
     private func cancel() {
         guard isEditing else { return }
-        editing = nil
-        focused = false
-    }
-
-    private func commit() {
-        guard isEditing else { return }
-        let trimmed = draft.trimmingCharacters(in: .whitespaces)
-        switch field {
-        case .title: if !trimmed.isEmpty { controller.updatePad(at: position, title: trimmed) }
-        case .subtitle: controller.updatePad(at: position, subtitle: trimmed)
-        }
         editing = nil
     }
 }
