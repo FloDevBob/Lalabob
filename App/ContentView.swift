@@ -8,6 +8,7 @@ import SwiftUI
 struct ContentView: View {
     @Environment(ShowController.self) private var controller
     @Environment(MusicLibraryController.self) private var musicLibrary: MusicLibraryController?
+    @Environment(PreviewController.self) private var preview
     @Environment(\.undoManager) private var undoManager
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showsLibrary = true
@@ -38,6 +39,7 @@ struct ContentView: View {
         .overlay(alignment: .top) { lockBanner }
         .animation(reduceMotion ? nil : .snappy(duration: 0.25), value: controller.lockNotice)
         .focusedSceneValue(\.showController, controller)
+        .focusedSceneValue(\.previewController, preview)
         .environment(controlCenter)
         .focusedSceneValue(
             \.showSettingsPresented,
@@ -153,7 +155,7 @@ extension ContentView {
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
             .background(Surface.panel, in: .capsule)
-            .overlay(Capsule().stroke(Color.white.opacity(0.12)))
+            .overlay { HairlineBorder(Capsule(), opacity: 0.12) }
             .foregroundStyle(Surface.textPrimary)
             .padding(.top, 64)
             .transition(.move(edge: .top).combined(with: .opacity))

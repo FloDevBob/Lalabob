@@ -323,7 +323,7 @@ private struct SettingsCard<Content: View, Trailing: View>: View {
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.white.opacity(0.05), in: .rect(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.white.opacity(0.06), lineWidth: 1))
+        .overlay { HairlineBorder(RoundedRectangle(cornerRadius: 12), opacity: 0.06) }
     }
 }
 

@@ -460,7 +460,7 @@ private struct WelcomeButtonStyle: ButtonStyle {
             .frame(height: WelcomeMetrics.buttonHeight)
             .background(background, in: .rect(cornerRadius: 8))
             .overlay {
-                if kind == .secondary { RoundedRectangle(cornerRadius: 8).strokeBorder(.white.opacity(0.1)) }
+                if kind == .secondary { HairlineBorder(RoundedRectangle(cornerRadius: 8), opacity: 0.1) }
             }
             .opacity(configuration.isPressed ? 0.8 : 1)
             .contentShape(.rect(cornerRadius: 8))

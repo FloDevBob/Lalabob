@@ -191,7 +191,7 @@ private struct MusicHeader: View {
             }
             .padding(4)
             .background(Color.black.opacity(0.3), in: .capsule)
-            .overlay(Capsule().strokeBorder(Color.white.opacity(0.06)))
+            .overlay { HairlineBorder(Capsule(), opacity: 0.06) }
             TimelineView(.periodic(from: .now, by: 0.25)) { _ in
                 Text("\(AudioLibrary.formatDuration(MusicDetails.elapsed(event))) / \(AudioLibrary.formatDuration(track.duration))")
                     .font(Typography.mono)
@@ -1127,7 +1127,7 @@ private struct TrackGainGauge: View {
                 .interactiveCursor(draggedDB == nil ? .grabIdle : .grabActive)
             }
             Text(Gain.formatDecibels(db: shownDB))
-                .font(.system(size: 9.5, design: .monospaced))
+                .font(.system(size: 10, design: .monospaced))
                 .foregroundStyle(Surface.textSecondary)
                 .monospacedDigit()
                 .lineLimit(1)
@@ -1135,7 +1135,7 @@ private struct TrackGainGauge: View {
         }
         .padding(.vertical, 6)
         .background(Surface.well, in: .rect(cornerRadius: 10))
-        .overlay { RoundedRectangle(cornerRadius: 10).stroke(Color.white.opacity(0.05)) }
+        .overlay { HairlineBorder(RoundedRectangle(cornerRadius: 10), opacity: 0.05) }
         .help("Volume de ce pad, réglé en direct (indépendant du fader de colonne) — double-clic : 0 dB.")
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Volume du pad \(name)")

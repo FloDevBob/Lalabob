@@ -210,7 +210,7 @@ struct ColumnView: View {
                             .shadow(color: info.current.opacity(0.7), radius: diameter / 4)
                             .frame(width: diameter, height: diameter)
                         Text(info.caption)
-                            .font(.system(size: 9.5))
+                            .font(.system(size: 10))
                             .foregroundStyle(Surface.textPrimary)
                             .multilineTextAlignment(.center)
                             .lineLimit(2)
@@ -396,10 +396,13 @@ struct ColumnView: View {
             .padding(4)
             .frame(maxWidth: .infinity)
             .background(Surface.panel, in: .rect(cornerRadius: Metrics.padCornerRadius))
-            .overlay(
-                RoundedRectangle(cornerRadius: Metrics.padCornerRadius)
-                    .stroke(column.kind == .light ? Surface.lightAccent.opacity(0.12) : Color.white.opacity(0.06))
-            )
+            .overlay {
+                if column.kind == .light {
+                    RoundedRectangle(cornerRadius: Metrics.padCornerRadius).stroke(Surface.lightAccent.opacity(0.12))
+                } else {
+                    HairlineBorder(RoundedRectangle(cornerRadius: Metrics.padCornerRadius), opacity: 0.06)
+                }
+            }
             .overlay { faderPairingOverlay(column) }
             .padding(.top, 4)
         }
@@ -474,8 +477,7 @@ struct PadsPager: View {
                             }
                         }
                 } else {
-                    RoundedRectangle(cornerRadius: Metrics.padCornerRadius)
-                        .strokeBorder(Surface.emptyPadStroke, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+                    HairlineBorder(RoundedRectangle(cornerRadius: Metrics.padCornerRadius), opacity: Surface.emptyPadStrokeOpacity, lineWidth: 1.5, dash: [5, 4])
                         .frame(height: density.padHeight)
                         .accessibilityHidden(true)
                 }
@@ -949,7 +951,7 @@ struct PadView: View {
         .overlay(alignment: .topTrailing) {
             if pad.awaitsSound, density.padHeight >= 50 {
                 Text("+ Son")
-                    .font(.system(size: 9.5, weight: .bold))
+                    .font(.system(size: 10, weight: .bold))
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
                     .background(Surface.lightAccent, in: .capsule)
@@ -1075,7 +1077,7 @@ struct PadView: View {
                 .accessibilityLabel("Dans le nuage")
         case .missing:
             Text("Introuvable")
-                .font(.system(size: 9.5, weight: .bold))
+                .font(.system(size: 11, weight: .bold))
                 .padding(.horizontal, 5)
                 .padding(.vertical, 1)
                 .background(Color.red.opacity(0.22), in: .rect(cornerRadius: 6))
@@ -1105,7 +1107,7 @@ struct PadView: View {
         }
         .padding(2)
         .background(Color.black.opacity(0.3), in: .capsule)
-        .overlay { Capsule().strokeBorder(Color.white.opacity(0.06)) }
+        .overlay { HairlineBorder(Capsule(), opacity: 0.06) }
     }
 
     /// Barre de progression de 3 px ; figée et estompée en pause. Une boucle revient au début.
@@ -1139,7 +1141,7 @@ struct PadView: View {
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                             .foregroundStyle(Surface.textTertiary)
                             .accessibilityHidden(true)
-                        Rectangle().fill(Surface.emptyPadStroke).frame(width: 1).padding(.vertical, 10)
+                        HairlineRule(opacity: Surface.emptyPadStrokeOpacity).frame(width: 1).padding(.vertical, 10)
                         Button {
                             controller.newLightCue(at: position)
                         } label: {
@@ -1177,10 +1179,9 @@ struct PadView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .overlay(
-                RoundedRectangle(cornerRadius: Metrics.padCornerRadius)
-                    .strokeBorder(Surface.emptyPadStroke, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
-            )
+            .overlay {
+                HairlineBorder(RoundedRectangle(cornerRadius: Metrics.padCornerRadius), opacity: Surface.emptyPadStrokeOpacity, lineWidth: 1.5, dash: [5, 4])
+            }
     }
 }
 
@@ -1552,7 +1553,7 @@ struct DMXTempo: View {
                     Circle().fill(Surface.lightAccent).frame(width: 6, height: 6)
                         .opacity(info.onBeat && !reduceMotion ? 1 : 0.25)
                     Text("⇄ \(Int(info.bpm.rounded()))")
-                        .font(.system(size: 9.5, weight: .semibold, design: .rounded))
+                        .font(.system(size: 10, weight: .semibold, design: .rounded))
                         .foregroundStyle(Surface.textSecondary)
                 }
                 .help("Alternance : tempo du son en cours (sinon tempo de repli)")

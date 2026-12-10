@@ -281,7 +281,7 @@ private struct StatusCard: View {
         .padding(.vertical, 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(Surface.well, in: .rect(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.white.opacity(0.05)))
+        .overlay { HairlineBorder(RoundedRectangle(cornerRadius: 12), opacity: 0.05) }
         .accessibilityElement(children: .combine)
     }
 }
@@ -331,7 +331,7 @@ private struct TipCard: View {
         .padding(.vertical, 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .background(Surface.well, in: .rect(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.white.opacity(0.05)))
+        .overlay { HairlineBorder(RoundedRectangle(cornerRadius: 12), opacity: 0.05) }
     }
 }
 
@@ -346,7 +346,7 @@ private struct KeyCap: View {
             .padding(.horizontal, 6)
             .frame(minWidth: 22, minHeight: 22)
             .background(Color.white.opacity(0.06), in: .rect(cornerRadius: 6))
-            .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.white.opacity(0.1)))
+            .overlay { HairlineBorder(RoundedRectangle(cornerRadius: 6), opacity: 0.1) }
     }
 }
 

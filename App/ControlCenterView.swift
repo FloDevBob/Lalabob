@@ -51,13 +51,10 @@ struct StatusCapsule: View {
                     StatusGlyph(kind: indicator.kind, size: 16)
                         .foregroundStyle(indicator.kind == .music ? Surface.musicAccent : Surface.textSecondary)
                         .overlay(alignment: .bottomTrailing) {
-                            Circle()
-                                .fill(indicator.tone.color)
-                                .frame(width: 7, height: 7)
-                                .overlay(Circle().stroke(Surface.capsule, lineWidth: 2))
-                                .offset(x: 4, y: 3)
+                            StatusMarker(tone: indicator.tone)
+                                .offset(x: 5, y: 4)
                         }
-                        .help(indicator.help)
+                        .help(indicator.statedHelp)
                 }
                 Chevron()
                     .stroke(style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
@@ -71,7 +68,7 @@ struct StatusCapsule: View {
             .padding(.trailing, 10)
             .frame(height: 30)
             .background(Surface.capsule, in: .rect(cornerRadius: 9))
-            .overlay(RoundedRectangle(cornerRadius: 9).stroke(Color.white.opacity(0.14), lineWidth: 1))
+            .overlay { HairlineBorder(RoundedRectangle(cornerRadius: 9), opacity: 0.14) }
         }
         .buttonStyle(.plain)
         .hoverHighlight(cornerRadius: 9)
@@ -108,6 +105,62 @@ struct StatusCapsule: View {
             music: .init(
                 running: musicApp?.isRunning ?? false, access: midiSession?.musicStatus ?? .running,
                 playing: musicPlayer?.state == .playing, needsMusic: controller.currentGrid.kind == .appleMusic))
+    }
+}
+
+/// Repère d'état de la capsule : une forme par état (point = prêt, triangle = à regarder, croix = problème, anneau = inactif),
+/// en plus de la couleur. Posé sur un fond de la couleur de la capsule pour rester net sur l'icône.
+struct StatusMarker: View {
+    let tone: HeaderStatus.Tone
+    var size: CGFloat = 9
+
+    var body: some View {
+        marker
+            .frame(width: size, height: size)
+            .padding(2)
+            .background(Surface.capsule, in: .circle)
+            .accessibilityHidden(true)  // la capsule dit déjà l'état en toutes lettres (`HeaderStatus.accessibilityLabel`)
+    }
+
+    @ViewBuilder
+    private var marker: some View {
+        switch tone.marker {
+        case .dot:
+            Circle().fill(tone.color)
+        case .triangle:
+            MarkerTriangle().fill(tone.color)
+        case .cross:
+            Circle().fill(tone.color)
+                .overlay {
+                    MarkerCross()
+                        .stroke(Surface.capsule, style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
+                        .padding(size * 0.28)
+                }
+        case .ring:
+            Circle().strokeBorder(tone.color, lineWidth: 1.6)
+        }
+    }
+}
+
+private nonisolated struct MarkerTriangle: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.midX, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+        path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+        path.closeSubpath()
+        return path
+    }
+}
+
+private nonisolated struct MarkerCross: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.minX, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+        path.move(to: CGPoint(x: rect.maxX, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+        return path
     }
 }
 

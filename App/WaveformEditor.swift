@@ -113,7 +113,7 @@ struct WaveformEditor: View {
                 if step < 4 { Spacer(minLength: 0) }
             }
         }
-        .font(.system(size: 9.5))
+        .font(.system(size: 10))
         .accessibilityHidden(true)
     }
 

@@ -702,7 +702,7 @@ struct LookPreview: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(red: 0.03, green: 0.035, blue: 0.045), in: .rect(cornerRadius: 12))
-        .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(Color.white.opacity(0.06)) }
+        .overlay { HairlineBorder(RoundedRectangle(cornerRadius: 12), opacity: 0.06) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Aperçu du pad")
         .accessibilityValue(look.summary.subtitle)

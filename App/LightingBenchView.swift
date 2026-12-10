@@ -148,7 +148,7 @@ private struct BenchCell: View {
             .overlay {
                 VStack(spacing: 0) {
                     Text("\(note)").font(.system(size: 11, weight: .semibold, design: .monospaced))
-                    if level > 0 { Text("v\(level)").font(.system(size: 9, design: .monospaced)) }
+                    if level > 0 { Text("v\(level)").font(.system(size: 10, design: .monospaced)) }
                 }
                 .foregroundStyle(Surface.textPrimary)
             }
