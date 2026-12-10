@@ -64,14 +64,23 @@ public struct InlineTextField: View {
             .onExitCommand { finish(commit: false) }
             .onChange(of: focused) { wasFocused, isFocused in
                 if wasFocused, !isFocused { finish(commit: true) }
+                // Le champ prend parfois le focus après l'ouverture (selon la mise en page) : on sélectionne à ce moment aussi.
+                if isFocused { Task { await selectAll() } }
             }
             .task {
                 focused = true
-                // macOS pose le curseur à son idée quand le champ prend le focus : on sélectionne tout juste après.
-                try? await Task.sleep(for: .milliseconds(40))
-                guard !finished else { return }
-                selection = TextSelection(range: InlineTextEdit.fullRange(of: draft))
+                await selectAll()
             }
+    }
+
+    /// macOS pose le curseur à son idée quand le champ prend le focus : on sélectionne tout juste après, à quelques
+    /// reprises, tant que rien n'a été tapé (sinon le curseur resterait à la fin).
+    private func selectAll() async {
+        for delay in [0, 40, 120, 250] {
+            if delay > 0 { try? await Task.sleep(for: .milliseconds(delay)) }
+            guard !finished, focused, draft == original else { return }
+            selection = TextSelection(range: InlineTextEdit.fullRange(of: draft))
+        }
     }
 
     private func finish(commit: Bool) {
