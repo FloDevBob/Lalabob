@@ -652,6 +652,8 @@ struct PadView: View {
     /// Le titre ou le sous-titre est en cours de modification (le curseur de la case reste une flèche pendant la saisie).
     @State private var editingField: InlinePadText.Field?
     private var isEditingText: Bool { editingField != nil }
+    /// La souris est sur le pad : le bouton lecture / stop apparaît (`PadChrome.showsTransportButton`).
+    @State private var isHovered = false
 
     @ViewBuilder
     var body: some View {
@@ -682,6 +684,7 @@ struct PadView: View {
             }
         }
         .frame(height: density.padHeight)
+        .onHover { isHovered = $0 }
         .overlay {
             if isSelected {
                 RoundedRectangle(cornerRadius: Metrics.padCornerRadius).stroke(.white, lineWidth: 2)
@@ -885,11 +888,12 @@ struct PadView: View {
             if case .playing = event?.state { MiniEqualizer(color: pad.tint.vividColor, isAnimating: true) }
             if pad.music != nil {
                 musicAvailabilityBadge(pad)
-                musicButton(pad, event: event)
+                if event != nil { musicButton(pad, event: event) }
             } else if pad.audio != nil, pad.light != nil {
                 mixedCapsule(pad, event: event, state: lightState)
             } else {
-                if pad.audio != nil { playStopButton(pad, event: event) }
+                // Un son qui joue (ou en pause) garde son bouton dans la rangée ; sinon il apparaît au survol, en surimpression.
+                if pad.audio != nil, event != nil { playStopButton(pad, event: event) }
                 if let summary = lookSummary(pad) {
                     // Mode Projecteurs : les points des projecteurs SONT le bouton (clic = allumer, second clic = éteindre).
                     ProjectorToggle(
@@ -907,6 +911,19 @@ struct PadView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .padding(.horizontal, Self.horizontalInset)
         .background(pad.tint.surfaceColor, in: .rect(cornerRadius: Metrics.padCornerRadius))
+        // Bouton lecture / stop d'un son (ou morceau) à l'arrêt : seulement au survol ou sur le pad sélectionné. Il passe
+        // par-dessus le texte (fond opaque) : le titre garde toute la largeur et ne se recompose pas quand la souris passe.
+        .overlay(alignment: .trailing) {
+            if isInteractive, event == nil, pad.light == nil,
+                pad.music != nil || pad.audio != nil,
+                PadChrome.showsTransportButton(isHovered: isHovered, isSelected: controller.selection == position, isActive: false)
+            {
+                let button = pad.music != nil ? AnyView(musicButton(pad, event: nil)) : AnyView(playStopButton(pad, event: nil))
+                button
+                    .background(pad.tint.surfaceColor, in: .circle)
+                    .padding(.trailing, Self.horizontalInset)
+            }
+        }
         // Relief : liseré clair en haut du pad, qui s'estompe avant le milieu (simple décor, sous les contours d'état).
         .overlay {
             RoundedRectangle(cornerRadius: Metrics.padCornerRadius)
@@ -1173,6 +1190,7 @@ struct InlinePadText: View {
     enum Field { case title, subtitle }
 
     @Environment(ShowController.self) private var controller
+    @Environment(\.gridDensity) private var density
     let position: GridPosition
     let field: Field
     let text: String
@@ -1199,12 +1217,12 @@ struct InlinePadText: View {
                 .padding(.horizontal, 3)
                 .background(Color.white.opacity(0.14), in: .rect(cornerRadius: 4))
             } else if controller.isLocked {
-                label
+                label.help(HelpText.padText(text, what: whatText, locked: true))
             } else {
                 label
                     .contentShape(.rect)
                     .interactiveCursor(.horizontalText)
-                    .help(HelpText.rename(field == .title ? "le titre" : "le sous-titre", locked: false))
+                    .help(HelpText.padText(text, what: whatText, locked: false))
                     // Le double-clic sur le texte modifie ; ailleurs sur le pad, il joue.
                     .onTapGesture(count: 2) { start() }
             }
@@ -1223,10 +1241,14 @@ struct InlinePadText: View {
         .onChange(of: controller.selectedGridIndex) { cancel() }
     }
 
+    private var whatText: String { field == .title ? "le titre" : "le sous-titre" }
+
     private var label: some View {
         Text(text)
             .font(font)
-            .lineLimit(1)
+            // Le titre passe sur deux lignes dès que le pad est assez haut : un nom ne se coupe qu'en dernier recours.
+            .lineLimit(field == .title ? PadChrome.titleLineLimit(padHeight: density.padHeight) : 1)
+            .fixedSize(horizontal: false, vertical: true)
             // Un sous-titre vide garde sa ligne : on peut toujours double-cliquer pour en écrire un.
             .frame(minWidth: 24, minHeight: 14, alignment: .leading)
     }

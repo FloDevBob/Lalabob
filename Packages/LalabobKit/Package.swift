@@ -40,7 +40,7 @@ let package = Package(
             name: "LalabobModelTests", dependencies: ["LalabobModel"],
             resources: [.copy("Fixtures")]  // show-v1.json : un vrai show.json du format version 1
         ),
-        .testTarget(name: "LalabobDesignTests", dependencies: ["LalabobDesign"]),
+        .testTarget(name: "LalabobDesignTests", dependencies: ["LalabobDesign", "LalabobModel"]),
         .testTarget(name: "LalabobMIDITests", dependencies: ["LalabobMIDI"]),
         .testTarget(
             name: "LalabobEngineTests",

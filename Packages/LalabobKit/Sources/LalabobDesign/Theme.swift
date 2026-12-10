@@ -29,6 +29,8 @@ public enum Surface {
     public static let textPrimary = Color(hex: 0xECEDF0)
     public static let textSecondary = Color(hex: 0xAEB2BB)
     public static let textTertiary = Color(hex: 0x8D919B)
+    /// Mêmes valeurs en RGB pour les tests de contraste (`Color` ne se lit pas sans SwiftUI).
+    public static let textTertiaryRGB = RGB(hex: 0x8D919B)
     public static let emptyPadStroke = Color.white.opacity(0.11)
     public static let lightZone = Color(hex: 0xFFC93D).opacity(0.035)
     public static let lightAccent = Color(hex: 0xFFC93D)
@@ -49,6 +51,11 @@ public enum Surface {
     public static let thumbnailEmpty = Color(hex: 0x22252B)
     /// Capsule d'état de l'en-tête (sortie, contrôleur, lumière, Apple Music) : un cran plus clair que la barre.
     public static let capsule = Color(hex: 0x24272E)
+    public static let capsuleRGB = RGB(hex: 0x24272E)
+    /// « Tout arrêter » : rouge assez profond pour que le texte blanc de 13 pt passe le seuil AA (4,85 : 1 ; l'ancien
+    /// #E6474D n'en donnait que 3,91 : 1). Test : `SurfaceContrastTests`.
+    public static let danger = Color(RGB(hex: 0xCF3A40))
+    public static let dangerRGB = RGB(hex: 0xCF3A40)
 }
 
 /// Dimensions de la maquette.
@@ -140,4 +147,20 @@ public enum Motion {
     public static let liveDisplayInterval: TimeInterval = 1.0 / 30
     /// Entrée dans un sous-niveau d'un panneau (Centre de contrôle › Couleurs des LED) et retour, comme dans Réglages Système.
     public static let pagePush = Animation.smooth(duration: 0.3)
+}
+
+/// Habillage d'un pad : règles pures, que la grille applique et que les tests vérifient.
+public enum PadChrome {
+    /// Nombre de lignes du titre : deux dès que le pad dépasse 44 pt (titre sur deux lignes + sous-titre tiennent), une
+    /// seule en fenêtre basse. Identifier un son est la tâche n° 1 de l'écran : un titre ne se coupe qu'en dernier recours.
+    public static func titleLineLimit(padHeight: CGFloat) -> Int {
+        padHeight > 44 ? 2 : 1
+    }
+
+    /// Le bouton lecture / stop d'un pad qui ne joue pas n'apparaît qu'au survol ou sur le pad sélectionné : il rend sa
+    /// place au titre. Un son qui joue ou qui est en pause (`isActive`) le garde, c'est lui qui l'arrête.
+    /// Le double-clic et le contrôleur jouent toujours, bouton visible ou non.
+    public static func showsTransportButton(isHovered: Bool, isSelected: Bool, isActive: Bool) -> Bool {
+        isHovered || isSelected || isActive
+    }
 }

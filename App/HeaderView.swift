@@ -69,7 +69,7 @@ struct HeaderView: View {
                     .foregroundStyle(.white)
                     .padding(.horizontal, 12)
                     .frame(height: 30)
-                    .background(Color(red: 0.90, green: 0.28, blue: 0.30), in: .rect(cornerRadius: 8))
+                    .background(Surface.danger, in: .rect(cornerRadius: 8))
                     .contentShape(.rect)
             }
                 .buttonStyle(.plain)

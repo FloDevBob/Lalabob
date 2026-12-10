@@ -13,6 +13,9 @@ struct ColumnKindPill: View {
     let name: String
 
     @State private var shown = false
+    /// Le petit chevron (« ce type se change ») n'apparaît qu'au survol de la pastille ou popover ouvert : le nom de la
+    /// colonne garde sa place, surtout quand la bibliothèque est ouverte.
+    @State private var isHovered = false
 
     private var tint: Color { kind == .music ? Surface.musicAccent : kind == .audio ? Surface.textSecondary : Surface.lightAccent }
 
@@ -21,8 +24,9 @@ struct ColumnKindPill: View {
             pill(showsChevron: false)
                 .accessibilityLabel("Type de la colonne : \(kind.title)")
         } else {
-            Button { shown.toggle() } label: { pill(showsChevron: true) }
+            Button { shown.toggle() } label: { pill(showsChevron: isHovered || shown) }
                 .buttonStyle(.plain)
+                .onHover { isHovered = $0 }
                 .hoverHighlight(cornerRadius: 8)
                 .interactiveCursor(.link)
                 .help("Type de la colonne : \(kind.title) — cliquer pour le changer")
