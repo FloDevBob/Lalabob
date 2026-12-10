@@ -67,14 +67,49 @@ public enum Metrics {
     public static let panelCornerRadius: CGFloat = 18
     /// Hauteur maximale de l'inspecteur (panneau du bas) : environ 1/5 d'une fenêtre de régie.
     public static let inspectorHeight: CGFloat = 196
+    /// En-tête de la fenêtre (56) et son filet.
+    public static let headerAreaHeight: CGFloat = 57
+    /// Barre du bas (196) et son filet : toujours réservée, pour que la grille ne bouge pas quand un son démarre.
+    public static let bottomBarAreaHeight: CGFloat = inspectorHeight + 1
+    /// Hauteur minimale de la fenêtre : celle où la grille tient en entier avec ses pads et ses faders au minimum.
+    /// En dessous, la zone défile et coupe les cartes de faders (bouton ■, filtre) : à 720 pt, 72 pt de la grille
+    /// débordaient. Un portable de 13 pouces (≈ 800 pt utiles) la tient.
+    public static var minimumWindowHeight: CGFloat {
+        headerAreaHeight + bottomBarAreaHeight + GridDensity.minimumGridHeight
+    }
+}
+
+/// Échelle de texte : six tailles, pas une de plus. Elles remplacent les douze tailles de la première version (10, 10,5,
+/// 11, 11,5, 12, 12,5, 13, 13,5, 14, 15, 16, 24). Aucune sous 10 pt (minimum d'Apple sur macOS). Les vues écrivent
+/// `.font(.system(size: TextSize.note, …))` : un test (`MinimumFontSizeTests`) refuse toute taille écrite en dur.
+public enum TextSize {
+    /// Légendes, badges, petites étiquettes (10).
+    public static let caption: CGFloat = 10
+    /// Notes, sous-titres, détails (11).
+    public static let note: CGFloat = 11
+    /// Corps de texte (12).
+    public static let body: CGFloat = 12
+    /// Titres de pads, boutons, titres de section (13).
+    public static let label: CGFloat = 13
+    /// Titres de cartes et de panneaux (15).
+    public static let title: CGFloat = 15
+    /// Grand titre d'une fenêtre (24).
+    public static let display: CGFloat = 24
+
+    public static let all: [CGFloat] = [caption, note, body, label, title, display]
+
+    /// La taille de l'échelle la plus proche (vers le haut en cas d'égalité) : sert à migrer une ancienne taille.
+    public static func nearest(to size: CGFloat) -> CGFloat {
+        all.min { abs($0 - size) < abs($1 - size) || (abs($0 - size) == abs($1 - size) && $0 > $1) } ?? size
+    }
 }
 
 /// Typographie : SF Pro partout, Fredoka pour le logo (appeler `Fonts.register()` au lancement).
 public enum Typography {
     public static let logo = Font.custom(Fonts.logoFamily, size: 23).weight(.semibold)
-    public static let padTitle = Font.system(size: 13, weight: .semibold)
-    public static let padSubtitle = Font.system(size: 11.5)
-    public static let mono = Font.system(size: 11, design: .monospaced)
+    public static let padTitle = Font.system(size: TextSize.label, weight: .semibold)
+    public static let padSubtitle = Font.system(size: TextSize.body)
+    public static let mono = Font.system(size: TextSize.note, design: .monospaced)
 }
 
 /// Hauteurs de la grille qui s'adaptent à la fenêtre. Les **pads** absorbent toute la hauteur disponible : plus hauts
@@ -98,6 +133,11 @@ public struct GridDensity: Equatable, Sendable {
     /// Au-delà, un pad devient une grande dalle sans intérêt de plus.
     public static let maximumPadHeight: CGFloat = 110
     public static let minimumFaderTrackHeight: CGFloat = 64
+
+    /// Hauteur de la grille quand tout est au minimum : le plus bas que la fenêtre puisse descendre sans défiler.
+    public static var minimumGridHeight: CGFloat {
+        fixedHeight + 8 * minimumPadHeight + minimumFaderTrackHeight
+    }
 
     /// Hauteur de tout ce qui n'est ni pad ni piste de fader : en-tête de colonne, espaces, carte de fader (titre, caisson, marges,
     /// valeur), marges de la grille.
@@ -153,8 +193,11 @@ public enum Motion {
 public enum PadChrome {
     /// Nombre de lignes du titre : deux dès que le pad dépasse 44 pt (titre sur deux lignes + sous-titre tiennent), une
     /// seule en fenêtre basse. Identifier un son est la tâche n° 1 de l'écran : un titre ne se coupe qu'en dernier recours.
-    public static func titleLineLimit(padHeight: CGFloat) -> Int {
-        padHeight > 44 ? 2 : 1
+    /// Un titre d'un seul mot reste sur une ligne : sur deux, un mot plus large que le pad serait coupé au milieu
+    /// (« Applaudissement / s ») ; sur une ligne, il se tronque proprement.
+    public static func titleLineLimit(padHeight: CGFloat, title: String) -> Int {
+        let words = title.split(whereSeparator: \.isWhitespace)
+        return padHeight > 44 && words.count > 1 ? 2 : 1
     }
 
     /// Le bouton lecture / stop d'un pad qui ne joue pas n'apparaît qu'au survol ou sur le pad sélectionné : il rend sa
@@ -162,5 +205,11 @@ public enum PadChrome {
     /// Le double-clic et le contrôleur jouent toujours, bouton visible ou non.
     public static func showsTransportButton(isHovered: Bool, isSelected: Bool, isActive: Bool) -> Bool {
         isHovered || isSelected || isActive
+    }
+
+    /// Contour et fond d'une case vide. Au repos, discret ; pendant un glisser, celles qui peuvent recevoir le pad se
+    /// voient (contour 28 %, fond 4 %) : on sait où déposer avant d'y être.
+    public static func emptyPadOutline(isDropCandidate: Bool) -> (strokeOpacity: Double, fillOpacity: Double) {
+        isDropCandidate ? (0.28, 0.04) : (Surface.emptyPadStrokeOpacity, 0)
     }
 }

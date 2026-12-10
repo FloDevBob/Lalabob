@@ -258,7 +258,7 @@ struct ControlCenterView: View {
             }
         }
         .clipped()
-        .font(.system(size: 12))
+        .font(.system(size: TextSize.body))
     }
 
     private var mainPage: some View {
@@ -284,7 +284,7 @@ struct ControlCenterView: View {
                         .rotationEffect(.degrees(90))
                     Text("Centre de contrôle")
                 }
-                .font(.system(size: 12, weight: .medium))
+                .font(.system(size: TextSize.body, weight: .medium))
                 .foregroundStyle(Surface.textSecondary)
                 .padding(.horizontal, 6)
                 .frame(height: 24)
@@ -450,7 +450,7 @@ struct ControlCenterView: View {
                 Divider().overlay(Color.white.opacity(0.08))
                 TrailingSwitch(isOn: Binding(get: { musicPlayer.isBridgeEnabled }, set: { musicPlayer.setBridgeEnabled($0) })) {
                     VStack(alignment: .leading, spacing: 1) {
-                        Text("Son de Music par Lalabob").font(.system(size: 12.5, weight: .semibold))
+                        Text("Son de Music par Lalabob").font(.system(size: TextSize.label, weight: .semibold))
                         Text("Fader, vumètre et filtre de la colonne").foregroundStyle(Surface.textSecondary)
                     }
                 }
@@ -533,7 +533,7 @@ private struct VolumeBar: View {
             )
             .interactiveCursor(.grabIdle, enabled: onChange != nil)
             Text("\(Int((value * 100).rounded())) %")
-                .font(.system(size: 11, design: .monospaced))
+                .font(.system(size: TextSize.note, design: .monospaced))
                 .foregroundStyle(Surface.textSecondary)
                 .frame(width: 34, alignment: .trailing)
         }
@@ -592,7 +592,7 @@ private struct TileHeader<Trailing: View>: View {
                 .frame(width: 30, height: 30)
                 .background(tint.opacity(0.18), in: .circle)
             VStack(alignment: .leading, spacing: 1) {
-                Text(title).font(.system(size: 13, weight: .semibold)).foregroundStyle(Surface.textPrimary).lineLimit(1)
+                Text(title).font(.system(size: TextSize.label, weight: .semibold)).foregroundStyle(Surface.textPrimary).lineLimit(1)
                 if let indicator {
                     Text(indicator.detail)
                         .foregroundStyle(indicator.tone >= .attention ? indicator.tone.color : Surface.textSecondary)

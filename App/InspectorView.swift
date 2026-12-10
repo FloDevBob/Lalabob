@@ -116,7 +116,7 @@ private struct AudioHeader: View {
             TitleFields(position: position, pad: pad)
             Spacer(minLength: 8)
             Text(clip.fileName)
-                .font(.system(size: 10, design: .monospaced))
+                .font(.system(size: TextSize.caption, design: .monospaced))
                 .foregroundStyle(Surface.textTertiary)
                 .lineLimit(1)
                 .truncationMode(.middle)
@@ -207,7 +207,7 @@ private struct MusicHeader: View {
                     Text("Playlist « \(playlist) »").lineLimit(1)
                 }
             }
-            .font(.system(size: 11.5))
+            .font(.system(size: TextSize.body))
             .foregroundStyle(Surface.textTertiary)
             .layoutPriority(-1)
             if !controller.isLocked {
@@ -264,7 +264,7 @@ private struct MusicDetails: View {
                             Rectangle().fill(.white).frame(width: 2).padding(.vertical, 4).offset(x: proxy.size.width * fraction - 1)
                             if event == nil {
                                 Text("Jouez le morceau, puis cliquez pour aller à un moment précis")
-                                    .font(.system(size: 11)).foregroundStyle(Surface.textTertiary).padding(.leading, 10)
+                                    .font(.system(size: TextSize.note)).foregroundStyle(Surface.textTertiary).padding(.leading, 10)
                             }
                         }
                         .clipShape(.rect(cornerRadius: 10))
@@ -285,7 +285,7 @@ private struct MusicDetails: View {
                         ? "Le son passe par Lalabob : fader, filtre et vumètre de la colonne. Volume général : 9e fader."
                         : "Fondus, élagage et volume du pad : non disponibles pour un morceau Apple Music. Volume général : 9e fader.",
                     icon: .warning, size: 13)
-                    .font(.system(size: 11.5))
+                    .font(.system(size: TextSize.body))
                     .foregroundStyle(Surface.textTertiary)
             }
             Spacer(minLength: 0)
@@ -311,14 +311,14 @@ private struct LightHeader: View {
                 .controlSize(.small)
                 .help("Allume ou éteint cette lumière, pour l'essayer")
             Text(linkText)
-                .font(.system(size: 11))
+                .font(.system(size: TextSize.note))
                 .foregroundStyle(Surface.textSecondary)
                 .lineLimit(1)
                 .layoutPriority(-1)
                 .help(noteText)
             if pad.awaitsSound {
                 Text("En attente de son : déposez un fichier sur le pad")
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.system(size: TextSize.note, weight: .medium))
                     .foregroundStyle(Surface.lightAccent)
                     .lineLimit(1)
                     .layoutPriority(-1)
@@ -393,9 +393,9 @@ private struct MixedLightCard: View {
             Icon.lightbulbFill.view(size: 14)
                 .foregroundStyle(state == .on ? pad.tint.vividColor : Surface.lightAccent.opacity(state == .off ? 0.6 : 1))
                 .accessibilityHidden(true)
-            Text("Lumière").font(.system(size: 12, weight: .bold)).foregroundStyle(Surface.lightAccent)
+            Text("Lumière").font(.system(size: TextSize.body, weight: .bold)).foregroundStyle(Surface.lightAccent)
             Text(statusText)
-                .font(.system(size: 11))
+                .font(.system(size: TextSize.note))
                 .foregroundStyle(Surface.textSecondary)
                 .lineLimit(1)
                 .truncationMode(.tail)
@@ -444,7 +444,7 @@ private struct MixedLightCard: View {
         case .unknown: break
         }
         return Text(parts.joined(separator: " · "))
-            .font(.system(size: 11))
+            .font(.system(size: TextSize.note))
             .foregroundStyle(Surface.textTertiary)
             .lineLimit(1)
             .frame(maxWidth: .infinity, minHeight: 34, alignment: .leading)
@@ -452,7 +452,7 @@ private struct MixedLightCard: View {
 
     private var retrigger: some View {
         HStack(spacing: 6) {
-            Text("Nouvel appui").font(.system(size: 10)).foregroundStyle(Surface.textTertiary).lineLimit(1)
+            Text("Nouvel appui").font(.system(size: TextSize.caption)).foregroundStyle(Surface.textTertiary).lineLimit(1)
             Picker(
                 "Nouvel appui de la lumière",
                 selection: Binding(get: { pad.lightRetrigger }, set: { controller.setLightRetrigger(at: position, to: $0) })
@@ -507,7 +507,7 @@ private struct MixedLightHeads: View {
             } else if let look {
                 let dots = look.summary.dots
                 if dots.isEmpty {
-                    Text(look.summary.subtitle).font(.system(size: 11)).foregroundStyle(Surface.textSecondary)
+                    Text(look.summary.subtitle).font(.system(size: TextSize.note)).foregroundStyle(Surface.textSecondary)
                         .frame(maxWidth: .infinity, minHeight: 34)
                 } else {
                     row(dots.map { ($0.color, $0.intensity, $0.isOn) })
@@ -589,11 +589,11 @@ struct TitleFields: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             editableText(
-                pad.title, field: .title, font: .system(size: 13, weight: .bold),
+                pad.title, field: .title, font: .system(size: TextSize.label, weight: .bold),
                 color: Surface.textPrimary, hint: "Double-cliquer pour renommer"
             )
             editableText(
-                pad.subtitle, field: .subtitle, font: .system(size: 11), color: Surface.textSecondary,
+                pad.subtitle, field: .subtitle, font: .system(size: TextSize.note), color: Surface.textSecondary,
                 hint: "Double-cliquer pour modifier le sous-titre", placeholder: "Sous-titre"
             )
         }
@@ -723,7 +723,7 @@ private struct TransportControls: View {
             let elapsed = event?.state.elapsedTime(now: ProcessInfo.processInfo.systemUptime) ?? 0
             let shown = clip.loops && usable > 0 ? elapsed.truncatingRemainder(dividingBy: usable) : min(elapsed, usable)
             Text("\(AudioLibrary.formatDuration(shown)) / \(AudioLibrary.formatDuration(usable))")
-                .font(.system(size: 11.5, design: .monospaced))
+                .font(.system(size: TextSize.body, design: .monospaced))
                 .foregroundStyle(Surface.textSecondary)
                 .monospacedDigit()
         }
@@ -740,7 +740,7 @@ private struct RetriggerControl: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Text("Nouvel appui").font(.system(size: 10)).foregroundStyle(Surface.textTertiary).lineLimit(1)
+            Text("Nouvel appui").font(.system(size: TextSize.caption)).foregroundStyle(Surface.textTertiary).lineLimit(1)
             Picker(
                 "Nouvel appui",
                 selection: Binding(get: { clip.retrigger }, set: { controller.setRetrigger(at: position, $0) })
@@ -812,7 +812,7 @@ struct ColorPopoverButton: View {
                     }
                 }
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Intensité de la LED").font(.system(size: 10)).foregroundStyle(Surface.textTertiary)
+                    Text("Intensité de la LED").font(.system(size: TextSize.caption)).foregroundStyle(Surface.textTertiary)
                     Picker(
                         "Intensité LED",
                         selection: Binding(
@@ -901,10 +901,10 @@ struct MultiSelectionBar: View {
         HStack(spacing: 12) {
             Icon.duplicate.view(size: 16).foregroundStyle(Surface.textSecondary)
             Text(count == 1 ? "1 pad sélectionné" : "\(count) pads sélectionnés")
-                .font(.system(size: 13, weight: .bold))
+                .font(.system(size: TextSize.label, weight: .bold))
                 .foregroundStyle(Surface.textPrimary)
             Text("Glissez pour les déplacer, ⌥ pour les copier ; ⌘C / ⌘X / ⌘V, ⌘D et ⌫ agissent sur tout le groupe.")
-                .font(.system(size: 11))
+                .font(.system(size: TextSize.note))
                 .foregroundStyle(Surface.textSecondary)
                 .lineLimit(1)
                 .truncationMode(.tail)
@@ -1127,7 +1127,7 @@ private struct TrackGainGauge: View {
                 .interactiveCursor(draggedDB == nil ? .grabIdle : .grabActive)
             }
             Text(Gain.formatDecibels(db: shownDB))
-                .font(.system(size: 10, design: .monospaced))
+                .font(.system(size: TextSize.caption, design: .monospaced))
                 .foregroundStyle(Surface.textSecondary)
                 .monospacedDigit()
                 .lineLimit(1)

@@ -116,7 +116,7 @@ struct WelcomeView: View {
                 Text("Lalabob")
                     .font(.custom(Fonts.logoFamily, size: 26).weight(.semibold))
                 Text("Régie son et lumière pour l'impro")
-                    .font(.system(size: 13))
+                    .font(.system(size: TextSize.label))
                     .foregroundStyle(Surface.textSecondary)
             }
             Spacer()
@@ -147,7 +147,7 @@ struct WelcomeView: View {
         let checklist = status?.checklist
         return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
-                Text("Avant de jouer").font(.system(size: 15, weight: .semibold))
+                Text("Avant de jouer").font(.system(size: TextSize.title, weight: .semibold))
                 Spacer()
                 if let checklist { StatusPill(text: checklist.summary, isReady: checklist.isAllReady) }
             }
@@ -163,7 +163,7 @@ struct WelcomeView: View {
             Divider().overlay(.white.opacity(0.06))
             Toggle("Afficher cette fenêtre au lancement", isOn: $showAtLaunch)
                 .toggleStyle(.checkbox)
-                .font(.system(size: 12))
+                .font(.system(size: TextSize.body))
                 .foregroundStyle(Surface.textSecondary)
                 .padding(.top, 12)
         }
@@ -183,10 +183,10 @@ struct WelcomeView: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 Text("Découvrir Lalabob")
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.system(size: TextSize.title, weight: .semibold))
                     .padding(.top, 4)
                 Text("Visite guidée en 5 chapitres, puis un spectacle d'entraînement pour essayer sans rien casser.")
-                    .font(.system(size: 13))
+                    .font(.system(size: TextSize.label))
                     .lineSpacing(2)
                     .opacity(0.92)
                     .fixedSize(horizontal: false, vertical: true)
@@ -212,12 +212,12 @@ struct WelcomeView: View {
     private var recentsCard: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Spectacles récents")
-                .font(.system(size: 15, weight: .semibold))
+                .font(.system(size: TextSize.title, weight: .semibold))
                 .frame(height: 20)
                 .padding(.bottom, 8)
             if recents.isEmpty {
                 Text("Vos spectacles apparaîtront ici.")
-                    .font(.system(size: 13))
+                    .font(.system(size: TextSize.label))
                     .foregroundStyle(Surface.textSecondary)
                     .padding(.top, 4)
             }
@@ -275,7 +275,7 @@ private struct StatusPill: View {
                 .fill(isReady ? Surface.loopAccent : Color(white: 0.42))
                 .frame(width: 6, height: 6)
                 .accessibilityHidden(true)
-            Text(text).font(.system(size: 11, weight: .semibold))
+            Text(text).font(.system(size: TextSize.note, weight: .semibold))
         }
         .foregroundStyle(isReady ? Surface.loopAccent : Surface.textSecondary)
         .padding(.horizontal, 8)
@@ -297,21 +297,21 @@ private struct ChecklistRow: View {
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(spacing: 8) {
                         Text(title.uppercased())
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(.system(size: TextSize.note, weight: .semibold))
                             .tracking(0.6)
                             .foregroundStyle(Surface.textTertiary)
                         Spacer(minLength: 8)
                         StatusPill(text: line.status, isReady: line.isReady)
                     }
                     Text(line.detail)
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.system(size: TextSize.label, weight: .semibold))
                         .foregroundStyle(line.isReady ? Surface.textPrimary : Surface.textSecondary)
                         .lineLimit(1)
                         .truncationMode(.tail)
                 }
             }
             Text(hint)
-                .font(.system(size: 12))
+                .font(.system(size: TextSize.body))
                 .lineSpacing(1)
                 .foregroundStyle(Surface.textSecondary)
                 .tint(Surface.lightAccent)
@@ -387,17 +387,17 @@ private struct RecentRow: View {
             ShowThumbnailView(thumbnail: recent.preview)
             VStack(alignment: .leading, spacing: 0) {
                 Text(recent.name)
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.system(size: TextSize.label, weight: .semibold))
                     .lineLimit(1)
                     .truncationMode(.middle)
                 Text(recent.preview?.summary ?? " ")
-                    .font(.system(size: 12))
+                    .font(.system(size: TextSize.body))
                     .foregroundStyle(Surface.textTertiary)
             }
             Spacer(minLength: 8)
             if let date = recent.date {
                 Text(RecentShowPreview.dateLabel(for: date))
-                    .font(.system(size: 12))
+                    .font(.system(size: TextSize.body))
                     .foregroundStyle(Surface.textTertiary)
             }
         }
@@ -454,7 +454,7 @@ private struct WelcomeButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 13, weight: .semibold))
+            .font(.system(size: TextSize.label, weight: .semibold))
             .foregroundStyle(foreground)
             .padding(.horizontal, 14)
             .frame(height: WelcomeMetrics.buttonHeight)

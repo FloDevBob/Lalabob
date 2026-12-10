@@ -37,12 +37,12 @@ struct IdleBar: View {
             } else {
                 Text(
                     controller.isLocked
-                        ? "Spectacle verrouillé — cliquez sur un pad son pour afficher ses réglages de jeu."
+                        ? "Cliquez sur un pad son pour afficher ses réglages de jeu."
                         : "Cliquez sur un pad pour voir et modifier ses réglages.")
                 Spacer(minLength: 8)
             }
         }
-        .font(.system(size: 12))
+        .font(.system(size: TextSize.body))
         .foregroundStyle(Surface.textTertiary)
         .padding(.horizontal, 14)
     }
@@ -143,7 +143,7 @@ struct IdleContent: View {
             id: "controleur", icon: .volume, title: "Contrôleur et audio", headline: connected ?? "Aucun contrôleur",
             lines: [
                 connected == nil
-                    ? .init(text: "Branchez un Launchpad ou un APC mini mk2", tone: .neutral)
+                    ? .init(text: "Branchez un contrôleur", tone: .neutral)
                     : .init(text: "Branché", tone: .ok),
                 output,
                 appleMusicLine,
@@ -248,13 +248,13 @@ private struct StatusCard: View {
             HStack(spacing: 6) {
                 card.icon.view(size: 13)
                 Text(card.title.uppercased())
-                    .font(.system(size: 10.5, weight: .semibold))
+                    .font(.system(size: TextSize.note, weight: .semibold))
                     .tracking(0.6)
                     .lineLimit(1)
             }
             .foregroundStyle(Surface.textTertiary)
             Text(card.headline)
-                .font(.system(size: 16, weight: .bold))
+                .font(.system(size: TextSize.title, weight: .bold))
                 .foregroundStyle(Surface.textPrimary)
                 .lineLimit(1)
                 .truncationMode(.tail)
@@ -268,7 +268,7 @@ private struct StatusCard: View {
                             .shadow(color: line.tone.glows ? line.tone.dot.opacity(0.8) : .clear, radius: 4)
                             .accessibilityHidden(true)
                         Text(line.text)
-                            .font(.system(size: 11.5))
+                            .font(.system(size: TextSize.body))
                             .foregroundStyle(Surface.textSecondary)
                             .lineLimit(1)
                             .truncationMode(.tail)
@@ -305,18 +305,18 @@ private struct TipCard: View {
             VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 6) {
                     Text("ASTUCE \(position) / \(count)")
-                        .font(.system(size: 10.5, weight: .semibold))
+                        .font(.system(size: TextSize.note, weight: .semibold))
                         .tracking(0.6)
                         .foregroundStyle(Surface.lightAccent)
                     Spacer(minLength: 4)
                     ForEach(tip.keys, id: \.self) { KeyCap(label: $0) }
                 }
                 Text(tip.title)
-                    .font(.system(size: 14, weight: .bold))
+                    .font(.system(size: TextSize.title, weight: .bold))
                     .foregroundStyle(Surface.textPrimary)
                     .lineLimit(2)
                 Text(tip.text)
-                    .font(.system(size: 12))
+                    .font(.system(size: TextSize.body))
                     .foregroundStyle(Surface.textSecondary)
                     .lineLimit(4)
                     .fixedSize(horizontal: false, vertical: true)
@@ -341,7 +341,7 @@ private struct KeyCap: View {
 
     var body: some View {
         Text(label)
-            .font(.system(size: 10.5, design: .monospaced))
+            .font(.system(size: TextSize.note, design: .monospaced))
             .foregroundStyle(Surface.textPrimary)
             .padding(.horizontal, 6)
             .frame(minWidth: 22, minHeight: 22)

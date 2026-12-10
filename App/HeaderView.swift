@@ -38,7 +38,7 @@ struct HeaderView: View {
                     .font(Typography.logo)
                     .foregroundStyle(Surface.textPrimary)
                 Text(showName)
-                    .font(.system(size: 12))
+                    .font(.system(size: TextSize.body))
                     .foregroundStyle(Surface.textTertiary)
                     .lineLimit(1)
                     .help("Nom du fichier du spectacle\n\(audioUsage.summary)")
@@ -65,7 +65,7 @@ struct HeaderView: View {
             } label: {
                 // Même hauteur que le cadenas et la capsule (30 pt), et rouge même quand la fenêtre n'est pas au premier plan.
                 IconLabel("Tout arrêter", icon: .stop, size: 15)
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.system(size: TextSize.label, weight: .semibold))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 12)
                     .frame(height: 30)
@@ -166,8 +166,11 @@ struct LockButton: View {
                 .id(locked)
                 .transition(.opacity.combined(with: .scale(scale: 0.6)))
                 .frame(width: 30, height: 30)
-                .background(locked ? Surface.panel : Surface.lightAccent.opacity(0.18), in: .rect(cornerRadius: 8))
-                .foregroundStyle(locked ? Surface.textSecondary : Surface.lightAccent)
+                // Verrouillé (« on joue ») : le fond et le contour de la capsule d'état voisine, l'icône en texte principal ;
+                // le panneau, lui, se confondait avec la barre. Déverrouillé (« on modifie ») : l'ambre, comme avant.
+                .background(locked ? Surface.capsule : Surface.lightAccent.opacity(0.18), in: .rect(cornerRadius: 8))
+                .overlay { if locked { HairlineBorder(RoundedRectangle(cornerRadius: 8), opacity: 0.14) } }
+                .foregroundStyle(locked ? Surface.textPrimary : Surface.lightAccent)
         }
         .buttonStyle(.plain)
         .hoverHighlight()
@@ -308,7 +311,7 @@ struct GridTabsView: View {
             }
         } label: {
             HStack(spacing: 4) {
-                Text("+\(hidden.count)").font(.system(size: 12.5, weight: .semibold))
+                Text("+\(hidden.count)").font(.system(size: TextSize.label, weight: .semibold))
                 Chevron()
                     .stroke(style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
                     .frame(width: 8, height: 4.5)
@@ -373,7 +376,7 @@ struct GridTabsView: View {
         let isSelected = index == controller.selectedGridIndex
         return HStack(spacing: 6) {
             Text("\(index + 1)")
-                .font(.system(size: 10.5, weight: .bold, design: .rounded))
+                .font(.system(size: TextSize.note, weight: .bold, design: .rounded))
                 .frame(width: 18, height: 18)
                 .background(isSelected ? Surface.textPrimary : Surface.well, in: .circle)
                 .foregroundStyle(isSelected ? Surface.window : Surface.textSecondary)
@@ -383,7 +386,7 @@ struct GridTabsView: View {
             if renaming == grid.id, !measuring {
                 InlineTextField(
                     "Nom de la grille", text: grid.name,
-                    font: .system(size: 12.5, weight: isSelected ? .semibold : .regular),
+                    font: .system(size: TextSize.label, weight: isSelected ? .semibold : .regular),
                     color: isSelected ? Surface.textPrimary : Surface.textSecondary
                 ) { outcome in
                     renaming = nil
@@ -392,7 +395,7 @@ struct GridTabsView: View {
                 .frame(width: 110)
             } else {
                 Text(grid.name)
-                    .font(.system(size: 12.5, weight: isSelected ? .semibold : .regular))
+                    .font(.system(size: TextSize.label, weight: isSelected ? .semibold : .regular))
                     .foregroundStyle(isSelected ? Surface.textPrimary : Surface.textSecondary)
                     .lineLimit(1)
             }

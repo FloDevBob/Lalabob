@@ -74,7 +74,7 @@ struct WaveformEditor: View {
             .background(Surface.well, in: .rect(cornerRadius: 10))
             .overlay {
                 if waveform == nil {
-                    Text("Forme d'onde indisponible").font(.system(size: 11.5)).foregroundStyle(Surface.textTertiary)
+                    Text("Forme d'onde indisponible").font(.system(size: TextSize.body)).foregroundStyle(Surface.textTertiary)
                 }
             }
         }
@@ -113,7 +113,7 @@ struct WaveformEditor: View {
                 if step < 4 { Spacer(minLength: 0) }
             }
         }
-        .font(.system(size: 10))
+        .font(.system(size: TextSize.caption))
         .accessibilityHidden(true)
     }
 
@@ -201,7 +201,7 @@ struct WaveformEditor: View {
         return HStack(spacing: 4) {
             if let value {
                 Text(AudioLibrary.formatFade(value))
-                    .font(.system(size: 10, design: .monospaced)).monospacedDigit()
+                    .font(.system(size: TextSize.caption, design: .monospaced)).monospacedDigit()
                 Button {
                     setFade(isIn: isIn, to: nil)
                 } label: {
@@ -217,7 +217,7 @@ struct WaveformEditor: View {
                 } label: {
                     HStack(spacing: 3) {
                         Icon.plus.view(size: 9)
-                        Text("Fondu").font(.system(size: 10, weight: .medium))
+                        Text("Fondu").font(.system(size: TextSize.caption, weight: .medium))
                     }
                 }
                 .buttonStyle(.plain)

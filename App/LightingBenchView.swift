@@ -147,8 +147,8 @@ private struct BenchCell: View {
             }
             .overlay {
                 VStack(spacing: 0) {
-                    Text("\(note)").font(.system(size: 11, weight: .semibold, design: .monospaced))
-                    if level > 0 { Text("v\(level)").font(.system(size: 10, design: .monospaced)) }
+                    Text("\(note)").font(.system(size: TextSize.note, weight: .semibold, design: .monospaced))
+                    if level > 0 { Text("v\(level)").font(.system(size: TextSize.caption, design: .monospaced)) }
                 }
                 .foregroundStyle(Surface.textPrimary)
             }
@@ -225,7 +225,7 @@ private struct JournalRow: View {
                 .frame(width: 100, alignment: .leading)
             Text(entry.text).foregroundStyle(Surface.textPrimary)
         }
-        .font(.system(size: 12, design: .monospaced))
+        .font(.system(size: TextSize.body, design: .monospaced))
         .textSelection(.enabled)
     }
 }

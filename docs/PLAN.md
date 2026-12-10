@@ -470,6 +470,25 @@ console DMX reconstruite) ; la file des messages étant sans limite, le retard s
   (prise en main) ☐ ⌘Z après un geste de fader ☐ ⌘S juste après un geste : le volume est enregistré ☐ journal : `log stream --predicate 'subsystem == "fr.lalabob.app" AND category == "performance"'`
   ne dit rien en jeu normal ☐ les durées (60 / 150 / 200 ms) conviennent.
 
+### J22 — Revue de design (10/12/2026) 🟡 lots P0 à P2 codés, à regarder sur le vrai Mac de régie
+Revue d'après les règles de design d'Apple, avec captures de l'app en plein écran et contrastes calculés ; rapport et plan d'action dans Claude Design
+(https://claude.ai/artifact/9u1fekwesn3mRx2fD5Hqpu). Trois lots, une branche chacun, **empilées** : `j30/lisibilite-scene` → `j31/accessibilite-menus` → `j32/reglages-typographie`.
+La tâche « invites des cases vides au survol » (n° 6) a été **retirée du plan** par l'utilisateur : pas faite.
+- **P0 · lisible en scène** : titre des pads sur deux lignes (plusieurs mots, pad > 44 pt ; un mot seul reste sur une ligne, sinon « Applaudissement / s »), infobulle avec le texte entier ;
+  bouton ▶ d'un son à l'arrêt au survol ou sur le pad sélectionné seulement (en surimpression) ; chevron de type de colonne au survol ; « Tout arrêter » `Surface.danger` #CF3A40 (4,85 : 1 au lieu de 3,91 : 1).
+- **P1 · accessibilité et menus** : forme par état dans la capsule (point, triangle, croix, anneau) ; filets décoratifs qui suivent « Augmenter le contraste » (`Hairline`) — « Réduire la transparence » :
+  rien à faire, l'app n'a ni matériau ni flou ; plancher de 10 pt vérifié par un test sur les sources ; menu **Jouer** (Lecture / Pause / Reprendre, Relancer, Arrêter le pad, Tout arrêter, Noir ; marche verrouillé).
+  Espace, Retour et Échap ne sont pas des raccourcis de menu (ils volent les touches aux champs de texte) : indiqués dans les libellés.
+- **P2 · finition** : hauteur minimale de la fenêtre 720 → 792 pt (`Metrics.minimumWindowHeight`, testée : à 720 la grille débordait de 72 pt et coupait les cartes de faders, y compris à la taille par défaut ;
+  `GridDensity.fixedHeight` était juste) ; cases vides qui peuvent recevoir le pad glissé (contour 28 %, fond 4 %) ; fenêtre **Réglages (⌘,)** (Général, Contrôleurs, Lumière, Apple Music) qui réutilise `LEDCalibrationView`
+  et `MusicVolumePopover` ; cadenas fermé visible ; textes de la barre de repos raccourcis ; **échelle de texte à six tailles** `TextSize` (10, 11, 12, 13, 15, 24 ; 196 tailles migrées, test qui interdit les tailles en dur).
+- **Correction du rapport** : il annonçait 19 tailles de texte ; il y en avait 12 (le reste était des tailles d'icônes).
+- **Vérifié** : tout le paquet vert hors cible audio (non lancée, voir J1) ; app compilée ; **vue dans l'app en plein écran** (APC branché) : grille verrouillée et déverrouillée, capsule, cadenas, fenêtre Réglages, menu Jouer (« Tout arrêter »).
+  **Pas vu** : le survol / sélection du ▶ en souris réelle (l'outil de test presse par accessibilité), le glisser avec cases cibles, « Augmenter le contraste » activé, VoiceOver.
+- **À essayer** : ☐ plein écran sur le Mac de régie, titres lisibles à 3 m ☐ bibliothèque ouverte ☐ « Augmenter le contraste » (Réglages Système › Accessibilité › Affichage) : filets visibles ☐ filtre daltonien : capsule lisible
+  ☐ glisser un pad : cases vides visibles ☐ menu Jouer verrouillé ☐ Réglages (⌘,) ☐ fenêtre à 792 pt sur le plus petit écran de la troupe.
+- **Reste (P3 du rapport)** : passe d'accessibilité (Inspecteur d'accessibilité, VoiceOver) et ADR « régie en sombre ».
+
 ## Risques suivis
 
 | Risque | Parade |

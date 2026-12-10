@@ -26,7 +26,7 @@ struct LibraryView: View {
                 }
 
             HStack {
-                Text("Favoris").font(.system(size: 11, weight: .semibold)).foregroundStyle(Surface.textTertiary)
+                Text("Favoris").font(.system(size: TextSize.note, weight: .semibold)).foregroundStyle(Surface.textTertiary)
                     .help("Dossiers de sons épinglés")
                 Spacer()
                 Button("Ajouter un dossier", icon: .plus) { choosingFolder = true }
@@ -40,7 +40,7 @@ struct LibraryView: View {
                 }
                 if library.favorites.isEmpty {
                     Text("Ajoutez un dossier de sons avec +.")
-                        .font(.system(size: 11.5))
+                        .font(.system(size: TextSize.body))
                         .foregroundStyle(Surface.textTertiary)
                 }
             }
@@ -59,7 +59,7 @@ struct LibraryView: View {
                     }
                     if library.rows.isEmpty, library.currentFavorite != nil {
                         Text(library.query.trimmingCharacters(in: .whitespaces).isEmpty ? "Aucun son dans ce dossier." : "Aucun son trouvé.")
-                            .font(.system(size: 11.5))
+                            .font(.system(size: TextSize.body))
                             .foregroundStyle(Surface.textTertiary)
                             .padding(.horizontal, 8)
                     }
@@ -67,7 +67,7 @@ struct LibraryView: View {
             }
 
             Text("Glissez un son sur un pad")
-                .font(.system(size: 11.5))
+                .font(.system(size: TextSize.body))
                 .foregroundStyle(Surface.textTertiary)
                 .frame(maxWidth: .infinity)
 
@@ -104,7 +104,7 @@ struct LibraryView: View {
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(item?.name ?? "Sélectionnez un son")
-                    .font(.system(size: 12))
+                    .font(.system(size: TextSize.body))
                     .foregroundStyle(item == nil ? Surface.textTertiary : Surface.textPrimary)
                     .lineLimit(1)
                 miniWave(progress: isPlaying ? preview.progress : 0)
@@ -160,7 +160,7 @@ struct LibraryView: View {
             Task { await library.select(favorite.id) }
         } label: {
             Label { Text(favorite.name) } icon: { Icon.folder.view(size: 15) }
-                .font(.system(size: 12.5))
+                .font(.system(size: TextSize.label))
                 .foregroundStyle(isCurrent ? Surface.textPrimary : Surface.textSecondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 8)
@@ -202,12 +202,12 @@ struct LibraryView: View {
             .help("Remonter d'un dossier")
             .accessibilityLabel("Remonter d'un dossier")
             ForEach(Array(shown.enumerated()), id: \.offset) { index, crumb in
-                if index > 0 { Text("›").font(.system(size: 11)).foregroundStyle(Surface.textTertiary) }
+                if index > 0 { Text("›").font(.system(size: TextSize.note)).foregroundStyle(Surface.textTertiary) }
                 if let crumb {
                     let isLast = index == shown.count - 1
                     Button(crumb.lastPathComponent) { Task { await library.goToCrumb(crumb) } }
                         .buttonStyle(.plain)
-                        .font(.system(size: 11.5, weight: isLast ? .semibold : .regular))
+                        .font(.system(size: TextSize.body, weight: isLast ? .semibold : .regular))
                         .foregroundStyle(isLast ? Surface.textPrimary : Surface.textSecondary)
                         .lineLimit(1)
                         .truncationMode(.middle)
@@ -216,7 +216,7 @@ struct LibraryView: View {
                         .disabled(isLast)
                         .help(isLast ? crumb.path(percentEncoded: false) : "Revenir à « \(crumb.lastPathComponent) »")
                 } else {
-                    Text("…").font(.system(size: 11.5)).foregroundStyle(Surface.textTertiary)
+                    Text("…").font(.system(size: TextSize.body)).foregroundStyle(Surface.textTertiary)
                         .help(crumbs.dropFirst().dropLast(2).map(\.lastPathComponent).joined(separator: " › "))
                 }
             }
@@ -238,7 +238,7 @@ struct LibraryView: View {
                 .accessibilityHidden(true)
             Icon.folder.view(size: 15).foregroundStyle(Surface.textSecondary)
             Text(row.name)
-                .font(.system(size: 12.5, weight: isOpen ? .semibold : .regular))
+                .font(.system(size: TextSize.label, weight: isOpen ? .semibold : .regular))
                 .foregroundStyle(Surface.textPrimary)
                 .lineLimit(1)
                 .truncationMode(.middle)
@@ -290,13 +290,13 @@ struct LibraryView: View {
                 .foregroundStyle(Surface.lightAccent.opacity(0.8))
             VStack(alignment: .leading, spacing: 1) {
                 Text(item.name)
-                    .font(.system(size: 12.5))
+                    .font(.system(size: TextSize.label))
                     .foregroundStyle(Surface.textPrimary)
                     .lineLimit(1)
                     .truncationMode(.middle)
                 if let location {
                     Text(location)
-                        .font(.system(size: 10.5))
+                        .font(.system(size: TextSize.note))
                         .foregroundStyle(Surface.textTertiary)
                         .lineLimit(1)
                         .truncationMode(.head)

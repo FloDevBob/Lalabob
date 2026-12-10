@@ -121,7 +121,7 @@ struct ColumnView: View {
             icon.view(size: 11)
                 .foregroundStyle(column.kind == .light ? Surface.lightAccent : Surface.textTertiary)
             Text(title)
-                .font(.system(size: 10.5, weight: .semibold))
+                .font(.system(size: TextSize.note, weight: .semibold))
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .foregroundStyle(column.kind == .light ? Surface.textPrimary : Surface.textTertiary)
@@ -149,7 +149,7 @@ struct ColumnView: View {
         if column.kind == .music, controller.musicPlayer?.isBridgeEnabled != true {
             // Colonne Music : pas de fader (le volume est celui de Music, réglé par le 9e fader de l'APC).
             Text("Réglé par le 9e fader de l'APC (Apple Music)")
-                .font(.system(size: 11))
+                .font(.system(size: TextSize.note))
                 .foregroundStyle(Surface.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 6)
@@ -210,7 +210,7 @@ struct ColumnView: View {
                             .shadow(color: info.current.opacity(0.7), radius: diameter / 4)
                             .frame(width: diameter, height: diameter)
                         Text(info.caption)
-                            .font(.system(size: 10))
+                            .font(.system(size: TextSize.caption))
                             .foregroundStyle(Surface.textPrimary)
                             .multilineTextAlignment(.center)
                             .lineLimit(2)
@@ -293,7 +293,7 @@ struct ColumnView: View {
         } label: {
             HStack(spacing: 5) {
                 RoundedRectangle(cornerRadius: 1.5).fill(Color(red: 1, green: 0.88, blue: 0.89)).frame(width: 7, height: 7)
-                Text("Noir").font(.system(size: 10.5, weight: .semibold))
+                Text("Noir").font(.system(size: TextSize.note, weight: .semibold))
             }
             .padding(.horizontal, 10)
             .frame(height: 28)  // même hauteur que le bouton stop des colonnes son
@@ -340,7 +340,7 @@ struct ColumnView: View {
                     controller.selectPairingFader(column: index)
                 } label: {
                     Text(paired ? "Relié ✓" : isTarget ? "En attente…" : "Relier")
-                        .font(.system(size: 10, weight: .bold))
+                        .font(.system(size: TextSize.caption, weight: .bold))
                         .padding(.horizontal, 7)
                         .padding(.vertical, 3)
                         .background(paired ? Surface.loopAccent : Surface.lightAccent, in: .capsule)
@@ -467,7 +467,7 @@ struct PadsPager: View {
                         .overlay(alignment: .topTrailing) {
                             if entry.gridIndex != controller.selectedGridIndex {
                                 Text("G\(entry.gridIndex + 1)")
-                                    .font(.system(size: 10, weight: .bold).monospacedDigit())
+                                    .font(.system(size: TextSize.caption, weight: .bold).monospacedDigit())
                                     .foregroundStyle(Surface.nowPlayingInk)
                                     .padding(.horizontal, 5)
                                     .padding(.vertical, 1.5)
@@ -487,7 +487,7 @@ struct PadsPager: View {
             // Plus de 8 sons en cours dans la colonne (rare) : combien ne sont pas montrés.
             if let hidden = view.overflow[column] {
                 Text("+\(hidden) en cours")
-                    .font(.system(size: 10.5, weight: .bold))
+                    .font(.system(size: TextSize.note, weight: .bold))
                     .foregroundStyle(Surface.nowPlayingInk)
                     .padding(.horizontal, 7)
                     .padding(.vertical, 2)
@@ -560,7 +560,7 @@ struct ColumnTitle: View {
 
     @State private var isEditing = false
 
-    private let font = Font.system(size: 12.5, weight: .semibold)
+    private let font = Font.system(size: TextSize.label, weight: .semibold)
 
     var body: some View {
         Group {
@@ -823,7 +823,7 @@ struct PadView: View {
                 )
                 .overlay {
                     Text("\(index + 1)")
-                        .font(.system(size: 12, weight: .bold))
+                        .font(.system(size: TextSize.body, weight: .bold))
                         .frame(width: 22, height: 22)
                         .background(Surface.musicAccent, in: .circle)
                         .foregroundStyle(Surface.window)
@@ -841,7 +841,7 @@ struct PadView: View {
                 .overlay(alignment: .topTrailing) {
                     if preview.isAllowed, preview.isCopy {
                         Text("Copie")
-                            .font(.system(size: 10, weight: .semibold))
+                            .font(.system(size: TextSize.caption, weight: .semibold))
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
                             .background(.white, in: .capsule)
@@ -862,7 +862,7 @@ struct PadView: View {
                 .overlay(alignment: .topTrailing) {
                     if dropHighlight == .copy {
                         Text("Copie")
-                            .font(.system(size: 10, weight: .semibold))
+                            .font(.system(size: TextSize.caption, weight: .semibold))
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
                             .background(.white, in: .capsule)
@@ -951,7 +951,7 @@ struct PadView: View {
         .overlay(alignment: .topTrailing) {
             if pad.awaitsSound, density.padHeight >= 50 {
                 Text("+ Son")
-                    .font(.system(size: 10, weight: .bold))
+                    .font(.system(size: TextSize.caption, weight: .bold))
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
                     .background(Surface.lightAccent, in: .capsule)
@@ -1069,7 +1069,7 @@ struct PadView: View {
         switch pad.music.flatMap({ musicLibrary?.padAvailability[$0.persistentID] }) {
         case .cloud:
             Text("☁")
-                .font(.system(size: 11, weight: .semibold))
+                .font(.system(size: TextSize.note, weight: .semibold))
                 .padding(.horizontal, 5)
                 .background(Surface.lightAccent.opacity(0.18), in: .rect(cornerRadius: 6))
                 .foregroundStyle(Surface.lightAccent)
@@ -1077,7 +1077,7 @@ struct PadView: View {
                 .accessibilityLabel("Dans le nuage")
         case .missing:
             Text("Introuvable")
-                .font(.system(size: 11, weight: .bold))
+                .font(.system(size: TextSize.note, weight: .bold))
                 .padding(.horizontal, 5)
                 .padding(.vertical, 1)
                 .background(Color.red.opacity(0.22), in: .rect(cornerRadius: 6))
@@ -1155,14 +1155,14 @@ struct PadView: View {
                         .help("Créer une lumière sur cette case")
                         .accessibilityLabel("Créer une lumière")
                     }
-                    .font(.system(size: 11.5))
+                    .font(.system(size: TextSize.body))
                 } else if kind == .light {
                     // Colonne lumière : un clic crée la lumière (en mode Projecteurs, « Relier » n'existe pas).
                     Button {
                         controller.newLightCue(at: position)
                     } label: {
                         IconLabel("Nouvelle lumière", icon: .plus, size: 13)
-                            .font(.system(size: 11.5))
+                            .font(.system(size: TextSize.body))
                             .foregroundStyle(Surface.lightAccent)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                             .contentShape(.rect)
@@ -1173,15 +1173,27 @@ struct PadView: View {
                     .accessibilityLabel("Créer une lumière")
                 } else {
                     IconLabel(kind == .music ? "Morceau" : kind.hasAudio ? "Déposer un son" : "Nouvelle lumière", icon: .plus, size: 13)
-                        .font(.system(size: 11.5))
+                        .font(.system(size: TextSize.body))
                         .foregroundStyle(Surface.textTertiary)
                 }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Color.white.opacity(outline.fillOpacity), in: .rect(cornerRadius: Metrics.padCornerRadius))
             .overlay {
-                HairlineBorder(RoundedRectangle(cornerRadius: Metrics.padCornerRadius), opacity: Surface.emptyPadStrokeOpacity, lineWidth: 1.5, dash: [5, 4])
+                HairlineBorder(RoundedRectangle(cornerRadius: Metrics.padCornerRadius), opacity: outline.strokeOpacity, lineWidth: 1.5, dash: [5, 4])
             }
+    }
+
+    /// Pendant le glisser d'un pad de la grille, les cases vides qui peuvent le recevoir se voient (le survol d'une case
+    /// a son propre contour blanc : `dropOverlay`). Un fichier venu du Finder ou de la bibliothèque n'est pas connu d'avance.
+    private var isDropCandidate: Bool {
+        guard !controller.isLocked, let dragged = controller.draggedPosition, let pad = controller.currentGrid[dragged] else { return false }
+        return kind.accepts(pad.kind)
+    }
+
+    private var outline: (strokeOpacity: Double, fillOpacity: Double) {
+        PadChrome.emptyPadOutline(isDropCandidate: isDropCandidate)
     }
 }
 
@@ -1248,7 +1260,7 @@ struct InlinePadText: View {
         Text(text)
             .font(font)
             // Le titre passe sur deux lignes dès que le pad est assez haut : un nom ne se coupe qu'en dernier recours.
-            .lineLimit(field == .title ? PadChrome.titleLineLimit(padHeight: density.padHeight) : 1)
+            .lineLimit(field == .title ? PadChrome.titleLineLimit(padHeight: density.padHeight, title: text) : 1)
             .fixedSize(horizontal: false, vertical: true)
             // Un sous-titre vide garde sa ligne : on peut toujours double-cliquer pour en écrire un.
             .frame(minWidth: 24, minHeight: 14, alignment: .leading)
@@ -1447,7 +1459,7 @@ struct ProjectorToggle: View {
         case .program(let number):
             rainbow
             Text("\(number)")
-                .font(.system(size: 10, weight: .bold, design: .rounded))
+                .font(.system(size: TextSize.caption, weight: .bold, design: .rounded))
                 .foregroundStyle(Surface.textPrimary)
                 .opacity(isOn ? 1 : 0.6)
                 .monospacedDigit()
@@ -1553,7 +1565,7 @@ struct DMXTempo: View {
                     Circle().fill(Surface.lightAccent).frame(width: 6, height: 6)
                         .opacity(info.onBeat && !reduceMotion ? 1 : 0.25)
                     Text("⇄ \(Int(info.bpm.rounded()))")
-                        .font(.system(size: 10, weight: .semibold, design: .rounded))
+                        .font(.system(size: TextSize.caption, weight: .semibold, design: .rounded))
                         .foregroundStyle(Surface.textSecondary)
                 }
                 .help("Alternance : tempo du son en cours (sinon tempo de repli)")

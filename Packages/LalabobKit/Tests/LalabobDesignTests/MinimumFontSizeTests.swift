@@ -1,6 +1,8 @@
 import Foundation
 import Testing
 
+@testable import LalabobDesign
+
 /// Plancher de lisibilité : aucun texte de l'app sous 10 pt (minimum d'Apple sur macOS). Le test lit les sources de `App/`
 /// et du module de design : une taille trop petite fait échouer `make test` au lieu de se voir un soir de spectacle.
 @Suite("Taille minimale du texte")
@@ -54,5 +56,49 @@ struct MinimumFontSizeTests {
         }
         #expect(scanned > 20, "les sources n'ont pas été trouvées : le test ne vérifie rien")
         #expect(tooSmall.isEmpty, "texte sous \(Self.minimum) pt : \(tooSmall.joined(separator: ", "))")
+    }
+
+    // MARK: - Échelle de texte
+
+    @Test("L'échelle a six tailles, strictement croissantes, la plus petite à 10 pt ou plus")
+    func theScale() {
+        let sizes = TextSize.all
+        #expect(sizes.count == 6)
+        #expect(sizes == sizes.sorted())
+        #expect(Set(sizes).count == sizes.count)
+        #expect(sizes.first.map { $0 >= Self.minimum } == true)
+    }
+
+    @Test("Chaque taille ancienne est ramenée à la taille la plus proche de l'échelle, vers le haut en cas d'égalité")
+    func nearestStep() {
+        #expect(TextSize.nearest(to: 10) == TextSize.caption)
+        #expect(TextSize.nearest(to: 10.5) == TextSize.note)
+        #expect(TextSize.nearest(to: 11.5) == TextSize.body)
+        #expect(TextSize.nearest(to: 12.5) == TextSize.label)
+        #expect(TextSize.nearest(to: 13.5) == TextSize.label)
+        #expect(TextSize.nearest(to: 14) == TextSize.title)
+        #expect(TextSize.nearest(to: 16) == TextSize.title)
+        #expect(TextSize.nearest(to: 24) == TextSize.display)
+    }
+
+    @Test("Aucune vue n'écrit une taille de texte en dur : elles passent toutes par TextSize")
+    func noLiteralSizes() throws {
+        let folders = [
+            Self.repositoryRoot.appending(path: "App"),
+            Self.repositoryRoot.appending(path: "Packages/LalabobKit/Sources/LalabobDesign"),
+        ]
+        let literal = #/\.system\(size:\s*[0-9]/#
+        var found: [String] = []
+        for folder in folders {
+            for file in try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+            where file.pathExtension == "swift" {
+                let source = try String(contentsOf: file, encoding: .utf8)
+                for (index, text) in source.split(separator: "\n", omittingEmptySubsequences: false).enumerated()
+                where text.firstMatch(of: literal) != nil {
+                    found.append("\(file.lastPathComponent):\(index + 1)")
+                }
+            }
+        }
+        #expect(found.isEmpty, "taille de texte écrite en dur (utiliser TextSize) : \(found.prefix(12).joined(separator: ", "))")
     }
 }

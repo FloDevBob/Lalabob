@@ -111,7 +111,8 @@ struct LalabobApp: App {
                 .environment(lightKeyWatcher)
                 .environment(musicAppWatcher)
                 .preferredColorScheme(.dark)
-                .frame(minWidth: 1320, minHeight: 720)  // bibliothèque (273) + 8 colonnes de même largeur tiennent sans être coupées
+                // Largeur : bibliothèque (273) + 8 colonnes de même largeur sans être coupées. Hauteur : la grille tient en entier, sans défiler.
+                .frame(minWidth: 1320, minHeight: Metrics.minimumWindowHeight)
                 .onAppear {
                     AppLifecycle.session = midiSession
                     AppLifecycle.dmx = dmxSession
@@ -154,5 +155,12 @@ struct LalabobApp: App {
             DMXBenchView(bench: dmxBench)
         }
         .defaultSize(width: 620, height: 720)
+
+        // Réglages de l'app (⌘,) : ce qui est propre à ce Mac. La lumière d'un spectacle reste dans le menu Spectacle.
+        Settings {
+            AppSettingsView()
+                .environment(\.midiSession, midiSession)
+                .preferredColorScheme(.dark)
+        }
     }
 }

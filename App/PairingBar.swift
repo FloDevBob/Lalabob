@@ -15,7 +15,7 @@ struct PairingBar: View {
             HStack(spacing: 10) {
                 Icon.spotlight.view(size: 17).foregroundStyle(Surface.lightAccent)
                 Text("Relier aux projecteurs")
-                    .font(.system(size: 14, weight: .bold))
+                    .font(.system(size: TextSize.title, weight: .bold))
                     .foregroundStyle(Surface.textPrimary)
                 Spacer(minLength: 8)
                 Button("Terminer") { controller.setPairingLights(false) }
@@ -44,13 +44,13 @@ struct PairingBar: View {
     private func step(_ number: String, _ text: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Text(number)
-                .font(.system(size: 11, weight: .bold, design: .rounded))
+                .font(.system(size: TextSize.note, weight: .bold, design: .rounded))
                 .frame(width: 18, height: 18)
                 .background(Surface.lightAccent.opacity(0.2), in: .circle)
                 .foregroundStyle(Surface.lightAccent)
                 .accessibilityHidden(true)
             Text(text)
-                .font(.system(size: 12))
+                .font(.system(size: TextSize.body))
                 .foregroundStyle(Surface.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -62,18 +62,18 @@ struct PairingBar: View {
             if let fader {
                 let paired = controller.isFaderPaired(column: fader)
                 Text("Intensité de la colonne \(fader + 1)")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.system(size: TextSize.note, weight: .semibold))
                     .foregroundStyle(Surface.textTertiary)
                 if paired {
                     Text("Relié ✓")
-                        .font(.system(size: 13, weight: .bold))
+                        .font(.system(size: TextSize.label, weight: .bold))
                         .foregroundStyle(Surface.loopAccent)
                     Button("Délier") { controller.unpairFader(column: fader) }
                         .controlSize(.small)
                         .help("Le réglage reste dans le logiciel des projecteurs ; seul Lalabob l'oublie")
                 } else {
                     Text("Bougez le fader…")
-                        .font(.system(size: 13, weight: .bold))
+                        .font(.system(size: TextSize.label, weight: .bold))
                         .foregroundStyle(Surface.lightAccent)
                     Button("C'est relié") { controller.confirmPairing() }
                         .buttonStyle(.borderedProminent)
@@ -83,18 +83,18 @@ struct PairingBar: View {
             } else if let target {
                 let paired = controller.isPaired(at: target)
                 Text("Colonne \(target.column + 1), ligne \(target.row + 1)")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.system(size: TextSize.note, weight: .semibold))
                     .foregroundStyle(Surface.textTertiary)
                 if paired {
                     Text("Reliée ✓")
-                        .font(.system(size: 13, weight: .bold))
+                        .font(.system(size: TextSize.label, weight: .bold))
                         .foregroundStyle(Surface.loopAccent)
                     Button("Délier") { controller.unpairCue(at: target) }
                         .controlSize(.small)
                         .help("La lumière reste sur la grille ; rien ne change dans le logiciel des projecteurs")
                 } else {
                     Text("En attente des projecteurs…")
-                        .font(.system(size: 13, weight: .bold))
+                        .font(.system(size: TextSize.label, weight: .bold))
                         .foregroundStyle(Surface.lightAccent)
                     Button("C'est relié") { controller.confirmPairing() }
                         .buttonStyle(.borderedProminent)
@@ -103,7 +103,7 @@ struct PairingBar: View {
                 }
             } else {
                 Text("Choisissez une case lumière (flèches du clavier ou clic).")
-                    .font(.system(size: 12))
+                    .font(.system(size: TextSize.body))
                     .foregroundStyle(Surface.textSecondary)
             }
         }

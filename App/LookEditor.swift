@@ -40,7 +40,7 @@ struct DMXLightHeader: View {
                 .help("Revenir aux réglages du son de ce pad")
                 .accessibilityLabel("Revenir au son")
                 Text("Lumière")
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(.system(size: TextSize.caption, weight: .semibold))
                     .foregroundStyle(Surface.lightAccent)
                 HeaderDivider()
             }
@@ -67,7 +67,7 @@ struct DMXLightHeader: View {
     private var previewToggle: some View {
         @Bindable var dmx = dmx
         return HStack(spacing: 5) {
-            Text("Aperçu").font(.system(size: 10)).foregroundStyle(Surface.textTertiary)
+            Text("Aperçu").font(.system(size: TextSize.caption)).foregroundStyle(Surface.textTertiary)
             Toggle("Aperçu sur la barre", isOn: $dmx.isLivePreviewEnabled)
                 .toggleStyle(.switch)
                 .controlSize(.mini)
@@ -82,7 +82,7 @@ struct DMXLightHeader: View {
 
     private var fadeStepper: some View {
         HStack(spacing: 4) {
-            Text("Fondu").font(.system(size: 10)).foregroundStyle(Surface.textTertiary)
+            Text("Fondu").font(.system(size: TextSize.caption)).foregroundStyle(Surface.textTertiary)
             stepButton("−", delta: -0.5, help: "Fondu plus court")
             Text(String(format: "%.1f s", fadeIn))
                 .font(Typography.mono)
@@ -110,7 +110,7 @@ struct DMXLightHeader: View {
 
     private var retriggerMenu: some View {
         HStack(spacing: 6) {
-            Text("Nouvel appui").font(.system(size: 10)).foregroundStyle(Surface.textTertiary).lineLimit(1)
+            Text("Nouvel appui").font(.system(size: TextSize.caption)).foregroundStyle(Surface.textTertiary).lineLimit(1)
             Picker(
                 "Nouvel appui",
                 selection: Binding(
@@ -214,7 +214,7 @@ struct DMXLookPanel: View {
     /// Une ligne de réglage : nom (colonne fixe), commande, valeur (alignée à droite, police à chasse fixe).
     private func settingRow(_ title: String, _ value: String? = nil, @ViewBuilder control: () -> some View) -> some View {
         HStack(spacing: 8) {
-            Text(title).font(.system(size: 11.5)).foregroundStyle(Surface.textSecondary).lineLimit(1).frame(width: 66, alignment: .leading)
+            Text(title).font(.system(size: TextSize.body)).foregroundStyle(Surface.textSecondary).lineLimit(1).frame(width: 66, alignment: .leading)
             control()
             if let value {
                 Text(value).font(Typography.mono).foregroundStyle(Surface.textPrimary).lineLimit(1).frame(width: 46, alignment: .trailing)
@@ -225,7 +225,7 @@ struct DMXLookPanel: View {
     private func percent(_ value: Double) -> String { "\(Int((value * 100).rounded())) %" }
 
     private func note(_ text: String) -> some View {
-        Text(text).font(.system(size: 11)).foregroundStyle(Surface.textTertiary).fixedSize(horizontal: false, vertical: true)
+        Text(text).font(.system(size: TextSize.note)).foregroundStyle(Surface.textTertiary).fixedSize(horizontal: false, vertical: true)
     }
 
     /// Carte des réglages (à droite) : ses lignes centrées en hauteur.
@@ -246,7 +246,7 @@ struct DMXLookPanel: View {
                     controller.setLookStyle(at: position, to: style)
                 } label: {
                     Text(style.title)
-                        .font(.system(size: 11.5, weight: selected ? .semibold : .regular))
+                        .font(.system(size: TextSize.body, weight: selected ? .semibold : .regular))
                         .lineLimit(1)
                         .padding(.horizontal, 10)
                         .frame(height: 22)
@@ -335,7 +335,7 @@ struct DMXLookPanel: View {
     private func headCard(_ index: Int, _ head: HeadLook) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 4) {
-                Text("Proj. \(index + 1)").font(.system(size: 10)).foregroundStyle(Surface.textTertiary)
+                Text("Proj. \(index + 1)").font(.system(size: TextSize.caption)).foregroundStyle(Surface.textTertiary)
                 Spacer(minLength: 2)
                 Toggle("Allumé", isOn: Binding(get: { head.isOn }, set: { on in updateColors { $0.heads[index].isOn = on } }))
                     .toggleStyle(.switch)
@@ -356,7 +356,7 @@ struct DMXLookPanel: View {
     private func linkedCard(_ colors: ColorsLook) -> some View {
         let first = colors.heads.first ?? HeadLook(isOn: true, color: .white, intensity: 1)
         return VStack(alignment: .leading, spacing: 6) {
-            Text("Les \(colors.heads.count) projecteurs").font(.system(size: 10)).foregroundStyle(Surface.textTertiary)
+            Text("Les \(colors.heads.count) projecteurs").font(.system(size: TextSize.caption)).foregroundStyle(Surface.textTertiary)
             HStack(spacing: 8) {
                 ColorSwatchButton(color: first.color, label: "Couleur des projecteurs") { color, final in
                     updateColors(final: final) { colors in colors.heads.indices.forEach { colors.heads[$0].color = color } }
@@ -365,7 +365,7 @@ struct DMXLookPanel: View {
                     let on = colors.heads[index].isOn
                     Button("\(index + 1)") { updateColors { $0.heads[index].isOn.toggle() } }
                         .buttonStyle(.plain)
-                        .font(.system(size: 11, weight: .bold, design: .rounded))
+                        .font(.system(size: TextSize.note, weight: .bold, design: .rounded))
                         .frame(width: 22, height: 22)
                         .background(on ? Surface.lightAccent : Color.white.opacity(0.08), in: .circle)
                         .foregroundStyle(on ? Surface.window : Surface.textSecondary)
@@ -386,7 +386,7 @@ struct DMXLookPanel: View {
         let favorites = controller.show.lighting.rig.favoriteColors
         if !favorites.isEmpty {
             VStack(alignment: .leading, spacing: 5) {
-                Text("Couleurs du spectacle").font(.system(size: 10)).foregroundStyle(Surface.textTertiary)
+                Text("Couleurs du spectacle").font(.system(size: TextSize.caption)).foregroundStyle(Surface.textTertiary)
                 LazyVGrid(columns: Array(repeating: GridItem(.fixed(16), spacing: 4), count: 6), alignment: .leading, spacing: 4) {
                     ForEach(Array(favorites.enumerated()), id: \.offset) { _, favorite in
                         Button {
@@ -451,7 +451,7 @@ struct DMXLookPanel: View {
                         look.content = .colors(colors)
                     }
                 } else {
-                    Text("Arrêté").font(.system(size: 11)).foregroundStyle(Surface.textTertiary)
+                    Text("Arrêté").font(.system(size: TextSize.note)).foregroundStyle(Surface.textTertiary)
                     Spacer(minLength: 0)
                 }
             }
@@ -475,7 +475,7 @@ struct DMXLookPanel: View {
                 Button {
                     updateAlternate { swap(&$0.a, &$0.b) }
                 } label: {
-                    Text("⇄").font(.system(size: 13, weight: .semibold)).frame(width: 30, height: 24)
+                    Text("⇄").font(.system(size: TextSize.label, weight: .semibold)).frame(width: 30, height: 24)
                 }
                 .controlSize(.small)
                 .help("Échanger les couleurs A et B")
@@ -488,7 +488,7 @@ struct DMXLookPanel: View {
 
     private func colorChoice(_ title: String, _ color: LightColor, onChange: @escaping (LightColor, Bool) -> Void) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.system(size: 10)).foregroundStyle(Surface.textTertiary)
+            Text(title).font(.system(size: TextSize.caption)).foregroundStyle(Surface.textTertiary)
             ColorSwatchButton(color: color, label: title, width: 120, onChange: onChange)
         }
     }
@@ -524,7 +524,7 @@ struct DMXLookPanel: View {
                 }
                 .controlSize(.small)
                 .help("Tempo utilisé quand aucun son rythmé ne joue")
-                Text("sans son rythmé").font(.system(size: 10)).foregroundStyle(Surface.textTertiary)
+                Text("sans son rythmé").font(.system(size: TextSize.caption)).foregroundStyle(Surface.textTertiary)
             }
         }
     }
@@ -568,7 +568,7 @@ struct DMXLookPanel: View {
             }
             (Text(ambiance.kind.summary + " ").foregroundColor(Surface.textTertiary)
                 + Text("Pour : " + ambiance.kind.scenes + ".").foregroundColor(Surface.textSecondary))
-                .font(.system(size: 11.5))
+                .font(.system(size: TextSize.body))
                 .lineLimit(3)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -597,7 +597,7 @@ struct DMXLookPanel: View {
             }
             .padding(.trailing, 18)
             Button { edit { $0.content = .ambiance(AmbianceLook(kind: ambiance.kind)) } } label: {
-                Text("↺").font(.system(size: 13, weight: .semibold)).frame(width: 20, height: 20).contentShape(.rect)
+                Text("↺").font(.system(size: TextSize.label, weight: .semibold)).frame(width: 20, height: 20).contentShape(.rect)
             }
             .buttonStyle(.plain)
             .foregroundStyle(Surface.textSecondary)
@@ -621,7 +621,7 @@ struct DMXLookPanel: View {
                         edit { $0.content = .fixtureProgram(number: index, speed: speed) }
                     } label: {
                         Text("\(index)")
-                            .font(.system(size: 12, weight: .semibold, design: .rounded))
+                            .font(.system(size: TextSize.body, weight: .semibold, design: .rounded))
                             .frame(width: 56, height: 26)
                             .background(selected ? Surface.lightAccent.opacity(0.18) : Surface.well, in: .rect(cornerRadius: 7))
                             .overlay { RoundedRectangle(cornerRadius: 7).strokeBorder(selected ? Surface.lightAccent : .clear, lineWidth: 1.5) }
@@ -652,7 +652,7 @@ struct DMXLookPanel: View {
     private var soundCenter: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("La barre écoute la salle avec son propre micro et change de couleur sur les coups forts (musique, rires, applaudissements).")
-                .font(.system(size: 12))
+                .font(.system(size: TextSize.body))
                 .foregroundStyle(Surface.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: 560, alignment: .leading)
@@ -685,7 +685,7 @@ struct LookPreview: View {
 
     var body: some View {
         VStack(spacing: 10) {
-            Text("CE PAD").font(.system(size: 10, weight: .semibold)).tracking(0.6).foregroundStyle(Surface.textTertiary)
+            Text("CE PAD").font(.system(size: TextSize.caption, weight: .semibold)).tracking(0.6).foregroundStyle(Surface.textTertiary)
             switch look.content {
             case .fixtureProgram(let number, _):
                 rainbow
@@ -709,7 +709,7 @@ struct LookPreview: View {
     }
 
     private func caption(_ text: String) -> some View {
-        Text(text).font(.system(size: 11)).foregroundStyle(Surface.textTertiary).lineLimit(1)
+        Text(text).font(.system(size: TextSize.note)).foregroundStyle(Surface.textTertiary).lineLimit(1)
     }
 
     private var rainbow: some View {
@@ -770,9 +770,9 @@ private struct TempoLine: View {
             HStack(spacing: 8) {
                 Circle().fill(lead == nil ? Surface.textTertiary : Surface.loopAccent).frame(width: 8, height: 8)
                     .opacity(reduceMotion || phase < 0.3 ? 1 : 0.3)
-                Text("⇄ \(Int(bpm.rounded())) BPM").font(.system(size: 12, weight: .semibold)).foregroundStyle(Surface.textPrimary)
+                Text("⇄ \(Int(bpm.rounded())) BPM").font(.system(size: TextSize.body, weight: .semibold)).foregroundStyle(Surface.textPrimary)
                 Text(lead.map { "· donné par « \($0.title) », le dernier son lancé" } ?? "· tempo de repli (aucun son rythmé ne joue)")
-                    .font(.system(size: 11))
+                    .font(.system(size: TextSize.note))
                     .foregroundStyle(Surface.textTertiary)
                     .lineLimit(1)
                     .truncationMode(.tail)
@@ -851,7 +851,7 @@ private struct ColorWheelPopover: View {
                 }
                 Button { onToggleFavorite(current) } label: {
                     Text(favorites.contains(current) ? "−" : "+")
-                        .font(.system(size: 13, weight: .bold))
+                        .font(.system(size: TextSize.label, weight: .bold))
                         .frame(width: 18, height: 18)
                         .background(Color.white.opacity(0.1), in: .circle)
                 }
@@ -868,7 +868,7 @@ private struct ColorWheelPopover: View {
 
     private func labeled(_ title: String, value: Double, range: ClosedRange<Double>, make: @escaping (Double) -> LightColor) -> some View {
         HStack(spacing: 6) {
-            Text(title).font(.system(size: 10)).foregroundStyle(Surface.textTertiary).frame(width: 78, alignment: .leading)
+            Text(title).font(.system(size: TextSize.caption)).foregroundStyle(Surface.textTertiary).frame(width: 78, alignment: .leading)
             Slider(
                 value: Binding(get: { value }, set: { live = make($0); onChange(make($0), false) }), in: range,
                 onEditingChanged: { editing in if !editing, let live { onChange(live, true) } }

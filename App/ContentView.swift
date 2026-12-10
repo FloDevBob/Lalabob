@@ -18,10 +18,10 @@ struct ContentView: View {
     @State private var prompter = ConversionPrompter()
 
     /// En-tête de la fenêtre (56) et son filet.
-    private static let headerAreaHeight: CGFloat = 57
+    private static let headerAreaHeight = Metrics.headerAreaHeight
     /// Barre du bas (196) et son filet : toujours réservée, même sans pad sélectionné, pour que la grille ne se
     /// redimensionne pas quand un son démarre ou qu'on sélectionne un pad.
-    private static let inspectorAreaHeight: CGFloat = Metrics.inspectorHeight + 1
+    private static let inspectorAreaHeight = Metrics.bottomBarAreaHeight
 
     var body: some View {
         GeometryReader { proxy in
@@ -146,7 +146,7 @@ extension ContentView {
             HStack(spacing: 10) {
                 Icon.lock.view(size: 15)
                 Text(notice)
-                    .font(.system(size: 12.5, weight: .medium))
+                    .font(.system(size: TextSize.label, weight: .medium))
                 Button("Déverrouiller") { controller.isLocked = false }
                     .buttonStyle(.borderedProminent)
                     .controlSize(.small)
