@@ -26,7 +26,7 @@ struct StopColumnTests {
         let runner: Task<Void, Never>
     }
 
-    private func makeRig(locked: Bool = false) -> Rig {
+    private func makeRig(locked: Bool = false, otherGrids: [PadGrid] = []) -> Rig {
         var grid = PadGrid.empty(name: "G")
         grid.columns[0].slots[0] = soundA
         grid.columns[0].slots[1] = soundB
@@ -35,7 +35,7 @@ struct StopColumnTests {
         grid.columns[6].slots[0] = cue
         let audio = RecordingAudioEngine()
         let controller = ShowController(
-            show: Show(name: "S", grids: [grid]), audio: audio, audioDirectory: URL(filePath: "/tmp/lalabob-audio"),
+            show: Show(name: "S", grids: [grid] + otherGrids), audio: audio, audioDirectory: URL(filePath: "/tmp/lalabob-audio"),
             defaults: UserDefaults(suiteName: "lalabob-tests-\(UUID().uuidString)")!)
         controller.isLocked = locked
         let transport = FakeMIDITransport()
@@ -153,6 +153,41 @@ struct StopColumnTests {
 
         await rig.audio.send(PlaybackEvent(pad: soundA.id, state: .idle, duration: 10))
         #expect(await waitUntil { await rig.transport.sentEvents(to: destination).last(where: Self.isStop(100)) == .noteOn(channel: 0, note: 100, velocity: 1) })
+    }
+
+    @Test("Grilles où un son joue : toutes les grilles, pas en pause, pas une cue lumière")
+    func gridsWithPlayingSounds() async {
+        let far = Pad(title: "Loin", tint: .azur, audio: AudioClip(fileName: "e.wav"))
+        var second = PadGrid.empty(name: "H")
+        second.columns[2].slots[3] = far
+        let rig = makeRig(otherGrids: [second])
+        defer { rig.observer.cancel(); rig.runner.cancel() }
+        #expect(rig.controller.gridsWithPlayingSounds.isEmpty)
+
+        await play(rig, [soundA, far])
+        #expect(rig.controller.gridsWithPlayingSounds == [0, 1])
+
+        await rig.audio.send(PlaybackEvent(pad: far.id, state: .paused(elapsed: 1), duration: 10))
+        #expect(await waitUntil { await rig.controller.gridsWithPlayingSounds == [0] })
+        await rig.audio.send(PlaybackEvent(pad: soundA.id, state: .idle, duration: 10))
+        #expect(await waitUntil { await rig.controller.gridsWithPlayingSounds.isEmpty })
+    }
+
+    @Test("APC : le bouton de scène d'une autre grille clignote tant qu'un de ses sons joue ; celui de la grille affichée reste fixe")
+    func sceneButtonBlinksForOtherGridPlaying() async {
+        let rig = makeRig(otherGrids: [PadGrid.empty(name: "H")])
+        defer { rig.observer.cancel(); rig.runner.cancel() }
+        await plugAPC(rig)
+        let destination = ControllerSessionTests.apcDestination.id
+        #expect(await waitUntil { await rig.transport.sentEvents(to: destination).last(where: Self.isStop(112)) == .noteOn(channel: 0, note: 112, velocity: 1) })
+
+        await play(rig, [soundA])  // un son de la grille 1, affichée
+        rig.controller.selectGrid(at: 1)
+        #expect(await waitUntil { await rig.transport.sentEvents(to: destination).last(where: Self.isStop(112)) == .noteOn(channel: 0, note: 112, velocity: 2) })
+        #expect(await rig.transport.sentEvents(to: destination).last(where: Self.isStop(113)) == .noteOn(channel: 0, note: 113, velocity: 1))
+
+        await rig.audio.send(PlaybackEvent(pad: soundA.id, state: .idle, duration: 10))
+        #expect(await waitUntil { await rig.transport.sentEvents(to: destination).last(where: Self.isStop(112)) == .noteOn(channel: 0, note: 112, velocity: 0) })
     }
 
     private static func isStop(_ note: UInt8) -> @Sendable (MIDIEvent) -> Bool {

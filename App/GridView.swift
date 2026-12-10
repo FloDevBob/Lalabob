@@ -12,6 +12,7 @@ import os
 /// verrouillée, ces commandes sont refusées par `ShowController` avec un message.
 struct GridView: View {
     @Environment(ShowController.self) private var controller
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -21,6 +22,13 @@ struct GridView: View {
                     .frame(maxWidth: .infinity)
             }
         }
+        // Vue « Pads en cours » (Shift tenu sur l'APC) : la barre verte prend la place exacte des en-têtes de colonnes.
+        .overlay(alignment: .top) {
+            if controller.nowPlaying != nil {
+                NowPlayingHeaderBar().transition(.opacity)
+            }
+        }
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: controller.nowPlaying == nil)
         .focusable()
         .focusEffectDisabled()
         .focused($focused)
@@ -363,6 +371,7 @@ struct ColumnView: View {
                     .foregroundStyle(Surface.textTertiary)
             }
             .frame(height: 30)
+            .opacity(controller.nowPlaying == nil ? 1 : 0)  // vue « Pads en cours » : la barre verte est à sa place
             // Liseré de type sous l'en-tête (dans la hauteur de l'en-tête : les pads ne bougent pas) : discret pour un son,
             // ambre plein pour la lumière, ambre pointillé pour son et lumière.
             .overlay(alignment: .bottom) { ColumnKindRule(kind: column.kind) }
@@ -431,6 +440,62 @@ struct PadsPager: View {
     }
 
     var body: some View {
+        // Fondu entre la vraie grille et la vue « Pads en cours » (animation posée par `GridView`).
+        if let view = controller.nowPlaying {
+            nowPlayingPage(view)
+                .frame(height: height)
+                .transition(.opacity)
+        } else {
+            pager
+                .transition(.opacity)
+        }
+    }
+
+    /// Vue « En cours » (Shift tenu sur l'APC) : les sons en cours de toutes les grilles, en haut de la colonne. Une simple
+    /// image (on agit depuis le contrôleur) ; une pastille donne la grille d'un son qui n'est pas de la grille affichée.
+    private func nowPlayingPage(_ view: NowPlayingView) -> some View {
+        VStack(spacing: Metrics.padSpacing) {
+            ForEach(0..<PadGrid.size, id: \.self) { row in
+                let position = GridPosition(column: column, row: row)
+                if let entry = view.entries[position] {
+                    PadView(
+                        position: position, kind: .audio, grid: view.grid, isInteractive: false, showsPlayback: true,
+                        viewLightState: controller.nowPlayingLightStates[position], onPress: onPress)
+                        .overlay(alignment: .topTrailing) {
+                            if entry.gridIndex != controller.selectedGridIndex {
+                                Text("G\(entry.gridIndex + 1)")
+                                    .font(.system(size: 10, weight: .bold).monospacedDigit())
+                                    .foregroundStyle(Surface.nowPlayingInk)
+                                    .padding(.horizontal, 5)
+                                    .padding(.vertical, 1.5)
+                                    .background(Surface.nowPlayingAccent, in: .capsule)
+                                    .padding(5)
+                                    .help("Ce son est sur la grille \(entry.gridIndex + 1) (\(controller.show.grids[safe: entry.gridIndex]?.name ?? ""))")
+                            }
+                        }
+                } else {
+                    RoundedRectangle(cornerRadius: Metrics.padCornerRadius)
+                        .strokeBorder(Surface.emptyPadStroke, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+                        .frame(height: density.padHeight)
+                        .accessibilityHidden(true)
+                }
+            }
+        }
+        .overlay(alignment: .bottom) {
+            // Plus de 8 sons en cours dans la colonne (rare) : combien ne sont pas montrés.
+            if let hidden = view.overflow[column] {
+                Text("+\(hidden) en cours")
+                    .font(.system(size: 10.5, weight: .bold))
+                    .foregroundStyle(Surface.nowPlayingInk)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 2)
+                    .background(Surface.nowPlayingAccent, in: .capsule)
+                    .offset(y: 8)
+            }
+        }
+    }
+
+    private var pager: some View {
         ZStack {
             if let outgoing {
                 page(outgoing, isInteractive: false)
@@ -597,6 +662,10 @@ struct PadView: View {
     let grid: PadGrid
     /// `false` : simple image de l'ancienne page pendant un défilement (ni clic, ni glisser, ni menu).
     var isInteractive = true
+    /// Image non interactive qui montre quand même la lecture (lueur, progression) : vue « En cours ».
+    var showsPlayback = false
+    /// Vue « En cours » : état de la lumière de la vraie case (la case affichée n'est pas celle de la grille).
+    var viewLightState: LightState? = nil
     let onPress: () -> Void
     @State private var dropHighlight: DropHighlight?
     /// Le titre ou le sous-titre est en cours de modification (le curseur de la case reste une flèche pendant la saisie).
@@ -609,7 +678,7 @@ struct PadView: View {
             interactiveBody
         } else {
             Group {
-                if let pad = grid[position] { filled(pad, event: nil) } else { empty }
+                if let pad = grid[position] { filled(pad, event: showsPlayback ? controller.playback[pad.id] : nil) } else { empty }
             }
             .frame(height: density.padHeight)
             .allowsHitTesting(false)
@@ -820,7 +889,7 @@ struct PadView: View {
 
     private func filled(_ pad: Pad, event: PlaybackEvent?) -> some View {
         let vivid = pad.tint.vividColor
-        let lightState: LightState = pad.light != nil ? controller.lightState(at: position) : .unknown
+        let lightState: LightState = pad.light != nil ? (viewLightState ?? controller.lightState(at: position)) : .unknown
         let outline: Double = event.map { $0.state.isPaused ? 0.45 : 1 } ?? (lightState == .on ? 1 : 0)
         let halo: Double = event.map { $0.state.isPaused ? 0 : 0.45 } ?? (lightState == .on ? 0.45 : 0)
         // Texte (titre + sous-titre serrés) à gauche, état et bouton à droite : tout est centré sur le même axe horizontal.

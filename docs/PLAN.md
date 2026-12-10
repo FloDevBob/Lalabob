@@ -295,6 +295,19 @@ Plan détaillé : `docs/plan-appairage-lumiere.md` ; décision : **ADR 0006** (r
   11 tests pilotes + 6 tests session ; tout le package vert (643).
   ⚠︎ **Constantes à confirmer au banc d'essai** : notes 112–119 et 122 (APC), CC 91 / 92 et vert 21 (Launchpad) ; ce que donnent les vélocités 1, 2, 3 de l'APC.
   **À essayer** : ☐ relever ces valeurs et les reporter dans `docs/hardware/` ☐ changement de grille pendant un son : il continue ☐ Shift + bouton ☐ flèches du Launchpad et leurs LED ☐ ⌘Q éteint ces boutons.
+- **Boutons de scène de l'APC : sons en cours ailleurs (08/12/2026, branche `j22/led-boutons-scene`)** ✅ code, essai sur l'APC à faire.
+  Relevé sur le matériel (`docs/hardware/apc-mini-mk2.md`) : notes 112–119 et Shift 122 confirmées ; LED turquoise, canal 1 seulement ;
+  0 = éteinte, 1 = fixe, 2 = clignotante ; Shift sans LED. Bouton de la grille affichée **fixe**, d'une **autre grille où un son joue**
+  (pas en pause) **clignotant**, éteint sinon ; avec Shift, mêmes règles pour les grilles 9 à 16. `ShowController.gridsWithPlayingSounds`,
+  `gridButtonMessages(…, playingGrids:)`. 4 tests (2 pilotes, 2 moteur). **À essayer** : ☐ lancer un son, changer de grille : l'ancien
+  bouton clignote ☐ arrêter le son : il s'éteint ☐ Shift tenu avec un son sur la grille 9+ ☐ Launchpad inchangé.
+- **Vue « Pads en cours » : Shift tenu (08/12/2026, même branche, plan `docs/plan-vue-en-cours.md`)** ✅ code, **pas regardé à l'œil**.
+  Shift tenu 0,3 s sans autre appui → `ShowController.openNowPlaying()` : les sons en cours (lecture ou pause) **de toutes les grilles**, en haut
+  de leur colonne (grille affichée d'abord), figés jusqu'au relâchement (un son arrêté garde sa place) ; pads lumière exclus ; plus de 8 : « +N ».
+  Appui sur un pad = vrai pad (son ou morceau, pas la lumière) ; bouton rouge = arrête la colonne de la vue, toutes grilles ; LED et boutons stop
+  suivent la vue. Écran : **barre verte à la place des en-têtes de colonnes** (piste A de la maquette, `NowPlayingHeaderBar`), pastilles « G2 », fondu de 0,25 s (`PadsPager.nowPlayingPage`). Débrancher, changer de fenêtre :
+  la vue se ferme. **Lumières allumées aussi** (état connu : console DMX, ou retour de LightKey sur le canal de leur grille) ; appui = vraie case ; bouton rouge = Noir en DMX. 12 tests (`NowPlayingTests`). **À essayer** : ☐ Shift tenu avec des sons sur 2 grilles ☐ relancer / arrêter depuis la vue
+  ☐ bouton rouge ☐ Shift + bouton de scène : pas de vue ☐ lisibilité de la notification à 1320 pt.
 - **Canal LightKey par grille (25/11/2026, branche `j9/canal-par-grille`, fiche 01)** ✅ code, essai réel à faire.
   `PadGrid.lightChannel` (1…16, `null` = « Sans canal », toujours écrit) ; nouvelle grille = premier canal libre, réordonner ne change rien,
   supprimer libère. Migration à la lecture (`ShowPackage.decodeMigrating`) : grille N → canal N, appairages des grilles 2+ remis à faux,

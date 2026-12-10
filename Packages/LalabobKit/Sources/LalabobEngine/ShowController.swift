@@ -63,6 +63,8 @@ public final class ShowController {
 
     /// État de lecture des pads qui jouent ou sont en pause (les autres sont absents).
     public private(set) var playback: [Pad.ID: PlaybackEvent] = [:]
+    /// Vue « En cours » (Shift tenu sur l'APC) : `nil` quand elle est fermée. Voir `NowPlayingView`.
+    public internal(set) var nowPlaying: NowPlayingView?
     /// État des cues lumière d'après le retour de LightKey, par canal (1 à 16) puis par case. Chaque grille a son canal.
     private(set) var lightStatesByChannel: [Int: [GridPosition: LightState]] = [:]
     /// État des cues de la grille affichée : celles de son canal LightKey, et celles du canal commun pour les colonnes
@@ -126,10 +128,12 @@ public final class ShowController {
     @ObservationIgnored public private(set) var audioDirectory: URL?
     @ObservationIgnored private let audio: any AudioEngineControlling
     @ObservationIgnored private let defaults: UserDefaults
-    @ObservationIgnored private let commands: AsyncStream<AudioCommand>.Continuation
+    @ObservationIgnored let commands: AsyncStream<AudioCommand>.Continuation
     @ObservationIgnored private let log = Logger(subsystem: "fr.lalabob.app", category: "engine")
     /// Clics à l'écran sur un pad lumière : `ControllerSession` les transmet à LightKey quand cette fenêtre est active.
     @ObservationIgnored var lightPressHandler: (@MainActor (GridPosition) -> Void)?
+    /// Vue « Pads en cours » : la note d'une case lumière part sur un canal donné (celui de sa grille, pas forcément l'affichée).
+    @ObservationIgnored var lightNoteHandler: (@MainActor (GridPosition, Int) -> Void)?
     /// Fader d'une colonne lumière déplacé à l'écran : `ControllerSession` le répète vers LightKey quand cette fenêtre est active.
     /// Faders physiques décrochés : colonne → position réelle du fader (0…1). Ils n'agissent pas encore sur leur colonne
     /// (prise en main progressive, `FaderPickup`) ; l'interface en fait un repère sur la carte de la colonne.
@@ -185,7 +189,7 @@ public final class ShowController {
         case blackout
     }
 
-    private enum AudioCommand: Sendable {
+    enum AudioCommand: Sendable {
         case configure(Show)
         case trigger(Pad.ID)
         case togglePause(Pad.ID)
@@ -590,7 +594,8 @@ public final class ShowController {
 
     /// Ce que les LED du contrôleur doivent montrer : le reflet de la grille affichée.
     var ledStates: [GridPosition: LEDState] {
-        LEDPlanner.states(for: currentGrid, playback: playback, lightStates: lightStates)
+        if let view = nowPlaying { return LEDPlanner.states(for: view.grid, playback: playback, lightStates: nowPlayingLightStates) }
+        return LEDPlanner.states(for: currentGrid, playback: playback, lightStates: lightStates)
     }
 
     public func togglePause(at position: GridPosition) {
@@ -666,6 +671,11 @@ public final class ShowController {
     /// lumière, dont le bouton fait le Noir (avec LightKey, elles n'en ont pas).
     /// Le bouton de l'interface et la LED rouge du contrôleur suivent cet ensemble.
     public var stopButtonColumns: Set<Int> {
+        if let view = nowPlaying {
+            // Colonnes qui montrent un son, ou (mode DMX) une lumière : son bouton fait le Noir. Avec LightKey, rien à arrêter.
+            let dmx = isDMXLighting
+            return Set(view.entries.filter { !Self.isLightOnly($0.value.pad) || dmx }.keys.map(\.column))
+        }
         let dmx = isDMXLighting
         return Set(
             currentGrid.columns.indices.filter {
@@ -678,7 +688,10 @@ public final class ShowController {
     /// Un son en pause ne compte pas (rien ne sonne) ; un son d'une autre grille non plus (ce bouton ne l'arrêterait pas).
     /// Les colonnes lumière ne clignotent jamais.
     public var blinkingStopColumns: Set<Int> {
-        Set(
+        if let view = nowPlaying {
+            return Set(view.entries.filter { if case .playing? = playback[$0.value.pad.id]?.state { true } else { false } }.keys.map(\.column))
+        }
+        return Set(
             currentGrid.columns.indices.filter { index in
                 let column = currentGrid.columns[index]
                 guard column.kind.hasAudio || column.kind == .music else { return false }
@@ -687,6 +700,20 @@ public final class ShowController {
                     return true
                 }
             })
+    }
+
+    /// Les grilles (toutes, pas seulement l'affichée) où au moins un son ou un morceau joue (pas en pause). Sert aux boutons
+    /// de scène de l'APC, qui clignotent pour les grilles qui jouent hors de l'écran.
+    public var gridsWithPlayingSounds: Set<Int> {
+        let playing = Set(playback.compactMap { id, event -> Pad.ID? in
+            if case .playing = event.state { id } else { nil }
+        })
+        guard !playing.isEmpty else { return [] }
+        return Set(show.grids.indices.filter { index in
+            show.grids[index].columns.contains { column in
+                (column.kind.hasAudio || column.kind == .music) && column.slots.contains { $0.map { playing.contains($0.id) } ?? false }
+            }
+        })
     }
 
     /// « Tout arrêter » (Échap).
