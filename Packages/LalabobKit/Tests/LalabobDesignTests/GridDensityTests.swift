@@ -77,4 +77,26 @@ struct GridDensityTests {
         #expect(total(density) <= available + 0.5)
         #expect(density.padHeight >= 44)  // reste confortable
     }
+
+    // MARK: - Hauteur minimale de la fenêtre
+
+    @Test("À la hauteur minimale de la fenêtre, toute la grille tient : rien ne défile, aucune carte de fader coupée")
+    func theMinimumWindowHeightFitsTheWholeGrid() {
+        let available = Metrics.minimumWindowHeight - Metrics.headerAreaHeight - Metrics.bottomBarAreaHeight
+        let density = GridDensity.fitting(availableHeight: available)
+        #expect(total(density) <= available, "la grille déborde de \(total(density) - available) pt : elle défilerait")
+        #expect(density.padHeight == GridDensity.minimumPadHeight)
+        #expect(density.faderTrackHeight == GridDensity.minimumFaderTrackHeight)
+    }
+
+    @Test("La hauteur minimale de la fenêtre n'est pas plus grande que nécessaire : un point de moins et la grille déborde")
+    func theMinimumWindowHeightIsTight() {
+        let available = Metrics.minimumWindowHeight - Metrics.headerAreaHeight - Metrics.bottomBarAreaHeight
+        #expect(total(GridDensity.fitting(availableHeight: available - 1)) > available - 1)
+    }
+
+    @Test("Un portable en plein écran (hauteur utile ≈ 900 pt) n'est pas concerné par le minimum")
+    func aLaptopIsAboveTheMinimum() {
+        #expect(Metrics.minimumWindowHeight < 800)
+    }
 }

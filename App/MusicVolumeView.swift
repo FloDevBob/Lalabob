@@ -26,8 +26,8 @@ struct MusicVolumePill: View {
         Button { shown.toggle() } label: {
             HStack(spacing: 6) {
                 Icon.music.view(size: 14).foregroundStyle(tint)
-                Text("Apple Music").font(.system(size: 12)).foregroundStyle(Surface.textSecondary)
-                Text(summary).font(.system(size: 12, design: .monospaced)).foregroundStyle(tint)
+                Text("Apple Music").font(.system(size: TextSize.body)).foregroundStyle(Surface.textSecondary)
+                Text(summary).font(.system(size: TextSize.body, design: .monospaced)).foregroundStyle(tint)
             }
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
@@ -52,10 +52,10 @@ struct MusicVolumePopover: View {
                 isOn: Binding(get: { session.isMusicVolumeEnabled }, set: { session.setMusicVolumeEnabled($0) })
             )
             .toggleStyle(.switch)
-            .font(.system(size: 13, weight: .semibold))
+            .font(.system(size: TextSize.label, weight: .semibold))
 
             if let volume = session.musicVolume {
-                ProgressView(value: Double(volume), total: 100) { Text("Volume actuel : \(volume) %").font(.system(size: 12)) }
+                ProgressView(value: Double(volume), total: 100) { Text("Volume actuel : \(volume) %").font(.system(size: TextSize.body)) }
             }
             switch session.musicStatus {
             case .notAuthorized:
@@ -71,10 +71,10 @@ struct MusicVolumePopover: View {
             Button("Vérifier la connexion") { Task { await session.checkMusicConnection() } }
                 .help("Lit le volume d'Apple Music sans rien changer, et affiche l'erreur exacte s'il y en a une")
             Text("Ne touche que le volume d'Apple Music. N'ouvre jamais Music. Désactivez ceci si un autre logiciel s'en charge déjà.")
-                .font(.system(size: 11.5))
+                .font(.system(size: TextSize.body))
                 .foregroundStyle(Surface.textTertiary)
         }
-        .font(.system(size: 12))
+        .font(.system(size: TextSize.body))
         .fixedSize(horizontal: false, vertical: true)
         .padding(14)
         .frame(width: 320)

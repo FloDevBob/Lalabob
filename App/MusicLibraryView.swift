@@ -49,7 +49,7 @@ struct MusicLibraryView: View {
             )
             .toggleStyle(.switch)
             .controlSize(.mini)
-            .font(.system(size: 11.5))
+            .font(.system(size: TextSize.body))
             .help("Le son de Music passe par Lalabob : fader, filtre et vumètre de la colonne, sortie choisie dans Lalabob, fondus sans à-coups. macOS demande l'autorisation d'enregistrement audio. Si la capture s'arrête, Music redevient audible tout seul.")
             if musicPlayer.isBridging {
                 // Diagnostic du pont, relu chaque seconde : fréquence réelle, coupures et sauts (chacun s'entend).
@@ -61,7 +61,7 @@ struct MusicLibraryView: View {
                             + (info.map { "\(Int($0.sampleRate)) Hz" + ($0.tapSampleRate != $0.sampleRate ? " (capture \(Int($0.tapSampleRate)) Hz)" : "") + ($0.skippedBuffers > 0 ? " · \($0.skippedBuffers) entrée(s) ignorée(s)" : "") + ($0.tappedProcesses > 1 ? " · \($0.tappedProcesses) processus captés" : "") } ?? "")
                             + " · \(glitches.underruns) coupure(s), \(glitches.skips) saut(s)"
                     )
-                    .font(.system(size: 11))
+                    .font(.system(size: TextSize.note))
                     .foregroundStyle(glitches.underruns + glitches.skips > 0 ? Surface.lightAccent : Surface.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
                     .textSelection(.enabled)
@@ -71,7 +71,7 @@ struct MusicLibraryView: View {
                 // Autre app de capture ouverte (Audio Hijack…) : relu chaque seconde, disparaît quand on la ferme.
                 Group {
                     if let warning = musicPlayer.bridgeWarning {
-                        Text(warning).font(.system(size: 11)).foregroundStyle(Surface.lightAccent).fixedSize(horizontal: false, vertical: true)
+                        Text(warning).font(.system(size: TextSize.note)).foregroundStyle(Surface.lightAccent).fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 .task {
@@ -82,10 +82,10 @@ struct MusicLibraryView: View {
                 }
             }
             if let problem = musicPlayer.bridgeProblem {
-                Text(problem).font(.system(size: 11)).foregroundStyle(Surface.lightAccent).fixedSize(horizontal: false, vertical: true)
+                Text(problem).font(.system(size: TextSize.note)).foregroundStyle(Surface.lightAccent).fixedSize(horizontal: false, vertical: true)
             }
             if let error = library.networkError {
-                Text(error).font(.system(size: 11)).foregroundStyle(Surface.lightAccent).fixedSize(horizontal: false, vertical: true)
+                Text(error).font(.system(size: TextSize.note)).foregroundStyle(Surface.lightAccent).fixedSize(horizontal: false, vertical: true)
             }
             previewZone
         }
@@ -100,7 +100,7 @@ struct MusicLibraryView: View {
     private var statusRow: some View {
         HStack(spacing: 8) {
             Icon.music.view(size: 16).foregroundStyle(Surface.musicAccent)
-            Text("Apple Music").font(.system(size: 13, weight: .semibold))
+            Text("Apple Music").font(.system(size: TextSize.label, weight: .semibold))
             Spacer()
             Button("Actualiser", icon: .restart) { Task { await library.refresh() } }
                 .labelStyle(.iconOnly)
@@ -131,7 +131,7 @@ struct MusicLibraryView: View {
 
     private func notice(_ text: String, @ViewBuilder action: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(text).font(.system(size: 12)).foregroundStyle(Surface.textSecondary).fixedSize(horizontal: false, vertical: true)
+            Text(text).font(.system(size: TextSize.body)).foregroundStyle(Surface.textSecondary).fixedSize(horizontal: false, vertical: true)
             action()
         }
         .padding(10)
@@ -143,7 +143,7 @@ struct MusicLibraryView: View {
 
     private var playlistsSection: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text("PLAYLISTS").font(.system(size: 10.5, weight: .semibold)).foregroundStyle(Surface.textTertiary)
+            Text("PLAYLISTS").font(.system(size: TextSize.note, weight: .semibold)).foregroundStyle(Surface.textTertiary)
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 1) {
                     ForEach(library.visibleRows) { row in
@@ -151,7 +151,7 @@ struct MusicLibraryView: View {
                     }
                     if library.visibleRows.isEmpty {
                         Text(query.isEmpty ? "Aucune playlist." : "Aucune playlist de ce nom.")
-                            .font(.system(size: 11.5)).foregroundStyle(Surface.textTertiary)
+                            .font(.system(size: TextSize.body)).foregroundStyle(Surface.textTertiary)
                     }
                 }
             }
@@ -190,7 +190,7 @@ struct MusicLibraryView: View {
                     Text("\(playlist.trackCount)").font(Typography.mono).foregroundStyle(Surface.textTertiary)
                 }
             }
-            .font(.system(size: 12.5))
+            .font(.system(size: TextSize.label))
             .foregroundStyle(isCurrent || playlist.isFolder ? Surface.textPrimary : Surface.textSecondary)
             .padding(.leading, 6)
             .padding(.trailing, 6)
@@ -223,15 +223,15 @@ struct MusicLibraryView: View {
         return VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
                 Text((query.isEmpty ? library.selectedPlaylist?.name ?? "" : "Résultats").uppercased())
-                    .font(.system(size: 10.5, weight: .semibold)).foregroundStyle(Surface.textTertiary).lineLimit(1)
+                    .font(.system(size: TextSize.note, weight: .semibold)).foregroundStyle(Surface.textTertiary).lineLimit(1)
                 if query.isEmpty, library.cloudCount > 0 {
-                    Text("· \(library.cloudCount) ☁").font(.system(size: 11)).foregroundStyle(Surface.lightAccent)
+                    Text("· \(library.cloudCount) ☁").font(.system(size: TextSize.note)).foregroundStyle(Surface.lightAccent)
                         .help("\(library.cloudCount) morceau(x) dans le nuage : Internet nécessaire pour les jouer")
                 }
                 Spacer()
                 if !library.selectedTrackIDs.isEmpty {
                     Text("\(library.selectedTrackIDs.count) sélectionné\(library.selectedTrackIDs.count > 1 ? "s" : "")")
-                        .font(.system(size: 11)).foregroundStyle(Surface.musicAccent)
+                        .font(.system(size: TextSize.note)).foregroundStyle(Surface.musicAccent)
                 }
             }
             HStack(spacing: 6) {
@@ -253,7 +253,7 @@ struct MusicLibraryView: View {
                 }
             }
             Text("Maj-clic : une plage · ⌘-clic : un de plus · glissez la sélection sur la grille")
-                .font(.system(size: 11)).foregroundStyle(Surface.textTertiary).fixedSize(horizontal: false, vertical: true)
+                .font(.system(size: TextSize.note)).foregroundStyle(Surface.textTertiary).fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -272,7 +272,7 @@ struct MusicLibraryView: View {
             previewButton(key: "lib-\(track.id)", title: track.title) { await library.previewFile(for: track) }
             Text(AudioLibrary.formatDuration(track.duration)).font(Typography.mono).foregroundStyle(Surface.textTertiary)
         }
-        .font(.system(size: 12))
+        .font(.system(size: TextSize.body))
         .foregroundStyle(isSelected ? Surface.textPrimary : Surface.textSecondary)
         .padding(.horizontal, 7)
         .frame(height: 28)
@@ -308,7 +308,7 @@ struct MusicLibraryView: View {
                     await library.searchInternet(internetQuery)
                 }
             HStack {
-                Text("CATALOGUE APPLE MUSIC").font(.system(size: 10.5, weight: .semibold)).foregroundStyle(Surface.textTertiary)
+                Text("CATALOGUE APPLE MUSIC").font(.system(size: TextSize.note, weight: .semibold)).foregroundStyle(Surface.textTertiary)
                 Spacer()
                 if library.isSearchingInternet { ProgressView().controlSize(.small) }
             }
@@ -320,9 +320,9 @@ struct MusicLibraryView: View {
                 }
             }
             VStack(alignment: .leading, spacing: 4) {
-                Text("Un morceau trouvé sur internet").font(.system(size: 12, weight: .semibold)).foregroundStyle(Surface.lightAccent)
+                Text("Un morceau trouvé sur internet").font(.system(size: TextSize.body, weight: .semibold)).foregroundStyle(Surface.lightAccent)
                 Text("« Ajouter… » ouvre le morceau dans Music : cliquez + pour l'ajouter à votre bibliothèque. Il apparaît alors dans « Mes playlists », prêt à glisser sur un pad.")
-                    .font(.system(size: 11)).foregroundStyle(Surface.textSecondary).fixedSize(horizontal: false, vertical: true)
+                    .font(.system(size: TextSize.note)).foregroundStyle(Surface.textSecondary).fixedSize(horizontal: false, vertical: true)
             }
             .padding(10)
             .background(Surface.lightAccent.opacity(0.1), in: .rect(cornerRadius: 10))
@@ -340,9 +340,9 @@ struct MusicLibraryView: View {
             .clipShape(.rect(cornerRadius: 5))
             .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
-                Text(track.title).font(.system(size: 12)).lineLimit(1)
+                Text(track.title).font(.system(size: TextSize.body)).lineLimit(1)
                 Text("\(track.artist) · \(AudioLibrary.formatDuration(track.duration))")
-                    .font(.system(size: 11)).foregroundStyle(Surface.textTertiary).lineLimit(1)
+                    .font(.system(size: TextSize.note)).foregroundStyle(Surface.textTertiary).lineLimit(1)
             }
             Spacer(minLength: 4)
             previewButton(key: "cat-\(track.id)", title: track.title) { await library.previewFile(for: track) }
@@ -406,7 +406,7 @@ struct MusicLibraryView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("Arrêter l'extrait")
                 VStack(alignment: .leading, spacing: 5) {
-                    Text("\(current.title) · extrait 30 s").font(.system(size: 12)).lineLimit(1)
+                    Text("\(current.title) · extrait 30 s").font(.system(size: TextSize.body)).lineLimit(1)
                     Capsule().fill(Color.white.opacity(0.1)).frame(height: 4)
                         .overlay(alignment: .leading) {
                             GeometryReader { proxy in

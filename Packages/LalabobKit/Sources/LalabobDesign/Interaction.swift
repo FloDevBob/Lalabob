@@ -70,6 +70,11 @@ public enum HelpText {
         locked ? "" : "Double-cliquer pour renommer \(what)"
     }
 
+    /// Titre ou sous-titre d'un pad : le texte entier (l'écran peut le couper), puis l'astuce du double-clic.
+    public static func padText(_ text: String, what: String, locked: Bool) -> String {
+        [text, rename(what, locked: locked)].filter { !$0.isEmpty }.joined(separator: "\n")
+    }
+
     /// Pause / reprise.
     public static func pause(isPaused: Bool) -> String { isPaused ? "Reprendre" : "Pause" }
 

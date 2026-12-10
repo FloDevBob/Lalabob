@@ -34,4 +34,16 @@ struct HelpTextTests {
         #expect(HelpText.library(shown: true) == "Masquer la bibliothèque")
         #expect(HelpText.library(shown: false) == "Afficher la bibliothèque")
     }
+
+    @Test func padTextTooltipGivesTheFullTextThenTheRenameHint() {
+        // Verrouillé : seulement le texte entier (il peut être coupé à l'écran).
+        #expect(HelpText.padText("Montée de tension", what: "le titre", locked: true) == "Montée de tension")
+        // Déverrouillé : le texte entier, puis l'astuce du double-clic.
+        #expect(
+            HelpText.padText("Montée de tension", what: "le titre", locked: false)
+                == "Montée de tension\nDouble-cliquer pour renommer le titre")
+        // Sous-titre vide, déverrouillé : l'astuce seule (pas de ligne vide).
+        #expect(HelpText.padText("", what: "le sous-titre", locked: false) == "Double-cliquer pour renommer le sous-titre")
+        #expect(HelpText.padText("", what: "le sous-titre", locked: true).isEmpty)
+    }
 }

@@ -131,11 +131,11 @@ struct RotaryKnob: View {
             }
         return VStack(spacing: 0) {
             Text(title)
-                .font(.system(size: 10, weight: .semibold))
+                .font(.system(size: TextSize.caption, weight: .semibold))
                 .foregroundStyle(detail == nil ? Surface.textTertiary : Surface.textPrimary)
             // Hauteur réservée même au neutre : l'étiquette ne fait pas sauter la carte.
             Text(detail ?? " ")
-                .font(.system(size: 10, design: .monospaced))
+                .font(.system(size: TextSize.caption, design: .monospaced))
                 .foregroundStyle(Surface.textSecondary)
                 .monospacedDigit()
         }

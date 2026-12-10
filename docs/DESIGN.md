@@ -8,6 +8,8 @@ Les valeurs de couleur et de dimension sont déjà dans `LalabobModel/Tint.swift
 
 - **Vocabulaire** (27/11/2026) : voir `docs/LEXIQUE.md`. On parle de **lumières** et de **projecteurs** (« Relier », « Reliée ✓ », « Intensité »), jamais de cue, d'appairage, de note ou de CC dans l'interface ; les paragraphes plus bas qui gardent les anciens mots décrivent les mêmes écrans.
 
+- **Échelle de texte (10/12/2026)** : six tailles, `TextSize` (LalabobDesign) : légende 10, note 11, corps 12, étiquette 13, titre 15, grand titre 24 (logo à part). Aucune sous 10 pt ; un test refuse toute taille écrite en dur dans `App/`.
+- **Contraste renforcé** : les filets décoratifs (blanc de 5 à 14 %) passent par `HairlineBorder` / `HairlineRule` et deviennent nettement visibles avec « Augmenter le contraste » (plancher 0,35, plafond 0,6). L'app n'a ni matériau ni flou : « Réduire la transparence » n'a rien à remplacer.
 - Mode sombre uniquement. Fond de fenêtre `#0E0F12`, panneaux `#121317` / `#15161B`, creux `#0B0C0F`.
 - Coins arrondis partout : pads 14 px, panneaux 18 px, boutons 8–12 px.
 - Texte : SF Pro (système) ; logo « Lalabob » en police très arrondie (Fredoka, à intégrer au J5).
@@ -16,11 +18,13 @@ Les valeurs de couleur et de dimension sont déjà dans `LalabobModel/Tint.swift
 
 ## Fenêtre principale (1600 × 1000 dans la maquette)
 
+**Hauteur minimale 792 pt, largeur 1320 pt** (`Metrics.minimumWindowHeight`) : en dessous, la grille défilerait et couperait les cartes de faders. **Cadenas fermé** : fond et contour de la capsule d'état, icône en texte principal (il se confondait avec la barre) ; ouvert : ambre. **Menu Jouer** : Lecture / Pause / Reprendre (Espace), Relancer (Retour), Arrêter le pad, Tout arrêter (Échap), Noir. **Réglages (⌘,)** : Général, Contrôleurs, Lumière (renvoi vers les réglages du spectacle), Apple Music.
+
 ### Barre d'en-tête (56 px) — piste B « Centre de contrôle » (29/11/2026, maquette https://claude.ai/artifact/MkvWv1jPzrXdVgUVMbgBbT, plan `docs/plan-entete-centre-de-controle.md`)
 De gauche à droite : bouton bibliothèque · « lalabob » et nom du spectacle (même ligne de base) · **séparateur vertical** ·
 **onglets** (nombre de pads sur l'onglet affiché seulement ; ceux qui ne tiennent pas passent dans **« +N ⌄ »**, l'onglet affiché
 reste toujours visible) · + · … · **cadenas** · **capsule d'état** (4 icônes : sortie audio, contrôleur, lumière, Apple Music ;
-point vert = prêt, ambre = à regarder, rouge = problème, gris = inactif ; règles : `HeaderStatus`) · **Tout arrêter**.
+**une forme par état en plus de la couleur** : point vert = prêt, triangle ambre = à regarder, croix rouge = problème, anneau gris = inactif ; règles : `HeaderStatus`) · **Tout arrêter**.
 Un clic sur la capsule ouvre le **Centre de contrôle** (popover, 520 px ; les sous-pages arrivent par la droite et repartent par la gauche, comme dans Réglages Système) : tuiles Sortie audio (liste avec coche), Contrôleur
 (« Couleurs des LED › » ouvre l'étalonnage dans le même panneau), Projecteurs / LightKey (« Réglages lumière › » sur la ligne
 du titre, qui ouvre les réglages lumière dans le même panneau — le menu Spectacle › Réglages lumière… ouvre le panneau directement sur cette page ; cinq boîtes : Qui allume les projecteurs ?, Boîtier USB-DMX, Comportement, Essai, Grilles ; « Relier aux projecteurs » en mode LightKey, actions tertiaires « Essai MIDI… » / « Essai DMX… »), Apple Music
@@ -56,8 +60,8 @@ Champ de recherche · Favoris (dossiers épinglés) · liste des fichiers du dos
     ambre = perd sa lumière ou son son, vert = reste tel quel) avec le nombre et les titres des pads, « Annulable avec ⌘Z. Aucun son en cours n'est arrêté » (ou quel son s'arrête net),
     boutons Annuler · [« Passer en Son et lumière » quand c'est la sortie sans perte] · **Convertir** (rouge). Un changement sans perte s'applique tout de suite.
   - Avec les **colonnes lumière communes** actives : une colonne commune ne change pas de type et aucune colonne ne devient lumière (le popover donne la raison).
-- 8 pads par colonne, 56 px de haut : titre (13 px, demi-gras), sous-titre (11,5 px) + durée en mono.
-  - Case vide : bordure pointillée blanche à 11 %, « + Déposer un son » (ou « + Nouvelle lumière »). **Colonne son et lumière** : la case est coupée en deux, « + Son »
+- 8 pads par colonne, 56 px de haut : titre (13 px, demi-gras), sous-titre (12 px) + durée en mono. **Le titre passe sur deux lignes** quand le pad dépasse 44 pt et que le titre a plusieurs mots ; un mot seul reste sur une ligne (sinon il serait coupé au milieu). **Le bouton lecture / stop d'un son à l'arrêt n'apparaît qu'au survol ou sur le pad sélectionné** (en surimpression, fond opaque) ; un son qui joue ou en pause le garde. Infobulle du titre : le texte entier.
+  - Case vide : bordure pointillée blanche à 11 % (pendant le glisser d'un pad, celles qui peuvent le recevoir passent à 28 % avec un fond à 4 %), « + Déposer un son » (ou « + Nouvelle lumière »). **Colonne son et lumière** : la case est coupée en deux, « + Son »
     (un son déposé n'importe où fait un pad son) et « + Lumière » (bouton ambre : crée une lumière).
   - **Pad son et lumière** : une **capsule** (fond noir 30 %, contour blanc 6 %) à droite avec le bouton lecture / stop au-dessus de l'ampoule, 22 pt chacun (26 pt sur un grand pad) ;
     **côte à côte** sur un pad bas (< 54 pt), pour que la capsule tienne. L'ampoule ne lance **que la lumière** (« Essayer la lumière »). Pad « en attente de son » : badge ambre « + Son ».

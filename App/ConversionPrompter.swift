@@ -206,16 +206,16 @@ struct ConversionSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(pending.title)
-                .font(.system(size: 15, weight: .semibold))
+                .font(.system(size: TextSize.title, weight: .semibold))
                 .fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: 10) {
                 ForEach(pending.lines) { line in
                     HStack(alignment: .top, spacing: 10) {
                         Circle().fill(color(line.tone)).frame(width: 8, height: 8).padding(.top, 5)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(line.headline).font(.system(size: 12.5, weight: .semibold))
+                            Text(line.headline).font(.system(size: TextSize.label, weight: .semibold))
                             if let detail = line.detail {
-                                Text(detail).font(.system(size: 12)).foregroundStyle(Surface.textSecondary)
+                                Text(detail).font(.system(size: TextSize.body)).foregroundStyle(Surface.textSecondary)
                             }
                         }
                         .fixedSize(horizontal: false, vertical: true)
@@ -224,7 +224,7 @@ struct ConversionSheet: View {
                 }
             }
             Text(pending.footer)
-                .font(.system(size: 11.5))
+                .font(.system(size: TextSize.body))
                 .foregroundStyle(Surface.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 8) {

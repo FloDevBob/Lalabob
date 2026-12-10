@@ -69,9 +69,9 @@ struct ShowSettingsView: View {
             controller.setLightingMode(mode)
         } label: {
             VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(.system(size: 13, weight: .semibold))
+                Text(title).font(.system(size: TextSize.label, weight: .semibold))
                 Text(detail)
-                    .font(.system(size: 11.5))
+                    .font(.system(size: TextSize.body))
                     .foregroundStyle(Surface.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -102,7 +102,7 @@ struct ShowSettingsView: View {
     private var boxStatus: some View {
         HStack(spacing: 6) {
             Circle().fill(dmx.status.isConnected ? Color.green : Surface.lightAccent).frame(width: 7, height: 7)
-            Text(dmx.status.headline).font(.system(size: 12)).foregroundStyle(Surface.textSecondary)
+            Text(dmx.status.headline).font(.system(size: TextSize.body)).foregroundStyle(Surface.textSecondary)
         }
     }
 
@@ -132,7 +132,7 @@ struct ShowSettingsView: View {
             }
             if let detail = dmx.status.detail {
                 Text(detail)
-                    .font(.system(size: 12))
+                    .font(.system(size: TextSize.body))
                     .foregroundStyle(Surface.lightAccent)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 8)
@@ -207,14 +207,14 @@ struct ShowSettingsView: View {
                     .disabled(controller.isLocked || (controller.show.sharedLight == nil && activationProblem != nil))
             }
             Text(explanation)
-                .font(.system(size: 12))
+                .font(.system(size: TextSize.body))
                 .foregroundStyle(Surface.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 2)
 
             if controller.show.sharedLight == nil, let activationProblem {
                 Text(activationProblem)
-                    .font(.system(size: 12))
+                    .font(.system(size: TextSize.body))
                     .foregroundStyle(Surface.lightAccent)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 8)
@@ -312,7 +312,7 @@ private struct SettingsCard<Content: View, Trailing: View>: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text(title.uppercased())
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.system(size: TextSize.note, weight: .semibold))
                     .tracking(0.6)
                     .foregroundStyle(Surface.textTertiary)
                 Spacer(minLength: 8)
@@ -323,7 +323,7 @@ private struct SettingsCard<Content: View, Trailing: View>: View {
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.white.opacity(0.05), in: .rect(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.white.opacity(0.06), lineWidth: 1))
+        .overlay { HairlineBorder(RoundedRectangle(cornerRadius: 12), opacity: 0.06) }
     }
 }
 
@@ -342,13 +342,13 @@ private struct SettingRow<Control: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 12) {
-                Text(label).font(.system(size: 13)).foregroundStyle(Surface.textPrimary)
+                Text(label).font(.system(size: TextSize.label)).foregroundStyle(Surface.textPrimary)
                 Spacer(minLength: 8)
                 control
             }
             if let hint {
                 Text(hint)
-                    .font(.system(size: 11.5))
+                    .font(.system(size: TextSize.body))
                     .foregroundStyle(Surface.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
             }

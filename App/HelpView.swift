@@ -54,7 +54,7 @@ private struct HelpTopicView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(topic.title)
-                .font(.system(size: 24, weight: .bold))
+                .font(.system(size: TextSize.display, weight: .bold))
                 .foregroundStyle(Surface.textPrimary)
                 .accessibilityAddTraits(.isHeader)
             ForEach(Array(topic.blocks.enumerated()), id: \.offset) { _, block in
@@ -71,7 +71,7 @@ private struct HelpBlockView: View {
         switch block {
         case .paragraph(let text):
             markdown(text)
-                .font(.system(size: 14))
+                .font(.system(size: TextSize.title))
                 .foregroundStyle(Surface.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         case .steps(let items):
@@ -79,13 +79,13 @@ private struct HelpBlockView: View {
                 ForEach(Array(items.enumerated()), id: \.offset) { index, item in
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
                         Text("\(index + 1)")
-                            .font(.system(size: 12, weight: .bold, design: .rounded))
+                            .font(.system(size: TextSize.body, weight: .bold, design: .rounded))
                             .frame(width: 22, height: 22)
                             .background(Surface.lightAccent.opacity(0.2), in: .circle)
                             .foregroundStyle(Surface.lightAccent)
                             .accessibilityHidden(true)
                         markdown(item)
-                            .font(.system(size: 14))
+                            .font(.system(size: TextSize.title))
                             .foregroundStyle(Surface.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -97,7 +97,7 @@ private struct HelpBlockView: View {
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
                         Text("•").foregroundStyle(Surface.textTertiary).accessibilityHidden(true)
                         markdown(item)
-                            .font(.system(size: 14))
+                            .font(.system(size: TextSize.title))
                             .foregroundStyle(Surface.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -108,14 +108,14 @@ private struct HelpBlockView: View {
                 ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
                     HStack(alignment: .firstTextBaseline, spacing: 14) {
                         Text(row.keys)
-                            .font(.system(size: 12.5, weight: .semibold, design: .monospaced))
+                            .font(.system(size: TextSize.label, weight: .semibold, design: .monospaced))
                             .padding(.horizontal, 8)
                             .padding(.vertical, 3)
                             .background(Surface.panel, in: .rect(cornerRadius: 6))
                             .foregroundStyle(Surface.textPrimary)
                             .frame(width: 130, alignment: .leading)
                         Text(row.effect)
-                            .font(.system(size: 13.5))
+                            .font(.system(size: TextSize.label))
                             .foregroundStyle(Surface.textSecondary)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
@@ -128,7 +128,7 @@ private struct HelpBlockView: View {
             HStack(alignment: .top, spacing: 10) {
                 Icon.warning.view(size: 16).foregroundStyle(Surface.lightAccent)
                 markdown(text)
-                    .font(.system(size: 13.5, weight: .medium))
+                    .font(.system(size: TextSize.label, weight: .medium))
                     .foregroundStyle(Surface.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
             }

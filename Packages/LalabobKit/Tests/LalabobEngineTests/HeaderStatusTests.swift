@@ -99,4 +99,25 @@ struct HeaderStatusTests {
         #expect(quiet.worstTone == .ready)
         #expect(quiet.accessibilityLabel == "État du matériel : tout est prêt")
     }
+
+    @Test("Chaque état a sa forme, pas seulement sa couleur : vert et ambre se confondent pour un daltonien")
+    func everyToneHasItsOwnShape() {
+        let tones: [Tone] = [.ready, .attention, .problem, .inactive]
+        let markers = tones.map(\.marker)
+        #expect(Set(markers).count == tones.count, "deux états partagent la même forme")
+        #expect(Tone.ready.marker == .dot)
+        #expect(Tone.attention.marker == .triangle)
+        #expect(Tone.problem.marker == .cross)
+        #expect(Tone.inactive.marker == .ring)
+    }
+
+    @Test("Tout état de la capsule a un nom en toutes lettres pour VoiceOver et l'infobulle")
+    func everyToneHasAWord() {
+        #expect(Tone.ready.word == "prêt")
+        #expect(Tone.attention.word == "à regarder")
+        #expect(Tone.problem.word == "problème")
+        #expect(Tone.inactive.word == "inactif")
+        let s = status(controller: nil)
+        #expect(s.indicator(.controller)?.statedHelp == "Contrôleur : Aucun contrôleur (à regarder)")
+    }
 }

@@ -4,9 +4,11 @@ import SwiftUI
 extension FocusedValues {
     /// Le spectacle de la fenêtre active, pour les commandes des menus.
     @Entry var showController: ShowController?
+    /// La pré-écoute de la fenêtre active : « Tout arrêter » des menus l'arrête aussi, comme le bouton de l'en-tête.
+    @Entry var previewController: PreviewController?
 }
 
-/// Menus : ⌘L (cadenas), ⌘D (dupliquer le pad), onglets ⌘1…⌘9, nouvelle grille ⌘T.
+/// Menus : ⌘L (cadenas), ⌘D (dupliquer le pad), menu Jouer (lecture, pause, arrêt, Noir), onglets ⌘1…⌘9, nouvelle grille ⌘T.
 /// ⌘X, ⌘C, ⌘V et ⌫ passent par la grille (`onCopyCommand`…), pour ne pas gêner les champs de texte.
 struct LalabobCommands: Commands {
     static let benchWindowID = "lighting-bench"
@@ -14,9 +16,19 @@ struct LalabobCommands: Commands {
     static let helpWindowID = "help"
 
     @FocusedValue(\.showController) private var controller
+    @FocusedValue(\.previewController) private var preview
     @FocusedValue(\.showSettingsPresented) private var showSettings
     @Environment(\.openWindow) private var openWindow
     @Environment(\.openDocument) private var openDocument
+
+    /// « Lecture », « Pause » ou « Reprendre » selon l'état du pad sélectionné.
+    private var playTitle: String {
+        switch controller?.selectionPlayback {
+        case .pause?: "Pause (Espace)"
+        case .resume?: "Reprendre (Espace)"
+        default: "Lecture (Espace)"
+        }
+    }
 
     var body: some Commands {
         CommandGroup(after: .pasteboard) {
@@ -56,6 +68,23 @@ struct LalabobCommands: Commands {
                     set: { controller?.setLightingMode($0 ? .dmx : .lightKey) })
             )
             .disabled(controller == nil || controller?.isLocked != false)
+        }
+        // Les commandes de jeu, aussi dans les menus : on les découvre sans connaître le clavier, et elles marchent
+        // verrouillé (jouer n'est pas modifier). Espace, Retour et Échap restent gérés par la grille et le bouton
+        // « Tout arrêter » : en faire des raccourcis de menu leur ferait voler ces touches aux champs de texte.
+        CommandMenu("Jouer") {
+            Button(playTitle) { controller?.togglePlaybackOfSelection() }
+                .disabled((controller?.selectionPlayback ?? .nothing) == .nothing)
+            Button("Relancer le pad (Retour)") { controller?.playSelection() }
+                .disabled((controller?.selectionPlayback ?? .nothing) == .nothing)
+            Button("Arrêter le pad") { controller?.stopSelection() }
+                .disabled(controller?.canStopSelection != true)
+            Divider()
+            Button("Tout arrêter (Échap)") {
+                controller?.stopAll()
+                preview?.stop()
+            }
+            .disabled(controller == nil)
             Button("Noir") { controller?.blackout() }
                 .disabled(controller?.isDMXLighting != true)
         }

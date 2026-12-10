@@ -8,6 +8,7 @@ import SwiftUI
 struct ContentView: View {
     @Environment(ShowController.self) private var controller
     @Environment(MusicLibraryController.self) private var musicLibrary: MusicLibraryController?
+    @Environment(PreviewController.self) private var preview
     @Environment(\.undoManager) private var undoManager
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showsLibrary = true
@@ -17,10 +18,10 @@ struct ContentView: View {
     @State private var prompter = ConversionPrompter()
 
     /// En-tête de la fenêtre (56) et son filet.
-    private static let headerAreaHeight: CGFloat = 57
+    private static let headerAreaHeight = Metrics.headerAreaHeight
     /// Barre du bas (196) et son filet : toujours réservée, même sans pad sélectionné, pour que la grille ne se
     /// redimensionne pas quand un son démarre ou qu'on sélectionne un pad.
-    private static let inspectorAreaHeight: CGFloat = Metrics.inspectorHeight + 1
+    private static let inspectorAreaHeight = Metrics.bottomBarAreaHeight
 
     var body: some View {
         GeometryReader { proxy in
@@ -38,6 +39,7 @@ struct ContentView: View {
         .overlay(alignment: .top) { lockBanner }
         .animation(reduceMotion ? nil : .snappy(duration: 0.25), value: controller.lockNotice)
         .focusedSceneValue(\.showController, controller)
+        .focusedSceneValue(\.previewController, preview)
         .environment(controlCenter)
         .focusedSceneValue(
             \.showSettingsPresented,
@@ -144,7 +146,7 @@ extension ContentView {
             HStack(spacing: 10) {
                 Icon.lock.view(size: 15)
                 Text(notice)
-                    .font(.system(size: 12.5, weight: .medium))
+                    .font(.system(size: TextSize.label, weight: .medium))
                 Button("Déverrouiller") { controller.isLocked = false }
                     .buttonStyle(.borderedProminent)
                     .controlSize(.small)
@@ -153,7 +155,7 @@ extension ContentView {
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
             .background(Surface.panel, in: .capsule)
-            .overlay(Capsule().stroke(Color.white.opacity(0.12)))
+            .overlay { HairlineBorder(Capsule(), opacity: 0.12) }
             .foregroundStyle(Surface.textPrimary)
             .padding(.top, 64)
             .transition(.move(edge: .top).combined(with: .opacity))

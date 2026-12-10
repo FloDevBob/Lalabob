@@ -21,7 +21,7 @@ struct LEDCalibrationView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Couleurs des LED · \(model.displayName)")
-                .font(.system(size: 14, weight: .bold))
+                .font(.system(size: TextSize.title, weight: .bold))
 
             if model == .apcMiniMK2 {
                 Picker(
@@ -38,12 +38,12 @@ struct LEDCalibrationView: View {
                         ? "Les teintes de l'écran sont envoyées en RVB. Si les LED ne réagissent pas ou se comportent bizarrement, revenez à la palette Akai."
                         : "La palette d'Akai a 128 couleurs fixes : les teintes sont les plus proches. Passez en RVB libre pour les reproduire et les étalonner."
                 )
-                .font(.system(size: 12))
+                .font(.system(size: TextSize.body))
                 .foregroundStyle(Surface.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             } else {
                 Text("Si les couleurs du Launchpad paraissent pâles, réglez-les en les comparant à l'écran. Les LED suivent chaque mouvement.")
-                    .font(.system(size: 12))
+                    .font(.system(size: TextSize.body))
                     .foregroundStyle(Surface.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -104,7 +104,7 @@ struct LEDCalibrationView: View {
     ) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             HStack {
-                Text(title).font(.system(size: 12.5, weight: .semibold))
+                Text(title).font(.system(size: TextSize.label, weight: .semibold))
                 Spacer()
                 Text(value, format: .number.precision(.fractionLength(2)))
                     .font(Typography.mono)
@@ -112,7 +112,7 @@ struct LEDCalibrationView: View {
             }
             Slider(value: Binding(get: { value }, set: onChange), in: range)
                 .accessibilityLabel(title)
-            Text(hint).font(.system(size: 11)).foregroundStyle(Surface.textTertiary)
+            Text(hint).font(.system(size: TextSize.note)).foregroundStyle(Surface.textTertiary)
         }
     }
 }

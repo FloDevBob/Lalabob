@@ -21,6 +21,8 @@ spectacles (clic = ouvrir). On la rouvre par **Fenêtre ▸ Bienvenue dans Lalab
 | ← → ↑ ↓ | Passe d'un pad à l'autre |
 | Espace / Retour | Pause-reprise / lecture du pad sélectionné |
 | **Échap** | **Tout arrêter** (fondu de 40 ms) |
+| Menu **Jouer** | Les mêmes gestes à la souris : Lecture / Pause / Reprendre, Relancer, Arrêter le pad (le seul pad sélectionné), Tout arrêter, Noir. Marche cadenas fermé |
+| **⌘,** | **Réglages** de l'app, propres à ce Mac : fenêtre Bienvenue au lancement, couleurs des LED du contrôleur, volume d'Apple Music (9e fader). La lumière d'un spectacle reste dans Spectacle › Réglages lumière… |
 | Bouton ■ de la colonne / bouton rouge sous la colonne (APC) | Arrête tous les sons de cette colonne |
 | Faders | Volume des sons, **le même dans toutes les grilles** (changer de grille ne le change pas) ; intensité des projecteurs pour les 2 colonnes de droite (propre à chaque grille) |
 | Potard à côté du fader (colonnes sons) | **Filtre** : centre = son intact ; vers la gauche, il reste les basses ; vers la droite, il reste les aigus. Double-clic = retour au neutre en douceur (1,5 s). **Propre à chaque grille** : un son garde le filtre de sa grille, même si on en affiche une autre |

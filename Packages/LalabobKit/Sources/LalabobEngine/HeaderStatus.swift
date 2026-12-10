@@ -12,6 +12,28 @@ public struct HeaderStatus: Equatable, Sendable {
         case inactive, ready, attention, problem
 
         public static func < (lhs: Tone, rhs: Tone) -> Bool { lhs.rawValue < rhs.rawValue }
+
+        /// Forme du repère : la couleur seule ne suffit pas (vert et ambre se confondent pour un daltonien).
+        public enum Marker: Sendable, CaseIterable { case dot, triangle, cross, ring }
+
+        public var marker: Marker {
+            switch self {
+            case .ready: .dot
+            case .attention: .triangle
+            case .problem: .cross
+            case .inactive: .ring
+            }
+        }
+
+        /// L'état en toutes lettres (infobulle, VoiceOver).
+        public var word: String {
+            switch self {
+            case .ready: "prêt"
+            case .attention: "à regarder"
+            case .problem: "problème"
+            case .inactive: "inactif"
+            }
+        }
     }
 
     public enum Kind: Sendable, CaseIterable {
@@ -29,6 +51,9 @@ public struct HeaderStatus: Equatable, Sendable {
 
         /// Infobulle : « Sortie audio : MOTU M2 ».
         public var help: String { "\(title) : \(detail)" }
+
+        /// Infobulle avec l'état en toutes lettres : « Contrôleur : Aucun contrôleur (à regarder) ».
+        public var statedHelp: String { "\(help) (\(tone.word))" }
     }
 
     /// Sortie audio du spectacle.

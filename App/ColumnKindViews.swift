@@ -13,6 +13,9 @@ struct ColumnKindPill: View {
     let name: String
 
     @State private var shown = false
+    /// Le petit chevron (« ce type se change ») n'apparaît qu'au survol de la pastille ou popover ouvert : le nom de la
+    /// colonne garde sa place, surtout quand la bibliothèque est ouverte.
+    @State private var isHovered = false
 
     private var tint: Color { kind == .music ? Surface.musicAccent : kind == .audio ? Surface.textSecondary : Surface.lightAccent }
 
@@ -21,8 +24,9 @@ struct ColumnKindPill: View {
             pill(showsChevron: false)
                 .accessibilityLabel("Type de la colonne : \(kind.title)")
         } else {
-            Button { shown.toggle() } label: { pill(showsChevron: true) }
+            Button { shown.toggle() } label: { pill(showsChevron: isHovered || shown) }
                 .buttonStyle(.plain)
+                .onHover { isHovered = $0 }
                 .hoverHighlight(cornerRadius: 8)
                 .interactiveCursor(.link)
                 .help("Type de la colonne : \(kind.title) — cliquer pour le changer")
@@ -56,14 +60,14 @@ struct ColumnKindPill: View {
     private var popover: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("TYPE DE LA COLONNE « \(name.uppercased()) »")
-                .font(.system(size: 10.5, weight: .medium))
+                .font(.system(size: TextSize.note, weight: .medium))
                 .foregroundStyle(Surface.textTertiary)
                 .lineLimit(1)
             ForEach(controller.currentGrid.kind.columnChoices, id: \.self) { option in
                 row(option)
             }
             Text("Élargir ne retire rien. Restreindre demande confirmation et s'annule avec ⌘Z.")
-                .font(.system(size: 11.5))
+                .font(.system(size: TextSize.body))
                 .foregroundStyle(Surface.textTertiary)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 4)
@@ -86,9 +90,9 @@ struct ColumnKindPill: View {
                     .frame(width: 14, height: 14)
                     .padding(.top, 2)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(option.title).font(.system(size: 13, weight: .semibold))
+                    Text(option.title).font(.system(size: TextSize.label, weight: .semibold))
                     Text(problem ?? option.explanation)
-                        .font(.system(size: 11.5))
+                        .font(.system(size: TextSize.body))
                         .foregroundStyle(problem == nil ? Surface.textSecondary : Surface.lightAccent)
                         .fixedSize(horizontal: false, vertical: true)
                 }
