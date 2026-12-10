@@ -35,6 +35,7 @@ Un son ne s'arrête jamais tout seul. Débrancher le contrôleur ne coupe rien :
 - **Bibliothèque** (à gauche) : des dossiers en favoris (+). Leurs sous-dossiers se déplient d'un clic ; la flèche › (ou un double-clic)
   **entre** dans un dossier, le fil d'Ariane en haut permet de remonter. La recherche fouille le dossier affiché et tous ses sous-dossiers ;
   chaque résultat dit où il est. Les dossiers ouverts sont retenus pour chaque favori.
+- **Renommer** (titre, sous-titre, nom de colonne ou de grille) : double-clic ; tout le texte est sélectionné, taper le remplace, une flèche place le curseur pour compléter ; Entrée ou un clic ailleurs valide, Échap annule.
 - **Éditer** : titre / sous-titre au double-clic, couleur, volume, élagage, fondus et boucle dans le panneau du bas. ⌘Z annule.
 - **Sélection multiple** : Maj + clic ou Maj + flèches ; ⌘C ⌘X ⌘V ⌘D ⌫ agissent sur tout le groupe.
 - **Grilles** : onglets en haut (+ ou ⌘T pour en ajouter, double-clic pour renommer).

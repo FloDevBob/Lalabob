@@ -407,6 +407,13 @@ travail dans sa clé : tout était recalculé à chaque ouverture et le cache gr
 - **À essayer** : ☐ premier lancement : `Caches/Spectacles ouverts` ne garde que le spectacle ouvert (≈ 15 Go libérés sur ce Mac) ☐ un spectacle ouvert depuis
   le Finder pendant la purge s'ouvre normalement ☐ jouer un pad, attendre 30 s, le rejouer : il part sans délai audible ☐ longue session (1 h) : charge du
   processeur stable ☐ visite guidée : « Essayer maintenant » ouvre toujours le spectacle d'entraînement.
+### J29 — Saisie sur place uniforme 🟡 code terminé, à essayer (branche `j29/edition-texte-uniforme`)
+Demande du 10/12/2026 : renommer par double-clic doit marcher partout comme dans les interfaces classiques. `InlineTextField` + `InlineTextEdit` (LalabobDesign) : **tout le texte est sélectionné** à l'ouverture
+(taper remplace, une flèche place le curseur), Entrée ou clic ailleurs valide, **Échap annule**, un titre ou un nom vide est refusé, un texte inchangé n'enregistre rien. Le champ ne fixe ni largeur ni fond ni taille : l'appelant les pose
+(police et couleur passées, ou héritées du pad). Branché sur les 4 endroits : titre et sous-titre du pad, nom de colonne, titre et sous-titre du panneau du bas, nom de grille (onglet). Changements : le curseur n'est plus à la fin
+(titre de pad) ; Échap annule aussi sur l'onglet (il validait). 5 tests (`InlineTextEditTests`) ; tout le paquet vert hors cible audio ; app compilée.
+**Essayé le 10/12/2026 : bon.** Sous-titre du panneau du bas : la sélection est réappliquée quand le champ prend le focus en retard. À revoir au besoin : ☐ double-clic sur chacun des 4 : tout est sélectionné, taper remplace, flèche → complète ☐ taille du texte et cadre identiques avant / pendant la saisie (pad bas, onglet, colonne étroite) ☐ Échap annule partout ☐ clic ailleurs valide ☐ vider un titre : refusé ; vider un sous-titre : accepté ☐ appairage d'une lumière : le nom se saisit comme avant ☐ ⌘Z.
+
 ### J25 — Ouverture rapide (lot du plan d'optimisation) 🟡 code terminé, essai sur un gros spectacle à faire (branche `j25/ouverture-rapide`)
 Constat du 06/12/2026 (spectacle de 350 Mo, plus de 200 pads, version Debug) : à l'ouverture, un appui sur le contrôleur sélectionnait le pad sans le jouer ;
 au bout d'environ 40 s, **tous les appuis partaient d'un coup**. Causes mesurées : (1) le **cache des tempos** avait le chemin du fichier dans sa clé ; chaque

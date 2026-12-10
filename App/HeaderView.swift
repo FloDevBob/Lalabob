@@ -183,8 +183,6 @@ struct LockButton: View {
 struct GridTabsView: View {
     @Environment(ShowController.self) private var controller
     @State private var renaming: PadGrid.ID?
-    @State private var draftName = ""
-    @FocusState private var nameFieldFocused: Bool
     @Namespace private var tabHighlight
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Changement de canal LightKey en attente de confirmation (les appairages de la grille sont à refaire).
@@ -383,12 +381,15 @@ struct GridTabsView: View {
                 Icon.music.view(size: 12).foregroundStyle(Surface.musicAccent).accessibilityHidden(true)
             }
             if renaming == grid.id, !measuring {
-                TextField("Nom de la grille", text: $draftName)
-                    .textFieldStyle(.plain)
-                    .frame(width: 110)
-                    .focused($nameFieldFocused)
-                    .onSubmit { finishRenaming(index) }
-                    .onChange(of: nameFieldFocused) { if !nameFieldFocused { finishRenaming(index) } }
+                InlineTextField(
+                    "Nom de la grille", text: grid.name,
+                    font: .system(size: 12.5, weight: isSelected ? .semibold : .regular),
+                    color: isSelected ? Surface.textPrimary : Surface.textSecondary
+                ) { outcome in
+                    renaming = nil
+                    if case .commit(let newName) = outcome { controller.renameGrid(at: index, to: newName) }
+                }
+                .frame(width: 110)
             } else {
                 Text(grid.name)
                     .font(.system(size: 12.5, weight: isSelected ? .semibold : .regular))
@@ -482,15 +483,7 @@ struct GridTabsView: View {
     }
 
     private func startRenaming(_ grid: PadGrid) {
-        draftName = grid.name
         renaming = grid.id
-        nameFieldFocused = true
-    }
-
-    private func finishRenaming(_ index: Int) {
-        guard renaming != nil else { return }
-        controller.renameGrid(at: index, to: draftName)
-        renaming = nil
     }
 }
 
