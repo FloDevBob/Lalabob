@@ -390,7 +390,7 @@ private struct MixedLightCard: View {
 
     private func header(state: LightState) -> some View {
         HStack(spacing: 6) {
-            Icon.lightbulbFill.view(size: 14)
+            Icon.spotlightFill.view(size: 14)
                 .foregroundStyle(state == .on ? pad.tint.vividColor : Surface.lightAccent.opacity(state == .off ? 0.6 : 1))
                 .accessibilityHidden(true)
             Text("Lumière").font(.system(size: TextSize.body, weight: .bold)).foregroundStyle(Surface.lightAccent)

@@ -489,6 +489,17 @@ La tâche « invites des cases vides au survol » (n° 6) a été **retirée du 
   ☐ glisser un pad : cases vides visibles ☐ menu Jouer verrouillé ☐ Réglages (⌘,) ☐ fenêtre à 792 pt sur le plus petit écran de la troupe.
 - **Reste (P3 du rapport)** : passe d'accessibilité (Inspecteur d'accessibilité, VoiceOver) et ADR « régie en sombre ».
 
+### J33 — Pad son et lumière : lecture au survol 🟡 code fait, à regarder à l'œil (branche `j33/pad-mixte-survol`)
+- **Fait (11/12/2026, demande de l'utilisateur, option 1)** : au repos, un pad son et lumière ne montre que son **ampoule** ; au survol ou sélectionné, la capsule
+  ▶ + ampoule se pose **par-dessus** (fond du pad), l'ampoule exactement à sa place, le ▶ à sa gauche sur la fin du titre ; en lecture ou en pause, la capsule reste dans la rangée.
+  Capsule toujours horizontale (avant : verticale sur un grand pad). Même règle que le ▶ des pads son (`PadChrome.showsTransportButton`). `App/GridView.swift` seulement ; compilé, pas de test
+  automatique (vue). **À essayer** : ☐ survol : l'ampoule ne bouge pas, le ▶ apparaît ☐ pad sélectionné au clavier ☐ lecture, pause, arrêt ☐ pad bas (fenêtre basse) et pad haut ☐ ampoule allumée (couleur vive)
+  ☐ mode Relier aux projecteurs ☐ verrouillé.
+- **Icônes (11/12/2026, choix sur la planche https://claude.ai/artifact/BiYjUk6ZfqFvzQBopwdbo5)** : en-tête d'une colonne son et lumière = **une seule icône**
+  (proposition A : note grise + les 3 rayons ambre du projecteur ; `SoundLightIcon`, actifs `soundLightNote` / `soundLightRays`) ; bouton lumière des pads, de la carte Lumière
+  et des cases du mode Relier = **projecteur plein** (proposition 3, `spotlightFill`) au lieu de l'ampoule (l'ampoule reste pour les astuces). Textes d'aide et guide : « bouton projecteur ».
+  **À regarder** : ☐ l'icône à 14 pt dans l'en-tête ☐ le projecteur lisible dans un bouton de 22 pt (pad bas).
+
 ## Risques suivis
 
 | Risque | Parade |

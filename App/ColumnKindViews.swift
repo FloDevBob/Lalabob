@@ -39,8 +39,13 @@ struct ColumnKindPill: View {
     private func pill(showsChevron: Bool) -> some View {
         HStack(spacing: 3) {
             if kind == .music { Icon.music.view(size: 14).foregroundStyle(Surface.musicAccent) }
-            if kind.hasAudio { Icon.music.view(size: 14).foregroundStyle(Surface.textSecondary) }
-            if kind.hasLight { Icon.spotlight.view(size: 14).foregroundStyle(Surface.lightAccent) }
+            // Son et lumière : une seule icône, la note et les rayons du projecteur.
+            if kind == .mixed {
+                SoundLightIcon(size: 14, note: Surface.textSecondary, rays: Surface.lightAccent)
+            } else {
+                if kind.hasAudio { Icon.music.view(size: 14).foregroundStyle(Surface.textSecondary) }
+                if kind.hasLight { Icon.spotlight.view(size: 14).foregroundStyle(Surface.lightAccent) }
+            }
             if showsChevron {
                 ColumnChevron()
                     .stroke(Surface.textTertiary, style: StrokeStyle(lineWidth: 1.4, lineCap: .round, lineJoin: .round))

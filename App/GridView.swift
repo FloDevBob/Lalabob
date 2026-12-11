@@ -753,7 +753,7 @@ struct PadView: View {
                     Button {
                         controller.pairingSend(at: position)
                     } label: {
-                        Icon.lightbulbFill.view(size: Self.buttonSize(for: density) * 0.5)
+                        Icon.spotlightFill.view(size: Self.buttonSize(for: density) * 0.5)
                             .frame(width: Self.buttonSize(for: density), height: Self.buttonSize(for: density))
                             .background(Surface.lightAccent, in: .circle)
                             .foregroundStyle(Surface.window)
@@ -892,7 +892,13 @@ struct PadView: View {
                 musicAvailabilityBadge(pad)
                 if event != nil { musicButton(pad, event: event) }
             } else if pad.audio != nil, pad.light != nil {
-                mixedCapsule(pad, event: event, state: lightState)
+                // Pad son et lumière : au repos, le bouton lumière seul (il dit « ce pad allume aussi ») ; la lecture le
+                // rejoint dans une capsule quand le son joue ou est en pause, sinon elle n'apparaît qu'au survol (plus bas).
+                if event != nil {
+                    mixedCapsule(pad, event: event, state: lightState)
+                } else {
+                    cueButton(pad, state: lightState)
+                }
             } else {
                 // Un son qui joue (ou en pause) garde son bouton dans la rangée ; sinon il apparaît au survol, en surimpression.
                 if pad.audio != nil, event != nil { playStopButton(pad, event: event) }
@@ -923,6 +929,17 @@ struct PadView: View {
                 let button = pad.music != nil ? AnyView(musicButton(pad, event: nil)) : AnyView(playStopButton(pad, event: nil))
                 button
                     .background(pad.tint.surfaceColor, in: .circle)
+                    .padding(.trailing, Self.horizontalInset)
+            }
+        }
+        // Pad son et lumière à l'arrêt, survolé ou sélectionné : la capsule (lecture + bouton lumière) se pose par-dessus
+        // le bouton lumière de la rangée, au même endroit (le bouton lumière ne bouge pas sous la souris) ; la lecture
+        // apparaît à sa gauche, sur la fin du titre, comme le bouton d'un pad son.
+        .overlay(alignment: .trailing) {
+            if isInteractive, event == nil, pad.audio != nil, pad.light != nil,
+                PadChrome.showsTransportButton(isHovered: isHovered, isSelected: controller.selection == position, isActive: false)
+            {
+                mixedCapsule(pad, event: nil, state: lightState, opaque: true)
                     .padding(.trailing, Self.horizontalInset)
             }
         }
@@ -995,7 +1012,7 @@ struct PadView: View {
                 controller.testCue(at: position)  // la cue seule : le son d'un pad son et lumière ne part pas
             }
         } label: {
-            Icon.lightbulbFill.view(size: size * 0.5)
+            Icon.spotlightFill.view(size: size * 0.5)
                 .frame(width: size, height: size)
                 .background(isOn ? pad.tint.vividColor : idleBackground, in: .circle)
                 .foregroundStyle(isOn ? pad.tint.surfaceColor : pad.tint.labelColor.opacity(isOff ? 0.55 : 1))
@@ -1089,25 +1106,22 @@ struct PadView: View {
         }
     }
 
-    /// Pad son et lumière : une capsule avec le bouton lecture / stop et l'ampoule (22 pt chacun, 26 sur un grand pad), l'un au-dessus
-    /// de l'autre ; sur un pad bas (fenêtre basse), côte à côte, pour que la capsule tienne dans la hauteur du pad.
-    @ViewBuilder
-    private func mixedCapsule(_ pad: Pad, event: PlaybackEvent?, state: LightState) -> some View {
-        let size: CGFloat = density.padHeight >= 74 ? 26 : 22
-        let buttons = Group {
-            playStopButton(pad, event: event, size: size, inCapsule: true)
-            cueButton(pad, state: state, size: size, inCapsule: true)
+    /// Marge intérieure de la capsule d'un pad son et lumière.
+    private static let capsuleInset: CGFloat = 2
+
+    /// Pad son et lumière : une capsule avec le bouton lecture / stop à gauche du bouton lumière, toujours côte à côte et
+    /// à la taille du bouton seul : le bouton lumière garde exactement la place et l'aspect qu'il a au repos.
+    /// `opaque` : posée par-dessus le titre (survol), elle a le fond du pad sous son voile.
+    private func mixedCapsule(_ pad: Pad, event: PlaybackEvent?, state: LightState, opaque: Bool = false) -> some View {
+        HStack(spacing: 2) {
+            playStopButton(pad, event: event, inCapsule: true)
+            cueButton(pad, state: state)
         }
-        Group {
-            if density.padHeight >= 54 {
-                VStack(spacing: 2) { buttons }
-            } else {
-                HStack(spacing: 2) { buttons }
-            }
-        }
-        .padding(2)
+        .padding(Self.capsuleInset)
         .background(Color.black.opacity(0.3), in: .capsule)
+        .background(opaque ? pad.tint.surfaceColor : .clear, in: .capsule)
         .overlay { HairlineBorder(Capsule(), opacity: 0.06) }
+        .padding(-Self.capsuleInset)
     }
 
     /// Barre de progression de 3 px ; figée et estompée en pause. Une boucle revient au début.

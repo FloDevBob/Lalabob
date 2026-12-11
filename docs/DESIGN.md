@@ -51,7 +51,7 @@ Champ de recherche · Favoris (dossiers épinglés) · liste des fichiers du dos
 ### Grille (centre)
 - **8 colonnes de même largeur**, dans leur ordre réel (plus de zone lumière à droite : une colonne lumière peut être n'importe où).
   Par défaut, les 6 premières sont des colonnes sons et les 2 dernières des colonnes lumière.
-- En-tête de colonne : pastille de **type** (note de musique pour le son, projecteur ambre pour la lumière, **les deux** pour son et lumière),
+- En-tête de colonne : pastille de **type** (note de musique pour le son, projecteur ambre pour la lumière, **une note grise avec les rayons ambre du projecteur** pour son et lumière, 11/12/2026),
   nom, numéro, et un **liseré** de 2 pt dans le bas de l'en-tête : blanc à 6 % pour un son, ambre plein pour la lumière, **ambre pointillé** pour son et lumière.
   - **Type de la colonne** (déverrouillé seulement) : la pastille est un bouton avec un petit chevron ; elle ouvre un popover (Son · Son et lumière · Lumière,
     avec une ligne d'explication chacun, la ligne devient la raison quand le choix est impossible). Le **clic droit** sur l'en-tête donne : Renommer… · Type de colonne ›
@@ -63,8 +63,9 @@ Champ de recherche · Favoris (dossiers épinglés) · liste des fichiers du dos
 - 8 pads par colonne, 56 px de haut : titre (13 px, demi-gras), sous-titre (12 px) + durée en mono. **Le titre passe sur deux lignes** quand le pad dépasse 44 pt et que le titre a plusieurs mots ; un mot seul reste sur une ligne (sinon il serait coupé au milieu). **Le bouton lecture / stop d'un son à l'arrêt n'apparaît qu'au survol ou sur le pad sélectionné** (en surimpression, fond opaque) ; un son qui joue ou en pause le garde. Infobulle du titre : le texte entier.
   - Case vide : bordure pointillée blanche à 11 % (pendant le glisser d'un pad, celles qui peuvent le recevoir passent à 28 % avec un fond à 4 %), « + Déposer un son » (ou « + Nouvelle lumière »). **Colonne son et lumière** : la case est coupée en deux, « + Son »
     (un son déposé n'importe où fait un pad son) et « + Lumière » (bouton ambre : crée une lumière).
-  - **Pad son et lumière** : une **capsule** (fond noir 30 %, contour blanc 6 %) à droite avec le bouton lecture / stop au-dessus de l'ampoule, 22 pt chacun (26 pt sur un grand pad) ;
-    **côte à côte** sur un pad bas (< 54 pt), pour que la capsule tienne. L'ampoule ne lance **que la lumière** (« Essayer la lumière »). Pad « en attente de son » : badge ambre « + Son ».
+  - **Pad son et lumière** (11/12/2026, comme le ▶ des pads son) : au repos, **le bouton projecteur seul** à droite (projecteur plein, 11/12/2026 ; c'était une ampoule) (elle dit « ce pad allume aussi ») ; au survol ou sur le pad
+    sélectionné, une **capsule** (fond noir 30 %, contour blanc 6 %) réunit le ▶ et le projecteur, **côte à côte**, le projecteur à sa place exacte et le ▶ à sa gauche, posé sur la fin du titre
+    (fond du pad, le titre ne se recompose pas) ; la capsule reste dans la rangée tant que le son joue ou est en pause. Boutons à la taille du bouton d'un pad son (22 à 30 pt). Le bouton projecteur ne lance **que la lumière** (« Essayer la lumière »). Pad « en attente de son » : badge ambre « + Son ».
     Son et lumière sont indépendants : le contour suit le son (ou la lumière allumée) ; pas de badge sur un pad bas (< 50 pt).
   - En lecture : contour et halo dans la couleur vive, mini-égaliseur animé, barre de progression de 3 px en bas.
   - En pause : contour atténué, icône pause, barre de progression figée et estompée.
@@ -199,8 +200,8 @@ glisser) sont annoncées ; un contrôle refusé parce que verrouillé dit pourqu
 (`interactiveCursor`, `hoverHighlight`, `HelpText`).
 
 **Relier aux projecteurs** (ex-« Appairage lumière », 01/11/2026, ADR 0006) : bouton « Relier » dans l'en-tête (déverrouillé). Barre du bas dédiée (196 px) : trois étapes (LightKey › External Control › Add Trigger…, appui sur un pad
-ou clic sur son ampoule, nom de la cue), case cible, état « En attente des projecteurs… » / « Reliée ✓ », boutons « C'est relié », « Délier », « Terminer ». Cases lumière : pointillés ambrés ; cible : pointillés qui pulsent ;
-appairée : contour plein ; ampoule ambrée en bas à droite de chaque case lumière. Cue allumée dans LightKey : contour, halo et ampoule à la couleur du pad ; éteinte : ampoule atténuée.
+ou clic sur son bouton projecteur, nom de la cue), case cible, état « En attente des projecteurs… » / « Reliée ✓ », boutons « C'est relié », « Délier », « Terminer ». Cases lumière : pointillés ambrés ; cible : pointillés qui pulsent ;
+appairée : contour plein ; bouton projecteur ambré en bas à droite de chaque case lumière. Cue allumée dans LightKey : contour, halo et bouton projecteur à la couleur du pad ; éteint : bouton atténué.
 Les **faders** des colonnes lumière s'appairent de la même façon : la carte du fader a le même contour et une étiquette « Relier / En attente… / Relié ✓ » ; bouger le fader (main ou écran) le désigne comme cible. Échap reste « Tout arrêter » pendant l'appairage.
 
 **Banc d'essai lumière** (Fenêtre ▸ Banc d'essai lumière, ⌥⌘L) : fenêtre d'essai séparée (état du contrôleur et des ports, grille 8×8 cliquable avec les numéros de note, journal en direct « Contrôleur → / → LightKey / LightKey → », bouton Copier, canal des clics). Ne coûte rien fenêtre fermée.

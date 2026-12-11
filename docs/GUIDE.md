@@ -59,13 +59,13 @@ Un son ne s'arrête jamais tout seul. Débrancher le contrôleur ne coupe rien :
 
 ## La lumière
 Les **2 colonnes de droite** commandent les **projecteurs** : chaque pad est une **lumière** (« Plein feu »…), un appui
-l'allume ou l'éteint, le **fader** règle l'**intensité**. Une lumière **allumée** a un contour, un halo et une ampoule à
-sa couleur ; **éteinte**, l'ampoule est atténuée. Les lumières se préparent dans le logiciel des projecteurs (LightKey).
+l'allume ou l'éteint, le **fader** règle l'**intensité**. Une lumière **allumée** a un contour, un halo et un bouton projecteur à
+sa couleur ; **éteinte**, le bouton est atténué. Les lumières se préparent dans le logiciel des projecteurs (LightKey).
 
 **Relier un pad aux projecteurs** (cadenas ouvert) :
 1. Capsule d'état en haut à droite › tuile LightKey › **Relier aux projecteurs**.
 2. Dans LightKey : clic droit sur la lumière › External Control › Add Trigger…
-3. Appuyer sur le pad (ou cliquer son ampoule). Quand les projecteurs répondent, le pad est **relié** : le nommer ; la case
+3. Appuyer sur le pad (ou cliquer son bouton projecteur). Quand les projecteurs répondent, le pad est **relié** : le nommer ; la case
    suivante est prête. Sinon cliquer **C'est relié**.
 4. Fader d'intensité : « Add Trigger… » sur le réglage dans LightKey, puis bouger le fader.
 5. **Terminer** (Échap reste « Tout arrêter »).
