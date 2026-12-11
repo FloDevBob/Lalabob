@@ -25,7 +25,7 @@ struct PairingBar: View {
             HStack(alignment: .top, spacing: 28) {
                 VStack(alignment: .leading, spacing: 7) {
                     step("1", "Dans le logiciel des projecteurs (LightKey) : clic droit sur la lumière › External Control › Add Trigger…")
-                    step("2", "Ici : appuyez sur un pad des colonnes lumière, ou cliquez son ampoule.")
+                    step("2", "Ici : appuyez sur un pad des colonnes lumière, ou cliquez son bouton projecteur.")
                     step("3", "Pour une intensité : « Add Trigger… » sur le réglage dans LightKey, puis bougez le fader.")
                     step("4", "Quand les projecteurs répondent (ou sur « C'est relié »), nommez la lumière : la case suivante est prête.")
                 }
