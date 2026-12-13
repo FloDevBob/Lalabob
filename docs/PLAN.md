@@ -500,6 +500,20 @@ La tâche « invites des cases vides au survol » (n° 6) a été **retirée du 
   et des cases du mode Relier = **projecteur plein** (proposition 3, `spotlightFill`) au lieu de l'ampoule (l'ampoule reste pour les astuces). Textes d'aide et guide : « bouton projecteur ».
   **À regarder** : ☐ l'icône à 14 pt dans l'en-tête ☐ le projecteur lisible dans un bouton de 22 pt (pad bas).
 
+### J35 — Morceaux Apple Music retrouvés sur un autre Mac 🟡 code terminé, essai sur le 2ᵉ Mac à faire (branche `j35/musique-retrouver`)
+Constat du 13/12/2026 (v17 copiée sur un second Mac, même compte Music, playlist téléchargée) : tous les pads de la grille Apple Music affichaient « Introuvable ».
+**Cause** : un pad garde l'identifiant persistant du morceau, **propre à chaque bibliothèque Music** ; le même titre en a un autre sur un second Mac. Titre, artiste, album et durée étaient
+enregistrés « pour retrouver le morceau » (spec) mais jamais utilisés. **Correctif** : `MusicTrackMatcher` (titre normalisé sans accents ni ponctuation, artiste égal ou contenu, durée à ±2 s, préférence
+au même album puis au morceau téléchargé) et `MusicTrackResolver` : quand l'identifiant du pad est absent de la bibliothèque, le morceau est cherché par ses informations ; l'identifiant trouvé est
+retenu **par Mac** (`UserDefaults`, clé `musicTrackIDMap`), **jamais dans le spectacle** (le même `.lalabob` sert sur tous les Mac). Utilisé par la disponibilité (☁ / « Introuvable », rangée sous
+l'identifiant du pad : l'affichage ne change pas), la lecture (`MusicPlaybackCoordinator.resolver` ; un identifiant refusé par Music déclenche une recherche puis un second essai ; le suivi de fin de morceau
+utilise l'identifiant local) et la pochette. Une correspondance devenue fausse (morceau supprimé) est oubliée. 11 tests (`MusicTrackResolverTests`) ; essai sur la vraie bibliothèque de ce Mac avec les 45 morceaux de la v17 :
+43 trouvés par identifiant, « Petit garçon » (Graeme Allwright, identifiant différent) retrouvé par ses informations, « Silent Night » (Klaus Nomi) absent de la bibliothèque.
+**Écart avec ce qui a été annoncé** : deux candidats de même titre, artiste et durée (±2 s) sur des albums différents ne rendent pas « Introuvable » : le meilleur est pris (c'est le même enregistrement).
+**Limites** : la recherche part du titre seul (25 résultats) ; un morceau dont le titre diffère légèrement d'un Mac à l'autre n'est pas retrouvé ; première ouverture d'une grille de 45 morceaux sur un Mac neuf =
+quelques secondes de recherches en arrière-plan, ensuite instantané. **À essayer sur le 2ᵉ Mac** : ☐ ouvrir la v17 : les pads de la grille 5 ne sont plus « Introuvable » (sauf les absents de la bibliothèque)
+☐ un appui joue le bon morceau, barre de progression et fin de morceau ok ☐ pochette dans le panneau du bas ☐ les morceaux restés dans le nuage affichent ☁ ☐ ⌘S : le spectacle ne change pas.
+
 ### J34 — Deuxième fenêtre d'un spectacle 🟡 code terminé, à essayer sur deux écrans (branche `j34/deuxieme-fenetre`, plan : `docs/plan-deuxieme-fenetre.md`)
 Demande du 13/12/2026 : une copie de la fenêtre du spectacle ouvert, à poser sur un écran étendu, synchrone avec la première.
 Décisions : **miroir strict** (même grille, même sélection, même cadenas), **copie complète** de la fenêtre, **pas de réouverture

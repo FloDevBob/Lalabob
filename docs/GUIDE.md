@@ -58,6 +58,9 @@ Fermer la copie ne coupe rien ; fermer le spectacle la ferme. Elle ne se rouvre 
   fondu de sortie ; Échap arrête tout. **Un seul morceau à la fois.** Volume : 9e fader de l'APC (volume général de Music).
 - **Avant la représentation** : **télécharger** les morceaux (☁ sur un pad = Internet nécessaire ; « Télécharger les N » dans le panneau).
   « Introuvable » = le morceau n'est plus dans la bibliothèque : en glisser un autre.
+- **Sur un autre Mac** : le même spectacle marche avec le même compte Apple Music. Chaque Mac numérote ses morceaux à sa façon : Lalabob retrouve donc
+  chaque morceau d'après son **titre, son artiste, son album et sa durée** (une fois, puis il s'en souvient sur ce Mac). Il faut que le morceau soit dans
+  la bibliothèque de ce Mac (ajouté, puis téléchargé) ; sinon il reste « Introuvable ».
 - **Son de Music par Lalabob** (interrupteur du panneau, autorisation « enregistrement audio » la première fois) : le morceau sort par Lalabob,
   dans sa colonne : **fader, filtre, vumètre, sortie choisie dans Lalabob**, fondus sans à-coups. Si la capture s'arrête, Music redevient audible
   tout seul (et un message le dit). Un morceau protégé capté en silence désactive l'option.

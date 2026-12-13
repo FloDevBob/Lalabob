@@ -49,11 +49,16 @@ public final class MusicLibraryController {
     /// Au plus ce nombre de résultats de recherche.
     public static let searchLimit = 200
 
+    /// Retrouve sur ce Mac les morceaux des pads dont l'identifiant n'y est pas (spectacle venu d'un autre Mac).
+    @ObservationIgnored public let resolver: MusicTrackResolver
+
     public init(
         library: any MusicLibraryReading, catalog: any MusicCatalogSearching = ITunesCatalog(),
-        cacheDirectory: URL = FileManager.default.temporaryDirectory.appending(path: "lalabob-extraits")
+        cacheDirectory: URL = FileManager.default.temporaryDirectory.appending(path: "lalabob-extraits"),
+        resolver: MusicTrackResolver? = nil
     ) {
         self.library = library
+        self.resolver = resolver ?? MusicTrackResolver(library: library)
         self.catalog = catalog
         self.cacheDirectory = cacheDirectory
     }
@@ -108,7 +113,7 @@ public final class MusicLibraryController {
     /// Charge la pochette d'un morceau : celle de Music, sinon celle du catalogue. Gardée en mémoire.
     public func loadArtwork(for track: MusicTrackRef) async {
         guard artworks[track.persistentID] == nil else { return }
-        if let data = try? await library.artwork(of: track.persistentID), !data.isEmpty {
+        if let data = try? await library.artwork(of: resolver.localID(for: track)), !data.isEmpty {
             artworks[track.persistentID] = data
             return
         }
@@ -217,9 +222,11 @@ public final class MusicLibraryController {
     }
 
     /// Relit la disponibilité des morceaux des pads (à l'ouverture d'une grille Apple Music et après un dépôt).
-    public func refreshAvailability(of ids: Set<String>) async {
-        guard !ids.isEmpty, await library.status() == .running else { return }
-        if let found = try? await library.availability(of: Array(ids)) { padAvailability.merge(found) { $1 } }
+    /// Un morceau introuvable par son identifiant est cherché par son titre, son artiste, son album et sa durée
+    /// (`MusicTrackResolver`) : le résultat est rangé sous l'identifiant du pad.
+    public func refreshAvailability(of tracks: [MusicTrackRef]) async {
+        guard !tracks.isEmpty, await library.status() == .running else { return }
+        padAvailability.merge(await resolver.availability(of: tracks)) { $1 }
     }
 
     public func openMusic() async {
