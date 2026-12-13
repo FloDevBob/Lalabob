@@ -500,6 +500,13 @@ La tâche « invites des cases vides au survol » (n° 6) a été **retirée du 
   et des cases du mode Relier = **projecteur plein** (proposition 3, `spotlightFill`) au lieu de l'ampoule (l'ampoule reste pour les astuces). Textes d'aide et guide : « bouton projecteur ».
   **À regarder** : ☐ l'icône à 14 pt dans l'en-tête ☐ le projecteur lisible dans un bouton de 22 pt (pad bas).
 
+### J34 — Deuxième fenêtre d'un spectacle 📝 préparé (branche `j34/deuxieme-fenetre`, plan : `docs/plan-deuxieme-fenetre.md`)
+Demande du 13/12/2026 : une copie de la fenêtre du spectacle ouvert, à poser sur un écran étendu, synchrone avec la première.
+Décisions : **miroir strict** (même grille, même sélection, même cadenas), **copie complète** de la fenêtre, **pas de réouverture
+automatique** au relancement. Principe : la 2e fenêtre affiche **la même `ShowController`** (un seul moteur audio, rien à synchroniser).
+Points délicats : ⌘Z depuis le miroir (`UndoManager` du document), ne pas détacher le contrôleur MIDI / DMX en fermant le miroir,
+alertes affichées dans la fenêtre active seulement. Rien n'est codé.
+
 ## Risques suivis
 
 | Risque | Parade |
