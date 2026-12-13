@@ -11,6 +11,8 @@ struct ContentView: View {
     @Environment(PreviewController.self) private var preview
     @Environment(\.undoManager) private var undoManager
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isMirrorWindow) private var isMirrorWindow
+    @Environment(\.appearsActive) private var appearsActive
     @State private var showsLibrary = true
     /// Centre de contrôle de cette fenêtre (capsule de l'en-tête, et menu Spectacle › Réglages lumière…).
     @State private var controlCenter = ControlCenterNavigation()
@@ -51,7 +53,7 @@ struct ContentView: View {
         }
         .alert(
             "Changement impossible",
-            isPresented: Binding(get: { controller.conversionNotice != nil }, set: { if !$0 { controller.dismissConversionNotice() } })
+            isPresented: Binding(get: { controller.conversionNotice != nil && appearsActive }, set: { if !$0 { controller.dismissConversionNotice() } })
         ) {
             Button("OK") { controller.dismissConversionNotice() }
         } message: {
@@ -59,7 +61,7 @@ struct ContentView: View {
         }
         .alert(
             "Import impossible",
-            isPresented: Binding(get: { controller.importError != nil }, set: { if !$0 { controller.dismissImportError() } })
+            isPresented: Binding(get: { controller.importError != nil && appearsActive }, set: { if !$0 { controller.dismissImportError() } })
         ) {
             Button("OK") { controller.dismissImportError() }
         } message: {
@@ -75,8 +77,9 @@ struct ContentView: View {
             guard !musicTrackIDs.isEmpty else { return }
             await musicLibrary?.refreshAvailability(of: musicTrackIDs)
         }
-        .onAppear { controller.undoManager = undoManager }
-        .onChange(of: undoManager.map(ObjectIdentifier.init)) { controller.undoManager = undoManager }
+        // L'annulation reste celle du document (sinon il ne serait plus marqué « modifié ») : jamais celle d'une 2e fenêtre.
+        .onAppear { if !isMirrorWindow { controller.undoManager = undoManager } }
+        .onChange(of: undoManager.map(ObjectIdentifier.init)) { if !isMirrorWindow { controller.undoManager = undoManager } }
     }
 
     private var content: some View {

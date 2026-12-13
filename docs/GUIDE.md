@@ -43,6 +43,12 @@ Un son ne s'arrête jamais tout seul. Débrancher le contrôleur ne coupe rien :
 - **Grilles** : onglets en haut (+ ou ⌘T pour en ajouter, double-clic pour renommer).
 - **Enregistrer** : ⌘S (sauvegarde automatique aussi). Les sons sont dans le fichier : copier le `.lalabob` suffit pour l'autre Mac.
 
+## Deuxième fenêtre (autre écran)
+**Fenêtre ▸ Nouvelle fenêtre du spectacle** (⌥⌘N) ouvre une copie du spectacle en cours, à poser sur un écran étendu (plein écran possible).
+Les deux fenêtres sont **le même spectacle** : même grille affichée, même sélection, même cadenas, mêmes sons, faders et lumières ;
+le contrôleur et ⌘Z agissent partout. Seuls la taille, la bibliothèque ouverte ou fermée et le Centre de contrôle sont propres à chaque fenêtre.
+Fermer la copie ne coupe rien ; fermer le spectacle la ferme. Elle ne se rouvre pas toute seule au relancement.
+
 ## Grilles Apple Music
 - **Créer** : bouton + des onglets › Apple Music (ou ⌥⌘T). Clic droit sur un onglet › Type de grille pour convertir (confirmation, ⌘Z).
 - **Remplir** (déverrouillé, **Music ouvert**) : panneau de gauche, dossiers et playlists ; Maj-clic / ⌘-clic pour plusieurs morceaux, glisser

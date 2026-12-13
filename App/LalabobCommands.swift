@@ -1,3 +1,4 @@
+import AppKit
 import LalabobEngine
 import SwiftUI
 
@@ -14,6 +15,7 @@ struct LalabobCommands: Commands {
     static let benchWindowID = "lighting-bench"
     static let dmxBenchWindowID = "dmx-bench"
     static let helpWindowID = "help"
+    static let mirrorWindowID = "show-mirror"
 
     @FocusedValue(\.showController) private var controller
     @FocusedValue(\.previewController) private var preview
@@ -30,7 +32,45 @@ struct LalabobCommands: Commands {
         }
     }
 
+    /// Vrai quand une saisie de texte est en cours dans la fenêtre : ⌘Z annule alors la frappe, pas le spectacle.
+    private var isEditingText: Bool {
+        NSApp.keyWindow?.firstResponder is NSText
+    }
+
+    private func undo() {
+        if isEditingText || controller?.undoManager == nil {
+            NSApp.sendAction(Selector(("undo:")), to: nil, from: nil)
+        } else {
+            controller?.undoManager?.undo()
+        }
+    }
+
+    private func redo() {
+        if isEditingText || controller?.undoManager == nil {
+            NSApp.sendAction(Selector(("redo:")), to: nil, from: nil)
+        } else {
+            controller?.undoManager?.redo()
+        }
+    }
+
     var body: some Commands {
+        // Annuler / Rétablir passent par le spectacle de la fenêtre active : dans la 2e fenêtre d'un spectacle, ⌘Z agit
+        // sur l'historique du document. Un champ de texte en cours de saisie garde son propre ⌘Z.
+        CommandGroup(replacing: .undoRedo) {
+            Button(controller?.undoManager?.undoMenuItemTitle ?? "Annuler") { undo() }
+                .keyboardShortcut("z")
+            Button(controller?.undoManager?.redoMenuItemTitle ?? "Rétablir") { redo() }
+                .keyboardShortcut("z", modifiers: [.command, .shift])
+        }
+        CommandGroup(after: .windowArrangement) {
+            Button("Nouvelle fenêtre du spectacle") {
+                if let controller, let id = ShowWindowRegistry.shared.id(of: controller) {
+                    openWindow(id: Self.mirrorWindowID, value: id)
+                }
+            }
+            .keyboardShortcut("n", modifiers: [.command, .option])
+            .disabled(controller == nil)
+        }
         CommandGroup(after: .pasteboard) {
             Button("Dupliquer le pad") { controller?.duplicateSelection() }
                 .keyboardShortcut("d")

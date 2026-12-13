@@ -212,6 +212,7 @@ enum HelpContent {
                 ("⌫", "Vider les pads sélectionnés"),
                 ("⌘Z  ⇧⌘Z", "Annuler / rétablir"),
                 ("⌘S", "Enregistrer"),
+                ("⌥⌘N", "Nouvelle fenêtre du spectacle (même spectacle, autre écran)"),
                 ("⌥⌘L", "Banc d'essai lumière"),
                 ("⌘?", "Cette aide"),
             ]),

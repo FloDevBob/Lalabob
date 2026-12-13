@@ -500,12 +500,19 @@ La tâche « invites des cases vides au survol » (n° 6) a été **retirée du 
   et des cases du mode Relier = **projecteur plein** (proposition 3, `spotlightFill`) au lieu de l'ampoule (l'ampoule reste pour les astuces). Textes d'aide et guide : « bouton projecteur ».
   **À regarder** : ☐ l'icône à 14 pt dans l'en-tête ☐ le projecteur lisible dans un bouton de 22 pt (pad bas).
 
-### J34 — Deuxième fenêtre d'un spectacle 📝 préparé (branche `j34/deuxieme-fenetre`, plan : `docs/plan-deuxieme-fenetre.md`)
+### J34 — Deuxième fenêtre d'un spectacle 🟡 code terminé, à essayer sur deux écrans (branche `j34/deuxieme-fenetre`, plan : `docs/plan-deuxieme-fenetre.md`)
 Demande du 13/12/2026 : une copie de la fenêtre du spectacle ouvert, à poser sur un écran étendu, synchrone avec la première.
 Décisions : **miroir strict** (même grille, même sélection, même cadenas), **copie complète** de la fenêtre, **pas de réouverture
 automatique** au relancement. Principe : la 2e fenêtre affiche **la même `ShowController`** (un seul moteur audio, rien à synchroniser).
 Points délicats : ⌘Z depuis le miroir (`UndoManager` du document), ne pas détacher le contrôleur MIDI / DMX en fermant le miroir,
-alertes affichées dans la fenêtre active seulement. Rien n'est codé.
+alertes affichées dans la fenêtre active seulement.
+**Fait (13/12/2026)** : `ShowWindowRegistry` (Engine, références faibles, 6 tests), `LalabobDocument.id`, scène `WindowGroup(for: UUID)` + `MirrorWindow`
+(`App/LalabobDocument.swift`), Fenêtre › Nouvelle fenêtre du spectacle (⌥⌘N), `isMirrorWindow` (la copie ne prend jamais l'`UndoManager`),
+Annuler / Rétablir remplacés par des commandes qui passent par le spectacle de la fenêtre active (un champ de texte en saisie garde son ⌘Z),
+alertes de `ContentView` seulement dans la fenêtre active, la copie ne détache jamais le contrôleur MIDI / DMX. `make build` vert ; tests verts
+sauf `MusicBridgeTests` « Audio Hijack » (dépend du temps : échoue dans la suite complète, passe seul). **Écart avec le plan** : une seule copie par
+spectacle (rouvrir la commande ramène la fenêtre existante). **Limite** : le menu Annuler n'est pas grisé quand il n'y a rien à annuler.
+**Non essayé** : aucun essai sur deux écrans (check-list dans `docs/plan-deuxieme-fenetre.md`).
 
 ## Risques suivis
 

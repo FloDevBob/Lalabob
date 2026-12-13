@@ -35,8 +35,7 @@ calcule la sienne d'après sa hauteur : c'est ce qui permet un grand et un petit
    `ContentView` avec la même `ShowController`, et les mêmes services d'environnement (`PreviewController`,
    `MusicLibraryController`…). Titre : « Nom du spectacle — 2 ».
 3. **Commande** : menu Fenêtre › **Nouvelle fenêtre du spectacle** (⌥⌘N), active quand une fenêtre de spectacle a le
-   focus (`focusedSceneValue`). Plusieurs miroirs possibles (rien ne l'empêche, rien ne le justifie : une seule
-   suffirait, à voir à l'usage).
+   focus (`focusedSceneValue`). **Une seule copie par spectacle** : rouvrir la commande ramène la fenêtre existante (comportement de `WindowGroup(for:)`).
 4. **Fermeture** : fermer la fenêtre du document ferme ses miroirs (le registre prévient). Fermer un miroir ne touche à
    rien d'autre.
 5. **Contrôleur MIDI et DMX** : `ControllerSession.attach` / `DMXSession.attach` sont déjà sans effet si la même
