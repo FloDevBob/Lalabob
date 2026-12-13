@@ -114,6 +114,7 @@ struct DocumentWindow: View {
     @Environment(\.midiSession) private var midiSession
     @Environment(\.appearsActive) private var appearsActive
     @Environment(MusicPlaybackCoordinator.self) private var musicPlayer
+    @Environment(MusicLibraryController.self) private var musicLibrary: MusicLibraryController?
     @Environment(DMXSession.self) private var dmxSession
     @Environment(\.openWindow) private var openWindow
     @State private var controller: ShowController?
@@ -138,6 +139,7 @@ struct DocumentWindow: View {
                 let mirror = document.mirror
                 created.onShowChange = { mirror.update($0) }
                 created.musicPlayer = musicPlayer
+                if let musicLibrary { musicPlayer.resolver = musicLibrary.resolver }
                 created.tempoAnalyzer = TempoStore.shared  // tempo des sons, analysé en arrière-plan (lumière DMX)
                 controller = created
                 showsMissingAudio = !document.missingAudio.isEmpty

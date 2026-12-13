@@ -19,6 +19,8 @@ import Observation
 @Observable
 public final class MusicPlaybackCoordinator {
     @ObservationIgnored private let player: any MusicPlayerControlling
+    /// Retrouve le morceau d'un pad dans la bibliothèque de ce Mac quand son identifiant n'y est pas (spectacle venu d'un autre Mac).
+    public var resolver: MusicTrackResolver?
 
     /// Durée totale du fondu enchaîné (moitié pour descendre, moitié pour remonter).
     public var crossfadeDuration: TimeInterval = 1
@@ -310,9 +312,15 @@ public final class MusicPlaybackCoordinator {
             // L'ancien pad s'éteint à l'écran et sur le contrôleur.
             if let previousPad { previousOwner?.applyMusicPlayback(PlaybackEvent(pad: previousPad, state: .idle, duration: 0)) }
             clear(publishing: false)
+            var localID = resolver?.localID(for: track) ?? track.persistentID
             do {
                 if !wasPlaying { try? await player.setVolume(full) }  // remet aussi le son coupé par un plan B
-                guard try await player.play(trackID: track.persistentID) else {
+                var played = try await player.play(trackID: localID)
+                if !played, let resolver, let found = await resolver.resolve(track), found != localID {
+                    localID = found  // pas dans cette bibliothèque sous cet identifiant : retrouvé par ses informations
+                    played = try await player.play(trackID: localID)
+                }
+                guard played else {
                     try? await player.setVolume(full)
                     owner.showMusicNotice("« \(track.title) » n'est plus dans la bibliothèque de Music : remplacez le morceau.")
                     return
@@ -324,7 +332,7 @@ public final class MusicPlaybackCoordinator {
             }
             guard gen == generation else { return }
             currentPad = padID
-            currentTrackID = track.persistentID
+            currentTrackID = localID
             startedAt = ProcessInfo.processInfo.systemUptime
             endReadings = 0
             duration = track.duration

@@ -72,10 +72,10 @@ struct ContentView: View {
             try? await Task.sleep(for: .seconds(3))
             controller.dismissLockNotice()
         }
-        .task(id: musicTrackIDs) {
+        .task(id: musicTracks) {
             // Grille Apple Music : quels morceaux des pads sont dans le nuage ou introuvables (☁, « Introuvable »).
-            guard !musicTrackIDs.isEmpty else { return }
-            await musicLibrary?.refreshAvailability(of: musicTrackIDs)
+            guard !musicTracks.isEmpty else { return }
+            await musicLibrary?.refreshAvailability(of: musicTracks)
         }
         // L'annulation reste celle du document (sinon il ne serait plus marqué « modifié ») : jamais celle d'une 2e fenêtre.
         .onAppear { if !isMirrorWindow { controller.undoManager = undoManager } }
@@ -129,8 +129,8 @@ struct ContentView: View {
 extension ContentView {
     /// La bibliothèque est ouverte (et le spectacle déverrouillé : verrouillé, il n'y a pas de bibliothèque).
     /// Les morceaux des pads de la grille affichée (grille Apple Music).
-    private var musicTrackIDs: Set<String> {
-        Set(controller.currentGrid.columns.flatMap { $0.slots.compactMap { $0?.music?.persistentID } })
+    private var musicTracks: [MusicTrackRef] {
+        controller.currentGrid.columns.flatMap { $0.slots.compactMap { $0?.music } }
     }
 
     fileprivate var libraryIsVisible: Bool { showsLibrary && !controller.isLocked }

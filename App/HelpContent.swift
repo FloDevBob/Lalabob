@@ -140,6 +140,7 @@ enum HelpContent {
                 "**Volume** : celui de Music, réglé par le 9e fader de l'APC. Pas de volume par pad, pas de fondus ni d'élagage (morceaux protégés).",
                 "**☁ sur un pad** : le morceau est dans le nuage, Internet est nécessaire. Téléchargez-le avant la représentation (« Télécharger » dans le panneau).",
                 "**Introuvable** : le morceau n'est plus dans votre bibliothèque ; glissez-en un autre sur le pad.",
+                "**Sur un autre Mac** : le même spectacle marche avec le même compte. Chaque Mac numérote ses morceaux à sa façon ; Lalabob retrouve donc chaque morceau d'après son titre, son artiste, son album et sa durée. Il doit être dans la bibliothèque de ce Mac (ajouté, puis téléchargé).",
                 "**Son de Music par Lalabob** : interrupteur du panneau. Le morceau sort par Lalabob, dans sa colonne (fader, filtre, vumètre, sortie choisie). macOS demande l'autorisation d'enregistrement audio. Si la capture s'arrête, Music redevient audible tout seul.",
             ]),
         ])

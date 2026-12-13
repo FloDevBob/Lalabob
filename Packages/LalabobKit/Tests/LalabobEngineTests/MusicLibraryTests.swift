@@ -161,7 +161,7 @@ struct MusicLibraryTests {
     @Test("Disponibilité des pads : téléchargé, nuage, introuvable")
     func availability() async {
         let (library, _) = await makeLibrary()
-        await library.refreshAvailability(of: ["0A", "0C", "ZZ"])
+        await library.refreshAvailability(of: ["0A", "0C", "ZZ"].map { MusicTrackRef(persistentID: $0, title: "") })
         #expect(library.padAvailability == ["0A": .downloaded, "0C": .cloud, "ZZ": .missing])
     }
 
