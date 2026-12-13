@@ -9,6 +9,11 @@ public enum Icon: String, CaseIterable, Sendable {
     case play, pause, stop, restart, loop
     /// Versions pleines (triangle, barres, carré) : plus lisibles dans un bouton rond. Même trait arrondi que les autres.
     case playFill, pauseFill, stopFill, lightbulbFill
+    /// Projecteur plein : le bouton lumière des pads (remplace l'ampoule, même dessin que l'en-tête des colonnes lumière).
+    case spotlightFill
+    /// Colonne son et lumière : une note (`soundLightNote`) et les rayons du projecteur (`soundLightRays`), deux images
+    /// superposées pour les teinter chacune (note grise, rayons ambre). Voir `SoundLightIcon`.
+    case soundLightNote, soundLightRays
     case cut, copy, duplicate, paste, trash
     case plus, close, folder, search, sidebar
     case sun, music, note, lock, lockOpen, volume, warning, wave, stopAll, spotlight, more, lightbulb
@@ -24,6 +29,27 @@ public enum Icon: String, CaseIterable, Sendable {
         image.resizable().renderingMode(.template).aspectRatio(contentMode: .fit).frame(width: size, height: size)
             // Un triangle plein paraît décentré dans un rond : on le pousse un peu vers la droite (correction optique).
             .offset(x: self == .playFill ? size * 0.07 : 0)
+    }
+}
+
+/// Icône d'une colonne son et lumière : la note et les rayons du projecteur, en deux tons.
+public struct SoundLightIcon: View {
+    let size: CGFloat
+    let note: Color
+    let rays: Color
+
+    public init(size: CGFloat = 16, note: Color, rays: Color) {
+        self.size = size
+        self.note = note
+        self.rays = rays
+    }
+
+    public var body: some View {
+        ZStack {
+            Icon.soundLightNote.view(size: size).foregroundStyle(note)
+            Icon.soundLightRays.view(size: size).foregroundStyle(rays)
+        }
+        .accessibilityHidden(true)
     }
 }
 

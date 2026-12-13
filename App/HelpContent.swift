@@ -147,7 +147,7 @@ enum HelpContent {
     static let lighting = HelpTopic(
         id: "lighting", title: "La lumière", symbol: .spotlight,
         blocks: [
-            .paragraph("Les **2 colonnes de droite** commandent les **projecteurs** : chaque pad est une **lumière** (« Plein feu », « Douche bleue »). Un appui l'allume ou l'éteint ; le **fader** en dessous règle l'**intensité**. Sur la grille, une lumière **allumée** a un contour, un halo et une ampoule à la couleur du pad ; **éteinte**, l'ampoule est atténuée."),
+            .paragraph("Les **2 colonnes de droite** commandent les **projecteurs** : chaque pad est une **lumière** (« Plein feu », « Douche bleue »). Un appui l'allume ou l'éteint ; le **fader** en dessous règle l'**intensité**. Sur la grille, une lumière **allumée** a un contour, un halo et un bouton projecteur à la couleur du pad ; **éteinte**, le bouton est atténué."),
             .paragraph("Ce qui suit vaut pour le mode **Logiciel lumière**. Pour piloter la barre directement par un boîtier USB-DMX, voir la rubrique « Projecteurs pilotés par Lalabob »."),
             .paragraph("Les lumières elles-mêmes se préparent dans le **logiciel des projecteurs** (LightKey). Lalabob lui envoie le bon signal et lit en retour ce qui est allumé. La couleur réelle des projecteurs n'est pas connue de Lalabob : la teinte du pad est celle que vous avez choisie."),
             .paragraph("**Mise en route** (une fois, dans LightKey) :"),
@@ -159,7 +159,7 @@ enum HelpContent {
             .steps([
                 "Cliquez sur la **capsule d'état** en haut à droite, puis **Relier aux projecteurs** (tuile LightKey).",
                 "Dans LightKey : clic droit sur la lumière ▸ External Control ▸ Add Trigger…",
-                "Dans Lalabob : appuyez sur le pad (ou cliquez son **ampoule**).",
+                "Dans Lalabob : appuyez sur le pad (ou cliquez son **bouton projecteur**).",
                 "Quand les projecteurs répondent, le pad est **relié** : nommez la lumière, la case suivante est prête. S'ils ne répondent pas (une lumière éteinte peut rester muette), cliquez **C'est relié**.",
             ]),
             .paragraph("**Relier un fader d'intensité** : « Add Trigger… » sur le réglage dans LightKey, puis bougez le fader (sur le contrôleur ou à l'écran). **Terminer** quitte le mode ; Échap reste « Tout arrêter »."),
