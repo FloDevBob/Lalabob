@@ -125,6 +125,26 @@ struct LalabobApp: App {
         .windowStyle(.hiddenTitleBar)
         .commands { LalabobCommands() }
 
+        // Deuxième fenêtre d'un spectacle ouvert (Fenêtre › Nouvelle fenêtre du spectacle, ⌥⌘N) : même spectacle, autre écran.
+        // Une seule par spectacle (rouvrir la commande ramène la fenêtre existante) ; jamais rouverte au relancement.
+        WindowGroup("Deuxième fenêtre du spectacle", id: LalabobCommands.mirrorWindowID, for: UUID.self) { $documentID in
+            if let documentID {
+                MirrorWindow(documentID: documentID)
+                    .environment(library)
+                    .environment(preview)
+                    .environment(musicLibrary)
+                    .environment(musicPlayer)
+                    .environment(\.midiSession, midiSession)
+                    .environment(dmxSession)
+                    .environment(lightKeyWatcher)
+                    .environment(musicAppWatcher)
+                    .preferredColorScheme(.dark)
+                    .frame(minWidth: 1320, minHeight: Metrics.minimumWindowHeight)
+            }
+        }
+        .windowStyle(.hiddenTitleBar)
+        .restorationBehavior(.disabled)
+
         // Fenêtre d'accueil : au lancement (si la préférence le veut) et par Fenêtre › Bienvenue dans Lalabob (⇧⌘1).
         Window("Bienvenue dans Lalabob", id: Welcome.windowID) {
             WelcomeView()

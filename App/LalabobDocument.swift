@@ -21,6 +21,8 @@ nonisolated final class LalabobDocument: ReferenceFileDocument {
     static var readableContentTypes: [UTType] { [.lalabobShow] }
 
     let mirror: ShowMirror
+    /// Identifiant de ce document ouvert, pour retrouver son spectacle depuis une deuxième fenêtre (`ShowWindowRegistry`).
+    let id = UUID()
     /// Dossier de travail des sons (dans les caches de l'app), supprimé à la fermeture.
     let workingAudio: URL
     /// Sons utilisés par des pads mais absents du paquet (signalés à l'ouverture).
@@ -142,6 +144,7 @@ struct DocumentWindow: View {
                 // Deux alertes ne s'affichent pas en même temps : celle des appairages suit celle des sons manquants.
                 showsPairingReset = document.missingAudio.isEmpty && !document.lightPairingsReset.isEmpty
             }
+            if let controller { ShowWindowRegistry.shared.register(controller, id: document.id) }
             attachIfActive()
             // Un spectacle s'ouvre (nouveau, récent, entraînement, restauré) : la fenêtre d'accueil a fini son travail.
             Welcome.close()
@@ -149,6 +152,7 @@ struct DocumentWindow: View {
         }
         .onChange(of: appearsActive) { attachIfActive() }
         .onDisappear {
+            ShowWindowRegistry.shared.unregister(id: document.id)  // ses deuxièmes fenêtres se ferment
             if let controller {
                 midiSession?.detach(controller)
                 dmxSession.detach(controller)
@@ -178,6 +182,42 @@ struct DocumentWindow: View {
 
     private func attachIfActive() {
         guard appearsActive, let controller else { return }
+        midiSession?.attach(controller)
+        dmxSession.attach(controller)
+    }
+}
+
+extension EnvironmentValues {
+    /// Vrai dans la deuxième fenêtre d'un spectacle : elle affiche le `ShowController` de la fenêtre du document,
+    /// mais ne gère ni son annulation (⌘Z), ni ses alertes d'ouverture, ni le rattachement définitif du contrôleur.
+    @Entry var isMirrorWindow = false
+}
+
+/// Deuxième fenêtre d'un spectacle ouvert (J34), à poser sur un autre écran : la même `ShowController` que la fenêtre
+/// du document, donc un seul moteur audio et des états toujours identiques. Se ferme d'elle-même si le spectacle se ferme.
+struct MirrorWindow: View {
+    let documentID: UUID
+    @Environment(\.midiSession) private var midiSession
+    @Environment(\.appearsActive) private var appearsActive
+    @Environment(DMXSession.self) private var dmxSession
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        if let controller = ShowWindowRegistry.shared.controller(for: documentID) {
+            ContentView()
+                .environment(controller)
+                .environment(\.isMirrorWindow, true)
+                .navigationTitle("\(controller.show.name) — 2")
+                .onAppear { attachIfActive(controller) }
+                .onChange(of: appearsActive) { attachIfActive(controller) }
+            // Pas de détachement à la fermeture : le contrôleur MIDI et la barre DMX restent à la fenêtre du document.
+        } else {
+            Color.clear.onAppear { dismiss() }
+        }
+    }
+
+    private func attachIfActive(_ controller: ShowController) {
+        guard appearsActive else { return }
         midiSession?.attach(controller)
         dmxSession.attach(controller)
     }
